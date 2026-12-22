@@ -32,7 +32,7 @@ import {
   UserProfile,
   WhatsAppConfig,
   WhyChooseUsPoint,
-} from '../types/store';
+} from '../types/store.ts';
 
 export const IMAGE_MAP: Record<ImageKey, { src: string; fallbackUrl?: string; alt: string; accent: string }> = {
   rudraksha: {
