@@ -6,6 +6,7 @@ import { createApiV1Router } from './server/routes/apiV1.ts';
 import { getHostingerBaseUrl, syncFromHostinger } from './server/services/hostingerBridge.ts';
 import { resolveUploadsDir } from './server/utils/env.ts';
 import { logEvent } from './server/utils/logger.ts';
+import { handleGeminiChat } from './server/routes/geminiChat.ts';
 
 export async function createApp(options?: { dbPath?: string; attachVite?: boolean; syncHostinger?: boolean }) {
   const app = express();
@@ -91,6 +92,7 @@ export async function createApp(options?: { dbPath?: string; attachVite?: boolea
 
   // Mount full backend API
   app.use('/api/v1', createApiV1Router(store));
+  app.post('/api/v1/gemini-chat', handleGeminiChat);
 
   const useVite = options?.attachVite ?? process.env.NODE_ENV !== 'production';
   if (useVite) {

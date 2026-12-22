@@ -6,6 +6,7 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 import { SmartImage } from './SmartImage';
 import { GlassButton } from './ui/GlassButton';
 import { GlassInput } from './ui/GlassInput';
+import { GeminiChatWidget } from './GeminiChatWidget';
 
 interface StorefrontLayoutProps {
   children: React.ReactNode;
@@ -801,96 +802,8 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
         ))}
       </nav>
 
-      {/* Persistent Floating WhatsApp Support Button & Assistant Drawer (R10) */}
-      {whatsappConfig.enabled && (
-        <div className="fixed bottom-20 lg:bottom-6 right-3 sm:right-5 z-40 flex flex-col items-end gap-3">
-          {waOpen && (
-            <div
-              role="dialog"
-              aria-label="WhatsApp Support Assistant"
-              className="w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl glass-modal overflow-hidden flex flex-col"
-            >
-              <div className="bg-gradient-to-r from-light-primary to-deep-aqua text-white px-4 py-3 flex items-center justify-between gap-2">
-                <div>
-                  <p className="font-title text-title-md">Astro Logical™ WhatsApp Desk</p>
-                  <p className="font-mono text-[11px] opacity-90">{whatsappConfig.supportHours}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setWaOpen(false)}
-                  aria-label="Close WhatsApp Assistant"
-                  className="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center cursor-pointer"
-                >
-                  <span className="material-symbols-outlined text-title-md">close</span>
-                </button>
-              </div>
-              <div className="p-4 flex flex-col gap-3">
-                <span className="font-label text-label-sm text-light-on-surface-variant">Select Enquiry Topic</span>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {(['Product Guidance', 'Order Status', 'Payment & Refunds', 'Consultation'] as const).map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setWaTopic(t)}
-                      className={`rounded-xl px-2.5 min-h-[38px] font-label text-[11px] text-left transition-all cursor-pointer ${
-                        waTopic === t
-                          ? 'bg-light-primary text-white shadow-sm'
-                          : 'glass-subtle text-light-on-surface hover:bg-white'
-                      }`}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-                <div className="rounded-xl glass-subtle p-3 font-body text-xs text-light-on-surface-variant">
-                  {waPresetReplies[waTopic]}
-                </div>
-                <GlassInput
-                  type="text"
-                  value={waNote}
-                  onChange={(e) => setWaNote(e.target.value)}
-                  placeholder="Optional SKU, Order ID, or question..."
-                />
-                <div className="flex items-center gap-2">
-                  <a
-                    href={waLinkHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-success text-white min-h-[42px] px-4 font-label text-label-sm hover:opacity-95 whitespace-nowrap shadow-md"
-                  >
-                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                      chat
-                    </span>
-                    Continue on WhatsApp
-                  </a>
-                  <GlassButton
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => {
-                      setWaOpen(false);
-                      navigate('contact');
-                    }}
-                  >
-                    Ticket
-                  </GlassButton>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setWaOpen((v) => !v)}
-            aria-label="WhatsApp Support"
-            className="inline-flex items-center gap-2 rounded-full bg-success text-white border border-white/40 px-4 min-h-[46px] shadow-[0_10px_28px_-6px_rgba(30,130,76,0.55)] hover:brightness-105 transition-transform active:scale-95 font-label text-label-sm whitespace-nowrap cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              chat
-            </span>
-            <span className="hidden sm:inline">WhatsApp Help</span>
-          </button>
-        </div>
-      )}
+      {/* Gemini AI Chatbot Widget */}
+      <GeminiChatWidget />
 
       {!hideFooter && (
         <footer className="glass-subtle border-t border-white/70 mt-auto">
