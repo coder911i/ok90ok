@@ -67,6 +67,217 @@ import type {
   WhyChooseUsPoint,
 } from '../src/types/store.ts';
 import { computeOrderPricing } from './utils/pricing.ts';
+import { getTursoConfig, TursoSyncAdapter } from './services/tursoSync.ts';
+
+const SCHEMA_SQL = `
+  CREATE TABLE IF NOT EXISTS kv_collections (
+    collection_name TEXT PRIMARY KEY,
+    data_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS products (
+    id TEXT PRIMARY KEY,
+    sku TEXT NOT NULL,
+    category TEXT NOT NULL,
+    publish_status TEXT NOT NULL,
+    price REAL NOT NULL,
+    stock INTEGER NOT NULL,
+    data_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS inventory_ledger (
+    id TEXT PRIMARY KEY,
+    product_id TEXT NOT NULL,
+    variant_id TEXT,
+    sku TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    delta INTEGER NOT NULL,
+    previous_stock INTEGER NOT NULL,
+    new_stock INTEGER NOT NULL,
+    reason TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS orders (
+    id TEXT PRIMARY KEY,
+    idempotency_key TEXT UNIQUE,
+    customer_email TEXT NOT NULL,
+    customer_phone TEXT NOT NULL,
+    status TEXT NOT NULL,
+    payment_status TEXT NOT NULL,
+    payment_method TEXT NOT NULL,
+    amount REAL NOT NULL,
+    created_at TEXT NOT NULL,
+    data_json TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS payment_logs (
+    id TEXT PRIMARY KEY,
+    order_id TEXT NOT NULL,
+    gateway_ref TEXT NOT NULL,
+    status TEXT NOT NULL,
+    amount REAL NOT NULL,
+    method TEXT NOT NULL,
+    customer_name TEXT NOT NULL,
+    timestamp TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS refunds (
+    id TEXT PRIMARY KEY,
+    order_id TEXT NOT NULL,
+    item TEXT NOT NULL,
+    amount REAL NOT NULL,
+    type TEXT NOT NULL,
+    status TEXT NOT NULL,
+    expected_timeline TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS coupons (
+    code TEXT PRIMARY KEY,
+    active INTEGER NOT NULL,
+    data_json TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS customers (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    data_json TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS reviews (
+    id TEXT PRIMARY KEY,
+    product_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    data_json TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS consultations (
+    id TEXT PRIMARY KEY,
+    status TEXT NOT NULL,
+    date TEXT NOT NULL,
+    data_json TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS pod_requests (
+    id TEXT PRIMARY KEY,
+    status TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    data_json TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS support_tickets (
+    id TEXT PRIMARY KEY,
+    ticket_status TEXT NOT NULL,
+    data_json TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS contact_submissions (
+    id TEXT PRIMARY KEY,
+    status TEXT NOT NULL,
+    data_json TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+    email TEXT PRIMARY KEY,
+    data_json TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS articles (
+    id TEXT PRIMARY KEY,
+    slug TEXT NOT NULL,
+    status TEXT NOT NULL,
+    data_json TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS audit_logs (
+    id TEXT PRIMARY KEY,
+    timestamp TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    action TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS otp_challenges (
+    id TEXT PRIMARY KEY,
+    target TEXT NOT NULL,
+    otp_hash TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    expires_at INTEGER NOT NULL,
+    consumed INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS admin_accounts (
+    id TEXT PRIMARY KEY,
+    email TEXT UNIQUE NOT NULL,
+    role TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    totp_hint TEXT,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS in_house_sales (
+    id TEXT PRIMARY KEY,
+    invoice_no TEXT UNIQUE NOT NULL,
+    customer_email TEXT NOT NULL,
+    payment_status TEXT NOT NULL,
+    total_amount REAL NOT NULL,
+    created_at TEXT NOT NULL,
+    data_json TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS sales_partners (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    status TEXT NOT NULL,
+    data_json TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS outsourced_sales (
+    id TEXT PRIMARY KEY,
+    partner_id TEXT NOT NULL,
+    order_ref TEXT NOT NULL,
+    settlement_status TEXT NOT NULL,
+    commission_amount REAL NOT NULL,
+    created_at TEXT NOT NULL,
+    data_json TEXT NOT NULL,
+    UNIQUE(partner_id, order_ref)
+  );
+
+  CREATE TABLE IF NOT EXISTS partner_payouts (
+    id TEXT PRIMARY KEY,
+    partner_id TEXT NOT NULL,
+    reference_no TEXT NOT NULL,
+    amount REAL NOT NULL,
+    created_at TEXT NOT NULL,
+    data_json TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS schema_migrations (
+    version TEXT PRIMARY KEY,
+    description TEXT NOT NULL,
+    applied_at TEXT NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_products_category_status ON products(category, publish_status);
+  CREATE INDEX IF NOT EXISTS idx_orders_idempotency_key ON orders(idempotency_key);
+  CREATE INDEX IF NOT EXISTS idx_orders_customer_email ON orders(customer_email);
+  CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+  CREATE INDEX IF NOT EXISTS idx_inventory_ledger_product_id ON inventory_ledger(product_id);
+  CREATE INDEX IF NOT EXISTS idx_customers_email ON customers(email);
+  CREATE INDEX IF NOT EXISTS idx_customers_phone ON customers(phone);
+  CREATE INDEX IF NOT EXISTS idx_reviews_product_status ON reviews(product_id, status);
+  CREATE INDEX IF NOT EXISTS idx_articles_slug ON articles(slug);
+  CREATE INDEX IF NOT EXISTS idx_otp_challenges_target ON otp_challenges(target);
+  CREATE INDEX IF NOT EXISTS idx_outsourced_sales_partner ON outsourced_sales(partner_id);
+  CREATE INDEX IF NOT EXISTS idx_partner_payouts_partner ON partner_payouts(partner_id);
+`;
 
 export interface StoreSnapshot {
   products: Product[];
@@ -107,20 +318,124 @@ export interface StoreSnapshot {
 
 export class StoreDatabase {
   public readonly db: DatabaseSync;
+  public readonly dbPath: string;
+  public readonly isEphemeralStorage: boolean;
+  private turso: TursoSyncAdapter | null = null;
+  private tursoWrapped = false;
 
-  constructor(dbPath?: string) {
+  constructor(dbPath?: string, options?: { deferSeed?: boolean }) {
     const defaultDbPath = process.env.VERCEL
       ? path.join('/tmp', 'als-store.db')
       : path.join(process.cwd(), 'data', 'store.db');
     const resolved = dbPath || process.env.SQLITE_DB_PATH || defaultDbPath;
+    this.dbPath = resolved;
+    this.isEphemeralStorage =
+      resolved === ':memory:' || Boolean(process.env.VERCEL && resolved.startsWith('/tmp'));
     if (resolved !== ':memory:') {
       fs.mkdirSync(path.dirname(resolved), { recursive: true });
     }
     this.db = new DatabaseSync(resolved);
-    this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+    this.db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;');
     this.initSchema();
+    if (!options?.deferSeed) {
+      this.seedIfEmpty();
+      this.sanitizeLegacyCopy();
+    }
+  }
+
+  public get isTursoActive(): boolean {
+    return this.turso !== null;
+  }
+
+  public get databaseDriver(): 'turso-libsql' | 'node:sqlite' {
+    return this.turso ? 'turso-libsql' : 'node:sqlite';
+  }
+
+  public get persistenceMode(): 'turso-cloud' | 'ephemeral' | 'persistent-disk' {
+    if (this.turso) return 'turso-cloud';
+    return this.isEphemeralStorage ? 'ephemeral' : 'persistent-disk';
+  }
+
+  public get tursoHostLabel(): string | null {
+    return this.turso ? this.turso.hostLabel : null;
+  }
+
+  public getSchemaSql(): string {
+    return SCHEMA_SQL;
+  }
+
+  public attachTurso(adapter: TursoSyncAdapter): void {
+    this.turso = adapter;
+    if (this.tursoWrapped) return;
+    this.tursoWrapped = true;
+
+    const origPrepare = this.db.prepare.bind(this.db);
+    this.db.prepare = ((sql: string) => {
+      const stmt = origPrepare(sql);
+      const origRun = stmt.run.bind(stmt);
+      stmt.run = ((...args: unknown[]) => {
+        const result = origRun(...(args as Parameters<typeof origRun>));
+        if (this.turso) {
+          this.turso.recordStatement(sql, args);
+        }
+        return result;
+      }) as typeof stmt.run;
+      return stmt;
+    }) as typeof this.db.prepare;
+
+    const origExec = this.db.exec.bind(this.db);
+    this.db.exec = ((sql: string) => {
+      const result = origExec(sql);
+      if (this.turso) {
+        this.turso.handleTransactionControl(sql);
+      }
+      return result;
+    }) as typeof this.db.exec;
+  }
+
+  public async initTursoFromEnv(adapterOverride?: TursoSyncAdapter): Promise<boolean> {
+    const adapter = adapterOverride ?? (() => {
+      const cfg = getTursoConfig();
+      return cfg ? new TursoSyncAdapter(cfg) : null;
+    })();
+
+    if (!adapter) {
+      if (this.isEphemeralStorage && process.env.VERCEL && process.env.NODE_ENV === 'production') {
+        console.warn(
+          '[StoreDatabase] SQLite is running on ephemeral /tmp storage in Vercel serverless. ' +
+            'Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN to persist data across cold starts.'
+        );
+      }
+      return false;
+    }
+
+    this.attachTurso(adapter);
+    await adapter.ensureRemoteSchema(SCHEMA_SQL);
+    await adapter.hydrateLocal(this.db);
+
+    // Enable write-through capture before seeding defaults into an empty Turso database
+    adapter.setSuppressCapture(false);
     this.seedIfEmpty();
     this.sanitizeLegacyCopy();
+    if (adapter.hasPendingWrites) {
+      await adapter.flush();
+    }
+    return true;
+  }
+
+  public async pullFromTursoIfNeeded(minIntervalMs = 1500): Promise<boolean> {
+    if (!this.turso) return false;
+    return this.turso.pullIfRemoteNewer(this.db, minIntervalMs);
+  }
+
+  public async flushToTurso(): Promise<void> {
+    if (!this.turso) return;
+    await this.turso.flush();
+  }
+
+  public closeTurso(): void {
+    if (!this.turso) return;
+    this.turso.close();
   }
 
   private sanitizeLegacyCopy(): void {
@@ -208,215 +523,7 @@ export class StoreDatabase {
   }
 
   private initSchema(): void {
-    this.db.exec(`
-      CREATE TABLE IF NOT EXISTS kv_collections (
-        collection_name TEXT PRIMARY KEY,
-        data_json TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS products (
-        id TEXT PRIMARY KEY,
-        sku TEXT NOT NULL,
-        category TEXT NOT NULL,
-        publish_status TEXT NOT NULL,
-        price REAL NOT NULL,
-        stock INTEGER NOT NULL,
-        data_json TEXT NOT NULL,
-        updated_at TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS inventory_ledger (
-        id TEXT PRIMARY KEY,
-        product_id TEXT NOT NULL,
-        variant_id TEXT,
-        sku TEXT NOT NULL,
-        product_name TEXT NOT NULL,
-        delta INTEGER NOT NULL,
-        previous_stock INTEGER NOT NULL,
-        new_stock INTEGER NOT NULL,
-        reason TEXT NOT NULL,
-        actor TEXT NOT NULL,
-        created_at TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS orders (
-        id TEXT PRIMARY KEY,
-        idempotency_key TEXT UNIQUE,
-        customer_email TEXT NOT NULL,
-        customer_phone TEXT NOT NULL,
-        status TEXT NOT NULL,
-        payment_status TEXT NOT NULL,
-        payment_method TEXT NOT NULL,
-        amount REAL NOT NULL,
-        created_at TEXT NOT NULL,
-        data_json TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS payment_logs (
-        id TEXT PRIMARY KEY,
-        order_id TEXT NOT NULL,
-        gateway_ref TEXT NOT NULL,
-        status TEXT NOT NULL,
-        amount REAL NOT NULL,
-        method TEXT NOT NULL,
-        customer_name TEXT NOT NULL,
-        timestamp TEXT NOT NULL,
-        created_at TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS refunds (
-        id TEXT PRIMARY KEY,
-        order_id TEXT NOT NULL,
-        item TEXT NOT NULL,
-        amount REAL NOT NULL,
-        type TEXT NOT NULL,
-        status TEXT NOT NULL,
-        expected_timeline TEXT NOT NULL,
-        created_at TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS coupons (
-        code TEXT PRIMARY KEY,
-        active INTEGER NOT NULL,
-        data_json TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS customers (
-        id TEXT PRIMARY KEY,
-        email TEXT NOT NULL,
-        phone TEXT NOT NULL,
-        data_json TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS reviews (
-        id TEXT PRIMARY KEY,
-        product_id TEXT NOT NULL,
-        status TEXT NOT NULL,
-        data_json TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS consultations (
-        id TEXT PRIMARY KEY,
-        status TEXT NOT NULL,
-        date TEXT NOT NULL,
-        data_json TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS pod_requests (
-        id TEXT PRIMARY KEY,
-        status TEXT NOT NULL,
-        created_at TEXT NOT NULL,
-        data_json TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS support_tickets (
-        id TEXT PRIMARY KEY,
-        ticket_status TEXT NOT NULL,
-        data_json TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS contact_submissions (
-        id TEXT PRIMARY KEY,
-        status TEXT NOT NULL,
-        data_json TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS newsletter_subscribers (
-        email TEXT PRIMARY KEY,
-        data_json TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS articles (
-        id TEXT PRIMARY KEY,
-        slug TEXT NOT NULL,
-        status TEXT NOT NULL,
-        data_json TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS audit_logs (
-        id TEXT PRIMARY KEY,
-        timestamp TEXT NOT NULL,
-        actor TEXT NOT NULL,
-        action TEXT NOT NULL,
-        created_at TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS otp_challenges (
-        id TEXT PRIMARY KEY,
-        target TEXT NOT NULL,
-        otp_hash TEXT NOT NULL,
-        attempts INTEGER NOT NULL DEFAULT 0,
-        expires_at INTEGER NOT NULL,
-        consumed INTEGER NOT NULL DEFAULT 0,
-        created_at TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS admin_accounts (
-        id TEXT PRIMARY KEY,
-        email TEXT UNIQUE NOT NULL,
-        role TEXT NOT NULL,
-        password_hash TEXT NOT NULL,
-        totp_hint TEXT,
-        created_at TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS in_house_sales (
-        id TEXT PRIMARY KEY,
-        invoice_no TEXT UNIQUE NOT NULL,
-        customer_email TEXT NOT NULL,
-        payment_status TEXT NOT NULL,
-        total_amount REAL NOT NULL,
-        created_at TEXT NOT NULL,
-        data_json TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS sales_partners (
-        id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        status TEXT NOT NULL,
-        data_json TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS outsourced_sales (
-        id TEXT PRIMARY KEY,
-        partner_id TEXT NOT NULL,
-        order_ref TEXT NOT NULL,
-        settlement_status TEXT NOT NULL,
-        commission_amount REAL NOT NULL,
-        created_at TEXT NOT NULL,
-        data_json TEXT NOT NULL,
-        UNIQUE(partner_id, order_ref)
-      );
-
-      CREATE TABLE IF NOT EXISTS partner_payouts (
-        id TEXT PRIMARY KEY,
-        partner_id TEXT NOT NULL,
-        reference_no TEXT NOT NULL,
-        amount REAL NOT NULL,
-        created_at TEXT NOT NULL,
-        data_json TEXT NOT NULL
-      );
-
-      CREATE TABLE IF NOT EXISTS schema_migrations (
-        version TEXT PRIMARY KEY,
-        description TEXT NOT NULL,
-        applied_at TEXT NOT NULL
-      );
-
-      CREATE INDEX IF NOT EXISTS idx_products_category_status ON products(category, publish_status);
-      CREATE INDEX IF NOT EXISTS idx_orders_idempotency_key ON orders(idempotency_key);
-      CREATE INDEX IF NOT EXISTS idx_orders_customer_email ON orders(customer_email);
-      CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
-      CREATE INDEX IF NOT EXISTS idx_inventory_ledger_product_id ON inventory_ledger(product_id);
-      CREATE INDEX IF NOT EXISTS idx_customers_email ON customers(email);
-      CREATE INDEX IF NOT EXISTS idx_customers_phone ON customers(phone);
-      CREATE INDEX IF NOT EXISTS idx_reviews_product_status ON reviews(product_id, status);
-      CREATE INDEX IF NOT EXISTS idx_articles_slug ON articles(slug);
-      CREATE INDEX IF NOT EXISTS idx_otp_challenges_target ON otp_challenges(target);
-      CREATE INDEX IF NOT EXISTS idx_outsourced_sales_partner ON outsourced_sales(partner_id);
-      CREATE INDEX IF NOT EXISTS idx_partner_payouts_partner ON partner_payouts(partner_id);
-    `);
+    this.db.exec(SCHEMA_SQL);
 
     this.db
       .prepare(

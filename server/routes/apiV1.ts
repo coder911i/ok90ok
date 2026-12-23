@@ -186,7 +186,10 @@ export function createApiV1Router(store: StoreDatabase): Router {
     res.json({
       success: true,
       status: dbHealth.ok ? 'ok' : 'degraded',
-      database: 'sqlite',
+      database: store.isTursoActive ? 'turso' : 'sqlite',
+      driver: store.databaseDriver,
+      persistence: store.persistenceMode,
+      ...(store.tursoHostLabel ? { tursoHost: store.tursoHostLabel } : {}),
       schemaVersion: dbHealth.schemaVersion,
       productsCount: store.getPublicProducts().length,
       integrations: integrationsStatus(),
@@ -210,6 +213,8 @@ export function createApiV1Router(store: StoreDatabase): Router {
       ready,
       checks: {
         database: dbHealth.ok,
+        driver: store.databaseDriver,
+        persistence: store.persistenceMode,
         schemaVersion: dbHealth.schemaVersion,
         tableCount: dbHealth.tableCount,
         uploadsWritable,

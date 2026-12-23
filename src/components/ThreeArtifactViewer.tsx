@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export type SacredModelKind = 'rudraksha' | 'yantra' | 'gemstone' | 'crystal';
 
@@ -211,11 +209,20 @@ export const ThreeArtifactViewer: React.FC<ThreeArtifactViewerProps> = ({
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
 
+    let isDisposed = false;
     const scene = new THREE.Scene();
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    scene.environment = envTarget.texture;
-    pmrem.dispose();
+    let envTarget: THREE.WebGLRenderTarget | null = null;
+    void import('three/addons/environments/RoomEnvironment.js')
+      .then(({ RoomEnvironment }) => {
+        if (isDisposed) return;
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        const envScene = new RoomEnvironment();
+        envTarget = pmrem.fromScene(envScene, 0.04);
+        scene.environment = envTarget.texture;
+        envScene.dispose();
+        pmrem.dispose();
+      })
+      .catch(() => {});
 
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
     camera.position.set(0, 1.4, 3.9);
@@ -440,39 +447,49 @@ export const ThreeArtifactViewer: React.FC<ThreeArtifactViewerProps> = ({
     };
 
     let gltfRoot: THREE.Object3D | null = null;
-    if (modelUrl && /^https?:\/\//i.test(modelUrl) || (modelUrl && modelUrl.startsWith('/'))) {
+    if ((modelUrl && /^https?:\/\//i.test(modelUrl)) || (modelUrl && modelUrl.startsWith('/'))) {
       setModelState('loading');
-      const loader = new GLTFLoader();
-      loader.load(
-        modelUrl,
-        (gltf) => {
-          if (isDisposed) {
-            disposeObjectTree(gltf.scene);
-            return;
-          }
-          // Replace procedural placeholder meshes with the approved GLB/GLTF asset
-          rootGroup.visible = false;
-          gltfRoot = gltf.scene;
-          const box = new THREE.Box3().setFromObject(gltfRoot);
-          const size = new THREE.Vector3();
-          const center = new THREE.Vector3();
-          box.getSize(size);
-          box.getCenter(center);
-          const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-          const scale = 2.0 / maxDim;
-          gltfRoot.scale.setScalar(scale);
-          gltfRoot.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
-          scene.add(gltfRoot);
-          setModelState('loaded');
-        },
-        undefined,
-        () => {
+      void import('three/addons/loaders/GLTFLoader.js')
+        .then(({ GLTFLoader }) => {
+          if (isDisposed) return;
+          const loader = new GLTFLoader();
+          loader.load(
+            modelUrl,
+            (gltf) => {
+              if (isDisposed) {
+                disposeObjectTree(gltf.scene);
+                return;
+              }
+              // Replace procedural placeholder meshes with the approved GLB/GLTF asset
+              rootGroup.visible = false;
+              gltfRoot = gltf.scene;
+              const box = new THREE.Box3().setFromObject(gltfRoot);
+              const size = new THREE.Vector3();
+              const center = new THREE.Vector3();
+              box.getSize(size);
+              box.getCenter(center);
+              const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+              const scale = 2.0 / maxDim;
+              gltfRoot.scale.setScalar(scale);
+              gltfRoot.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+              scene.add(gltfRoot);
+              setModelState('loaded');
+            },
+            undefined,
+            () => {
+              if (!isDisposed) {
+                rootGroup.visible = true;
+                setModelState('error');
+              }
+            }
+          );
+        })
+        .catch(() => {
           if (!isDisposed) {
             rootGroup.visible = true;
             setModelState('error');
           }
-        }
-      );
+        });
     } else {
       setModelState('procedural');
     }
@@ -490,7 +507,6 @@ export const ThreeArtifactViewer: React.FC<ThreeArtifactViewerProps> = ({
     controls.autoRotateSpeed = 1.0;
 
     let frameId = 0;
-    let isDisposed = false;
     let isVisible = true;
     let lastFrameTs = performance.now();
 
@@ -577,7 +593,7 @@ export const ThreeArtifactViewer: React.FC<ThreeArtifactViewerProps> = ({
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
       textures.forEach((t) => t.dispose());
-      envTarget.dispose();
+      envTarget?.dispose();
       renderer.dispose();
     };
   }, [accentColor, canRender3D, interactive, kind, modelUrl, onUnavailable]);

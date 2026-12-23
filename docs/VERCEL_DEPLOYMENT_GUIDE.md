@@ -5,15 +5,19 @@
 This repository is a full-stack TypeScript application:
 - **Frontend:** React 19 + Vite 8 + Tailwind CSS v4 (`dist/`) — deploys natively on Vercel Static/CDN.
 - **Backend:** Express 4 (`server.ts`, wrapped for Vercel in `api/index.ts`).
-- **Database:** Node.js built-in SQLite (`node:sqlite` -> `data/store.db`).
-- **File Uploads:** Local disk (`uploads/studio`).
+- **Database:** **Turso Cloud (libSQL over HTTPS)** when `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` are set (recommended for Vercel Serverless), falling back to local SQLite (`node:sqlite` -> `data/store.db`) for local development.
+- **File Uploads:** Local disk (`uploads/studio`, or `/tmp/als-uploads` on Vercel; migrate media uploads to object storage if admins upload assets directly on Vercel).
 
-> **CRITICAL LIMITATION ON VERCEL:**
-> Vercel serverless functions use an **ephemeral filesystem**. While `server/db.ts` and `server/utils/env.ts` fall back to `/tmp` when `VERCEL` is detected so the function can boot without crashing, **data written to `/tmp` is wiped on cold starts and is NOT shared across regions or function instances**.
+> **PERSISTENT DATABASE ON VERCEL (TURSO):**
+> `server/services/tursoSync.ts` is already wired into `StoreDatabase` and `server.ts`.
+> 1. Create a free database on **Turso** (`turso.tech`), copy its **Database URL** (`libsql://...`) and create a **Read/Write Auth Token**.
+> 2. Add `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in **Vercel → Project Settings → Environment Variables** (never commit them to GitHub or paste them into chat).
+> 3. Redeploy Vercel. Verify `GET /api/v1/health` reports:
+>    - `"database": "turso"`
+>    - `"driver": "turso-libsql"`
+>    - `"persistence": "turso-cloud"`
 >
-> **Choose ONE production architecture before accepting real orders:**
-> 1. **Recommended Hybrid (Fastest & Zero Data Loss):** Deploy the React frontend to **Vercel**, and host the persistent Express + SQLite backend (`node server.ts`) on a persistent-disk host (Cloud Run with mounted volume, Railway, Render, Fly.io, or Hostinger VPS). Point `vercel.json` `/api/(.*)` and `/uploads/(.*)` rewrites to your backend URL.
-> 2. **Full Serverless on Vercel:** Migrate `server/db.ts` from `node:sqlite` to a managed remote database (Neon Postgres / Supabase / Turso libSQL) and migrate `POST /api/v1/media/upload` from local disk to object storage (Vercel Blob / Cloudflare R2 / AWS S3).
+> **Note:** Your existing Hostinger backend (`HOSTINGER_BACKEND_URL`) continues syncing catalog/categories/blogs through `server/services/hostingerBridge.ts` — keep `vercel.json` pointing `/api/(.*)` to `/api/index`.
 
 ---
 
@@ -31,7 +35,7 @@ This repository is a full-stack TypeScript application:
 
 3. **Environment Variables (Vercel → Settings → Environment Variables)**
    Configure separately for Preview and Production (never commit `.env`):
-   - **Mandatory:** `NODE_ENV=production`, `FRONTEND_URL`, `JWT_SECRET` (≥32 random chars), `ADMIN_EMAIL`, `ADMIN_PASSCODE`, `HOSTINGER_BACKEND_URL`.
+   - **Mandatory:** `NODE_ENV=production`, `FRONTEND_URL`, `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `JWT_SECRET` (≥32 random chars), `ADMIN_EMAIL`, `ADMIN_PASSCODE`, `HOSTINGER_BACKEND_URL`.
    - **AI Assistant (AstroBot):** `GEMINI_API_KEY`.
    - **Payments (at least one):** `PAYU_MODE`, `PAYU_MERCHANT_KEY`, `PAYU_MERCHANT_SALT`, `PAYU_SURL`, `PAYU_FURL` **or** `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`.
    - **Shipping:** `SHIPROCKET_DRIVER=live`, `SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD`, `SHIPROCKET_PICKUP_LOCATION`, `SHIPROCKET_PICKUP_POSTCODE`.

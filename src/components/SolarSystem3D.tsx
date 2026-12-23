@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 export type SolarBodyId =
   | 'sun'
@@ -540,10 +539,19 @@ export const SolarSystem3D: React.FC<SolarSystem3DProps> = ({
     scene.background = new THREE.Color(0x03040e);
     scene.fog = new THREE.FogExp2(0x03040e, 0.0036);
 
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
-    scene.environment = envTarget.texture;
-    pmrem.dispose();
+    let isDisposed = false;
+    let envTarget: THREE.WebGLRenderTarget | null = null;
+    void import('three/addons/environments/RoomEnvironment.js')
+      .then(({ RoomEnvironment }) => {
+        if (isDisposed) return;
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        const envScene = new RoomEnvironment();
+        envTarget = pmrem.fromScene(envScene, 0.04);
+        scene.environment = envTarget.texture;
+        envScene.dispose();
+        pmrem.dispose();
+      })
+      .catch(() => {});
 
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.2, 420);
     const overviewCamPos = new THREE.Vector3(0, 27, 50);
@@ -1086,7 +1094,6 @@ export const SolarSystem3D: React.FC<SolarSystem3DProps> = ({
     renderer.domElement.addEventListener('pointermove', onPointerMove);
 
     let frameId = 0;
-    let isDisposed = false;
     let isVisible = true;
     const startTs = performance.now();
     let lastFrameTs = startTs;
@@ -1315,7 +1322,7 @@ export const SolarSystem3D: React.FC<SolarSystem3DProps> = ({
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
       textures.forEach((t) => t.dispose());
-      envTarget.dispose();
+      envTarget?.dispose();
       renderer.dispose();
       rendererRef.current = null;
     };

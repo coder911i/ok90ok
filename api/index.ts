@@ -6,10 +6,15 @@ let initPromise: Promise<Awaited<ReturnType<typeof createApp>>['app']> | null = 
 async function getApp() {
   if (cachedApp) return cachedApp;
   if (!initPromise) {
-    initPromise = createApp({ attachVite: false, syncHostinger: false }).then(({ app }) => {
-      cachedApp = app;
-      return app;
-    });
+    initPromise = createApp({ attachVite: false, syncHostinger: false })
+      .then(({ app }) => {
+        cachedApp = app;
+        return app;
+      })
+      .catch((err) => {
+        initPromise = null;
+        throw err;
+      });
   }
   return initPromise;
 }

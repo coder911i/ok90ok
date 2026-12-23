@@ -1,5 +1,3 @@
-import ExcelJS from 'exceljs';
-
 export interface ExcelSheetSpec {
   name: string;
   rows: Record<string, string | number | boolean | null | undefined>[];
@@ -49,6 +47,7 @@ function parseCsvLine(line: string): string[] {
 }
 
 async function buildAndDownloadXlsx(filename: string, sheets: ExcelSheetSpec[]): Promise<void> {
+  const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Astro Logical Solutions';
   wb.created = new Date();
@@ -133,6 +132,7 @@ export async function parseProductSpreadsheet(file: File): Promise<{ rows: Impor
     }
   } else {
     const buffer = await file.arrayBuffer();
+    const { default: ExcelJS } = await import('exceljs');
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(buffer);
     const ws = wb.worksheets[0];

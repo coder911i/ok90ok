@@ -1,15 +1,22 @@
 import 'dotenv/config';
+import http from 'node:http';
 import path from 'node:path';
 import express from 'express';
 import { StoreDatabase } from './server/db.ts';
 import { createApiV1Router } from './server/routes/apiV1.ts';
 import { getHostingerBaseUrl, syncFromHostinger } from './server/services/hostingerBridge.ts';
+import { getTursoConfig } from './server/services/tursoSync.ts';
 import { resolveUploadsDir } from './server/utils/env.ts';
 import { logEvent } from './server/utils/logger.ts';
 import { createRateLimiter } from './server/utils/rateLimit.ts';
 import { handleGeminiChat } from './server/routes/geminiChat.ts';
 
-export async function createApp(options?: { dbPath?: string; attachVite?: boolean; syncHostinger?: boolean }) {
+export async function createApp(options?: {
+  dbPath?: string;
+  attachVite?: boolean;
+  syncHostinger?: boolean;
+  httpServer?: http.Server;
+}) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
@@ -57,7 +64,12 @@ export async function createApp(options?: { dbPath?: string; attachVite?: boolea
     });
   }
 
-  const store = new StoreDatabase(options?.dbPath);
+  const tursoConfigured = Boolean(getTursoConfig()) && !options?.dbPath;
+  const store = new StoreDatabase(options?.dbPath, { deferSeed: tursoConfigured });
+  if (tursoConfigured) {
+    await store.initTursoFromEnv();
+    logEvent('info', 'turso_sync_initialized', { host: store.tursoHostLabel });
+  }
 
   // Serve uploaded studio media assets safely (Hostinger path if writable, else ./uploads/studio)
   const uploadsDir = resolveUploadsDir();
@@ -88,7 +100,91 @@ export async function createApp(options?: { dbPath?: string; attachVite?: boolea
   });
 
   if (options?.syncHostinger) {
-    void syncFromHostinger(store);
+    void syncFromHostinger(store).then(async () => {
+      if (store.isTursoActive) {
+        try {
+          await store.flushToTurso();
+        } catch (err) {
+          logEvent('error', 'turso_hostinger_flush_failed', {
+            message: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }
+    });
+  }
+
+  // Keep multi-instance Vercel serverless deployments synchronized with Turso Cloud
+  if (store.isTursoActive) {
+    app.use('/api/v1', async (req, res, next) => {
+      const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);
+      if (req.path !== '/health') {
+        try {
+          await store.pullFromTursoIfNeeded(isMutation ? 0 : 1500);
+        } catch (err) {
+          logEvent('error', 'turso_pull_failed', {
+            path: req.path,
+            message: err instanceof Error ? err.message : String(err),
+          });
+        }
+      }
+      if (!isMutation) {
+        next();
+        return;
+      }
+
+      const origJson = res.json.bind(res);
+      let flushed = false;
+      res.json = ((body: unknown) => {
+        if (flushed) return origJson(body);
+        flushed = true;
+        void store
+          .flushToTurso()
+          .then(() => {
+            if (!res.headersSent) origJson(body);
+          })
+          .catch((err) => {
+            logEvent('error', 'turso_flush_failed', {
+              path: req.path,
+              message: err instanceof Error ? err.message : String(err),
+            });
+            if (!res.headersSent) {
+              res.status(503);
+              origJson({
+                success: false,
+                message: 'Database write could not be persisted. Please retry.',
+              });
+            }
+          });
+        return res;
+      }) as typeof res.json;
+
+      const origSend = res.send.bind(res);
+      res.send = ((body?: unknown) => {
+        if (flushed) return origSend(body);
+        flushed = true;
+        void store
+          .flushToTurso()
+          .then(() => {
+            if (!res.headersSent) origSend(body);
+          })
+          .catch((err) => {
+            logEvent('error', 'turso_flush_failed', {
+              path: req.path,
+              message: err instanceof Error ? err.message : String(err),
+            });
+            if (!res.headersSent) {
+              res.status(503);
+              origJson({
+                success: false,
+                message: 'Database write could not be persisted. Please retry.',
+              });
+            }
+          });
+        return res;
+      }) as typeof res.send;
+
+      next();
+    });
   }
 
   // Mount full backend API
@@ -96,13 +192,26 @@ export async function createApp(options?: { dbPath?: string; attachVite?: boolea
   app.use('/api/v1', createApiV1Router(store));
   app.post('/api/v1/gemini-chat', chatRateLimit, handleGeminiChat);
 
+  let viteServer: { close: () => Promise<void> } | null = null;
   const useVite = options?.attachVite ?? process.env.NODE_ENV !== 'production';
   if (useVite) {
     const { createServer: createViteServer } = await import('vite');
+    const hmrDisabled = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        // Vite 8: attach WebSocket server via `server.ws.server` so HMR shares PORT (3000)
+        // instead of binding standalone port 24678 behind reverse proxies.
+        hmr: !hmrDisabled,
+        ws: hmrDisabled
+          ? false
+          : options?.httpServer
+          ? { server: options.httpServer }
+          : undefined,
+      },
       appType: 'spa',
     });
+    viteServer = vite;
     app.use(vite.middlewares);
   } else {
     const distDir = path.join(process.cwd(), 'dist');
@@ -133,7 +242,7 @@ export async function createApp(options?: { dbPath?: string; attachVite?: boolea
     });
   });
 
-  return { app, store };
+  return { app, store, vite: viteServer };
 }
 
 // Start HTTP server when invoked directly as entrypoint (`tsx server.ts` or `node server.ts`)
@@ -143,8 +252,64 @@ const isMainModule =
 
 if (isMainModule) {
   const port = Number(process.env.PORT || 3000);
-  const { app } = await createApp({ syncHostinger: true });
-  app.listen(port, '0.0.0.0', () => {
-    console.log(`Astro Logical full-stack server running on http://0.0.0.0:${port}`);
-  });
+  const httpServer = http.createServer();
+
+  createApp({ syncHostinger: true, httpServer })
+    .then(({ app, store, vite }) => {
+      httpServer.on('request', app);
+
+      let shuttingDown = false;
+      const shutdown = async (signal: string) => {
+        if (shuttingDown) return;
+        shuttingDown = true;
+        logEvent('info', 'server_shutdown_started', { signal });
+        try {
+          if (vite) await vite.close();
+        } catch {
+          // ignore vite close errors during shutdown
+        }
+        httpServer.close(() => {
+          void (async () => {
+            try {
+              if (store.isTursoActive) {
+                await store.flushToTurso();
+                store.closeTurso();
+              }
+            } catch {
+              // ignore flush errors during shutdown
+            }
+            try {
+              store.db.close();
+            } catch {
+              // ignore if already closed
+            }
+            process.exit(0);
+          })();
+        });
+        setTimeout(() => process.exit(0), 5000).unref();
+      };
+
+      process.on('SIGINT', () => void shutdown('SIGINT'));
+      process.on('SIGTERM', () => void shutdown('SIGTERM'));
+
+      httpServer.on('error', (err) => {
+        logEvent('error', 'http_server_error', { port, message: err.message });
+        try {
+          store.db.close();
+        } catch {
+          // ignore
+        }
+        process.exit(1);
+      });
+
+      httpServer.listen(port, '0.0.0.0', () => {
+        console.log(`Astro Logical full-stack server running on http://0.0.0.0:${port}`);
+      });
+    })
+    .catch((err) => {
+      logEvent('error', 'server_startup_failed', {
+        message: err instanceof Error ? err.message : String(err),
+      });
+      process.exit(1);
+    });
 }
