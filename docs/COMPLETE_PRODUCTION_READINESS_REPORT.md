@@ -1,88 +1,81 @@
 # Astro Logical™ Solutions — Complete Production Readiness Report
 
-**Audit Date:** 2026-12-21  
-**Stack Discovered:** React 19 + Vite 8 + Tailwind CSS v4 (SPA) · Express 4 (`server.ts`, TypeScript via `tsx`) · SQLite (`node:sqlite`, `data/store.db`) · Optional Hostinger Bridge (`hostingerBridge.ts`)
+**Audit Date:** 2026-12-23  
+**Final Status:** **CONDITIONALLY READY — MISSING CREDENTIALS OR EXTERNAL CONFIGURATION**  
+**Stack:** React 19 + Vite 8 + Tailwind CSS v4 (SPA) · Express 4 (`server.ts`, Vercel wrapper `api/index.ts`) · SQLite (`node:sqlite`, `data/store.db`) · Hostinger Bridge (`server/services/hostingerBridge.ts`)
 
 ---
 
-## 1. Feature-by-Feature Matrix
+## 1. Executive Summary & Launch Status
 
-| Feature | Frontend | Backend | Database | External Integration | Tests | Status |
-|---|---|---|---|---|---|---|
-| Storefront Home & 3D Horoscope Wheel | `HomePage.tsx`, `HoroscopeWheel3D.tsx` | `/api/v1/bootstrap` | `products`, `kv_collections` | None required | Verified (`bootstrap` test + live check) | FULLY VERIFIED |
-| 35-Language Switcher | `LanguageContext.tsx`, `LanguageSwitcher.tsx` | Client-side + Google Translate script | `localStorage` (`als_site_language`) | Google Translate CDN (browser) | Manual UI verification pending | IMPLEMENTED — NOT VERIFIED |
-| Product Catalog & Categories (93 real products) | `ShopPage.tsx`, `ProductDetailPage.tsx` | `/api/v1/products`, `/api/v1/categories` | `products` (indexed), `kv_collections` | Hostinger sync (`/api/v1/admin/hostinger-sync`) | Verified (`93/93` valid HTTPS images) | FULLY VERIFIED |
-| Cart, Checkout & Idempotent Orders | `CartCheckoutPage.tsx`, `StoreContext.tsx` | `POST /api/v1/orders`, `/cancel`, `/retry-payment` | `orders` (indexed), `inventory_ledger` | Payment gateway optional | Verified (`commerce.test.ts`) | FULLY VERIFIED |
-| GST Tax Invoice PDF Export | `OrdersPage.tsx`, `AdminOrdersPage.tsx` | `GET /api/v1/orders/:id/invoice` | `orders`, `kv_collections` | None (`pdfkit` server-side) | Verified (omits empty GSTIN, auth-gated) | FULLY VERIFIED |
-| Free Kundali Maker + 3D Wheel + PDF Export | `KundaliPage.tsx`, `HoroscopeWheel3D.tsx` | `POST /api/v1/kundali/pdf` | None (stateless calculation) | None (`pdfkit` server-side) | Verified (`security_and_health.test.ts` + live HTTP) | FULLY VERIFIED |
-| Coupons & Promotional Pop-up | `CartCheckoutPage.tsx`, `AdminCmsPage.tsx` | `/api/v1/coupons*`, `/api/v1/promotional-popup` | `coupons`, `kv_collections` | None required | Verified (`commerce.test.ts`) | FULLY VERIFIED |
-| Reviews & Moderation | `ProductDetailPage.tsx`, `AdminCustomersPage.tsx` | `/api/v1/reviews*` | `reviews` (indexed) | Optional Google Business review link | Verified (server-side spoof guard + spam 409) | FULLY VERIFIED |
-| Product on Demand (PoD) & Quotes | `ProductOnDemandPage.tsx`, `AdminOrdersPage.tsx` | `/api/v1/product-on-demand*` | `pod_requests`, `orders` | None required | Verified (`commerce.test.ts`) | FULLY VERIFIED |
-| Consultations & Support Tickets | `ConsultationPage.tsx`, `ContactPage.tsx` | `/api/v1/consultations*`, `/api/v1/support*`, `/api/v1/contact*` | `consultations`, `support_tickets`, `contact_submissions` | Optional SMTP / WhatsApp notifications | Partially verified | PARTIALLY CONNECTED |
-| In-House Sales, Partners & Payouts | `AdminSalesPage.tsx` | `/api/v1/admin/sales/*` | `in_house_sales`, `sales_partners`, `outsourced_sales`, `partner_payouts` | None required | Verified (`commerce.test.ts`, 409 duplicate guard) | FULLY VERIFIED |
-| Admin Auth, RBAC & 2FA | `AdminLoginPage.tsx`, `AdminLayout.tsx` | `/api/v1/auth/admin/*` | `admin_accounts`, `otp_challenges` | Optional SMTP for 2FA delivery | Verified (5-attempt lockout returns `429`) | FULLY VERIFIED |
-| Customer OTP Login | `AuthPage.tsx` | `/api/v1/auth/otp/send`, `/verify` | `otp_challenges`, `customers` | MSG91 (`SMS_DRIVER=msg91`) | Preview mode works; live SMS awaiting creds | CREDENTIALS REQUIRED |
-| Google OAuth Sign-In | `AuthPage.tsx` | `POST /api/v1/auth/google` | `customers` | Google OAuth (`GOOGLE_CLIENT_ID`) | Awaiting real client ID | CREDENTIALS REQUIRED |
-| PayU Payment Gateway | `CartCheckoutPage.tsx`, `PaymentStatusPage.tsx` | `/api/v1/payments/payu/*` | `orders`, `payment_logs` | PayU Merchant Key/Salt | Hash hardened (`timingSafeEqual`) + DB amount enforced | CREDENTIALS REQUIRED |
-| Razorpay Payment Gateway | `CartCheckoutPage.tsx`, `PaymentStatusPage.tsx` | `/api/v1/payments/razorpay/*` | `orders`, `payment_logs` | Razorpay Key ID/Secret/Webhook Secret | DB amount enforced + HMAC verified | CREDENTIALS REQUIRED |
-| Shiprocket Live Shipping & AWB | `AdminOrdersPage.tsx`, `ProductDetailPage.tsx` | `/api/v1/settings/pincode/:pin`, `/orders/:id/shiprocket/create` | `orders` | Shiprocket API creds + pickup postcode | Upward ₹10 rounding verified; live API awaiting creds | CREDENTIALS REQUIRED |
-| Email (SMTP) Notifications | Admin & Order views | Health check reports status | `orders.emailLogs` | SMTP Host/User/Pass | No real SMTP mail dispatched yet | CREDENTIALS REQUIRED |
-| WhatsApp Business Cloud API | Storefront widget & Admin | Health check reports status | `kv_collections` | Meta Phone Number ID + Access Token | Config/link supported; automated send awaiting creds | CREDENTIALS REQUIRED |
-| Media Upload Manager | `AdminProductsPage.tsx` | `POST /api/v1/media/upload` | Local disk (`UPLOADS_DIR` / `./uploads/studio`) | Hostinger fallback proxy | Verified (magic-bytes + path traversal + auth) | FULLY VERIFIED |
-| Image-to-3D Asset Generation | `AdminProductsPage.tsx`, `ThreeArtifactViewer.tsx` | `POST /api/v1/products/:id/3d/generate` | `products` | External 3D provider endpoint + API key | Honest unconfigured response + URL safety guard | CREDENTIALS REQUIRED |
-| Excel Export & Bulk Import | `AdminReportsPage.tsx`, `AdminProductsPage.tsx` | Client-side (`src/utils/excel.ts`) | N/A | None (`xlsx@0.18.5`) | Note: 2 high advisories in `xlsx@0.18.5` | IMPLEMENTED — NOT VERIFIED |
-| Health, Readiness & Error Boundary | `ErrorBoundary.tsx` | `GET /api/v1/health`, `GET /api/v1/ready` | `schema_migrations`, `PRAGMA integrity_check` | None | Verified (`security_and_health.test.ts` + live HTTP) | FULLY VERIFIED |
+All code-level critical security gaps, fake/demo production seeding, fabricated upstream data fallbacks, hardcoded login emails, and brand logo inconsistencies have been repaired and verified (`vite build`, `tsc --noEmit`, `22/22` automated tests, and fresh production-mode smoke test).
+
+The app is **CONDITIONALLY READY** rather than fully launch-ready because **two external requirements remain**:
+1. **Persistent Database & File Storage for Vercel:** The backend currently uses SQLite (`node:sqlite`) and local disk uploads. On Vercel's serverless runtime, `/tmp` storage is ephemeral and not shared across instances. Before taking real customer orders, either host the Express/SQLite server on a persistent-disk host (Cloud Run with volume, Railway, Render, Fly.io, Hostinger VPS) behind Vercel, or migrate to managed Postgres/Supabase/Turso + object storage (Vercel Blob / R2 / S3). See `docs/VERCEL_DEPLOYMENT_GUIDE.md`.
+2. **Production Credentials:** Live payment keys (PayU or Razorpay), Shiprocket API credentials, MSG91 SMS OTP, SMTP email (required in production for Admin 2FA), `GOOGLE_CLIENT_ID`, `GEMINI_API_KEY`, strong `JWT_SECRET`, and `ADMIN_PASSCODE` must be supplied in hosting environment secrets. See `docs/PRODUCTION_CREDENTIALS_CHECKLIST.md`.
 
 ---
 
-## 2. Database & Migration Audit
+## 2. Prioritized Fixes Applied
 
-- **Engine:** SQLite via Node built-in `node:sqlite` (`data/store.db` or `SQLITE_DB_PATH`).
-- **Tables (23 total including migration tracker):** `kv_collections`, `products`, `inventory_ledger`, `orders`, `payment_logs`, `refunds`, `coupons`, `customers`, `reviews`, `consultations`, `pod_requests`, `support_tickets`, `contact_submissions`, `newsletter_subscribers`, `articles`, `audit_logs`, `otp_challenges`, `admin_accounts`, `in_house_sales`, `sales_partners`, `outsourced_sales`, `partner_payouts`, `schema_migrations`.
-- **Upgrades Applied This Audit:**
-  - Added `schema_migrations` version table (current version: `2026.12.21-001`).
-  - Added **12 hot-path indexes** (`idx_products_category_status`, `idx_orders_idempotency_key`, `idx_orders_customer_email`, `idx_orders_status`, `idx_inventory_ledger_product_id`, `idx_customers_email`, `idx_customers_phone`, `idx_reviews_product_status`, `idx_articles_slug`, `idx_otp_challenges_target`, `idx_outsourced_sales_partner`, `idx_partner_payouts_partner`).
-  - Verified `PRAGMA integrity_check` → `ok`.
-  - **Zero genuine data deleted or overwritten.**
-- **Backup/Restore:** Available to `OWNER` role at `GET /api/v1/admin/backup` and `POST /api/v1/admin/restore`. Recommend scheduling daily external backups of `data/store.db` + `uploads/`.
+### Security & Auth Hardening
+| Area | Issue Found | Fix Applied |
+|---|---|---|
+| Production OTP & 2FA Bypass | `devOtp` and `dev2faCode` were returned in API JSON whenever SMS/SMTP was unconfigured, even in production | Blocked secret code leakage in `NODE_ENV=production` (returns honest `503` until MSG91/SMTP is configured) |
+| Unverified Google Sign-In | `POST /api/v1/auth/google` issued signed customer tokens for arbitrary emails when `GOOGLE_CLIENT_ID` was absent | Blocked unverified sign-in in `NODE_ENV=production` (`503`); strictly verifies Google ID token audience when configured |
+| Payment Authorization & Status | `payu/initiate` and `razorpay/initiate` lacked order ownership checks; production orders/retries could mark prepaid orders `Paid` without gateway confirmation | Added `isOrderAuthorized()` checks on initiate routes; production online orders start as `Pending Payment` (`Order Placed`) and retries cannot blindly flip prepaid orders to `Paid` |
+| Client Failure Simulation & Mock AWB | `simulatePaymentFailure` and `MOCK-SR-*` AWBs could run in production | Disabled `simulatePaymentFailure` and `MOCK-SR-*` generation when `NODE_ENV=production` |
+| Public Endpoint Exposure & Rate Limits | `/coupons` leaked inactive coupons; `/products/:id` leaked drafts; missing rate limits on consultations, PoD, newsletter, review report/helpful, admin bootstrap/login | Filtered `/coupons` to active and `/products/:id` to published non-demo for non-staff; added rate limits across all public mutation & admin auth routes |
+| PoD & Consultation Trust | PoD quote acceptance had no production auth check; consultation booking auto-confirmed on client-supplied `paymentMode` | Production PoD `/decision` now requires staff or matching customer session; consultations always start as `Pending Admin Review` / `Enquiry Pending` |
+| Mass Assignment | `PUT` routes for reviews, consultations, in-house sales, and outsourced sales spread raw request bodies | Preserved immutable identifiers/ownership fields (`id`, `productId`, `partnerId`, `createdAt`, `createdBy`) and restricted status/editable fields |
+| Excel Dependency & Formula Injection | `xlsx@0.18.5` had 2 high advisories (prototype pollution, ReDoS); exports lacked formula neutralization | Replaced `xlsx` with `exceljs`, neutralized formula-prefixed cell values (`=`, `+`, `-`, `@`), added 5 MB / 2,000-row import limits |
+| Staff Email Defaults | `AdminLoginPage.tsx` pre-filled studio emails publicly | Removed default email strings; uses neutral placeholder |
+
+### Fake / Demo Data Cleanup
+- **Production Seed Isolation (`server/db.ts`):** Fresh `NODE_ENV=production` databases now seed only structural configuration (categories, FAQs, shipping rules, studio config) — **zero** fake products, orders, customers, payments, refunds, reviews, PoD requests, articles, or audit logs unless `ALLOW_DEMO_SEED=true` is explicitly set for staging.
+- **No Demo Fallback in Production:** `getPublicProducts()` never falls back to legacy demo items when `NODE_ENV=production`.
+- **Hostinger Bridge (`server/services/hostingerBridge.ts`):** Removed fabricated `price * 1.2` MRP markup, fabricated `ALS-CERT-*` numbers, and fabricated `240 + idx * 35` article read counts.
+- **Excel Import (`src/utils/excel.ts`):** Removed fabricated `price * 1.2` MRP fallback when MRP column is blank.
+- **Admin Dashboard (`src/pages/AdminDashboardPage.tsx`):** Replaced misleading `100%` payment success rate when `paymentLog` is empty with `"No data"`; added honest empty states for low-stock alerts and recent orders.
+
+### Official Brand Logo Rollout & SEO
+- Verified official transparent PNG emblem: `public/favicon.png` (500×500, Astro Logical™ Solutions sun, compass, lotus, wordmark).
+- Applied consistently across:
+  - Storefront header & footer (`StorefrontLayout.tsx`)
+  - Admin sidebar (`AdminLayout.tsx`)
+  - Admin login (`AdminLoginPage.tsx`)
+  - Customer sign-in (`AuthPage.tsx`)
+  - Error boundary fallback (`ErrorBoundary.tsx`)
+  - HTML favicon, Apple touch icon, OpenGraph image, Twitter image, canonical URL, and Organization JSON-LD schema (`index.html`)
+- Updated `public/robots.txt` and `public/sitemap.xml` with absolute HTTPS canonical URLs.
+
+### Vercel Configuration Added
+- `vercel.json` (Vite build, SPA fallback, `/api/(.*)` & `/uploads/(.*)` rewrites, security headers, immutable caching, function maxDuration)
+- `api/index.ts` (serverless Express wrapper reusing `createApp({ attachVite: false, syncHostinger: false })`)
+- `.nvmrc` (`22`) & `package.json` `"engines": { "node": "22.x" }`
+- `.gitignore` updated to exclude `data/`, `uploads/`, `*.db*`, `*.sqlite*`, `.vercel/`
+- `.env.example` cleaned (removed `localhost` from `FRONTEND_URL`, added `GEMINI_API_KEY` & `ALLOW_DEMO_SEED=false`)
+- `docs/VERCEL_DEPLOYMENT_GUIDE.md`
 
 ---
 
-## 3. Security Audit & Hardening Applied
-
-| Area | Finding | Fix Applied | Severity |
-|---|---|---|---|
-| Payment Integrity | `payu/initiate` and `razorpay/initiate` accepted client-supplied `amount` | Now always fetches authoritative `order.amount` from SQLite and logs mismatches | High (Fixed) |
-| PayU Callback | Used non-constant-time `expected === hash` string comparison | Switched to `crypto.timingSafeEqual` over normalized hex buffers | Medium (Fixed) |
-| Admin 2FA | `verify-2fa` incremented `attempts` but never locked out after 5 bad codes | Enforced lockout (`429`) and challenge consumption after 5 failed attempts | High (Fixed) |
-| Rate Limiting | Only admin login had lockout; OTP/auth/payment/order/PDF/form routes were unlimited | Added zero-dependency `createRateLimiter` middleware across auth, OTP, orders, PDF, payments, and public forms | Medium (Fixed) |
-| Outbound 3D Fetch | `IMAGE_TO_3D_ENDPOINT` / `sourceImageUrl` fetched without URL/host validation | Added `isSafePublicHttpUrl()` blocking non-HTTP(S), loopback, private RFC-1918, and metadata IPs | Medium (Fixed) |
-| HTTP Headers & Cookies | Missing baseline security headers; `x-powered-by` enabled; HTTPS cookies missing `partitioned` | Disabled `x-powered-by`; added `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `X-DNS-Prefetch-Control`, production HSTS; enabled `partitioned: true` on HTTPS cookies + CSRF origin guard on cookie-authenticated mutations | Medium (Fixed) |
-| Error Handling & Logging | No global Express error handler or redacted structured logger | Added 4-arg error handler hiding stack traces + `server/utils/logger.ts` redacting tokens/passwords/hashes/OTPs | Low-Med (Fixed) |
-| Dependencies (`bun audit`) | `xlsx@0.18.5` has 2 **High** advisories (Prototype Pollution GHSA-4r6h-8v6p-xvw6 & ReDoS GHSA-5pgg-2g8v-p4x9) | Documented below; do not parse untrusted public spreadsheets until migrated to SheetJS CDN ≥0.20.2 or `exceljs` | High (Open — Advisory) |
-| Runtime Warnings | `vite.config.ts` used `__dirname`; `ThreeArtifactViewer` & `SolarSystem3D` used deprecated `THREE.Clock` | Replaced with `import.meta.dirname` and `performance.now()` timing | Low (Fixed) |
+## 3. Dependency & Security Audit (`bun audit`)
+- `xlsx@0.18.5` (Prototype Pollution & ReDoS) — **REMOVED**.
+- Remaining transitive advisories from `exceljs`:
+  - `unzipper@0.10.14` (high): Zip Slip path check advisory during server-side disk extraction. In this app, `exceljs` is used strictly in the browser (in-memory `ArrayBuffer`) with zero filesystem extraction, plus 5 MB / 2,000-row limits.
+  - `uuid@8.3.2` (moderate): Buffer bounds check when caller passes custom `buf` argument (not used by `exceljs` browser calls).
 
 ---
 
-## 4. Known Open Items & Deployment Blockers
-
-1. **External Credentials Missing:** Live PayU/Razorpay payments, Shiprocket live AWB creation, MSG91 SMS OTP, SMTP email delivery, WhatsApp Cloud API, Google OAuth verification, and Image-to-3D generation all require production secrets (see `docs/PRODUCTION_CREDENTIALS_CHECKLIST.md`).
-2. **Product-on-Demand Decision Auth:** `POST /api/v1/product-on-demand/:id/decision` currently accepts unauthenticated quote acceptance to match existing guest-checkout tests; before public launch, add a signed quote token or require customer login/phone verification and gate `paymentStatus: 'Paid'` behind real gateway confirmation.
-3. **`xlsx@0.18.5` Dependency Advisory:** Currently used only client-side in admin-only Excel import/export (`src/utils/excel.ts`). Upgrade to a patched SheetJS build (≥0.20.2) or replace with `exceljs` in a future maintenance release.
-4. **SMTP Sending Implementation:** `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` are detected by `/api/v1/health`, and `orders.emailLogs` records notifications, but no live `nodemailer` transport is currently installed. Wire an SMTP transport when credentials are supplied.
-5. **Admin Passcode & JWT Secret:** Set a strong `JWT_SECRET` (≥32 random chars) and `ADMIN_PASSCODE` in production secrets before deploying publicly.
-6. **Production Deployment Note:** SQLite runs single-instance cleanly; if deploying across multiple horizontally scaled containers, mount a single persistent disk for `SQLITE_DB_PATH` & `UPLOADS_DIR` or migrate to managed PostgreSQL.
-7. **Preview HMR WebSocket Message:** The `[vite] failed to connect to websocket` console line in preview occurs solely because HMR is disabled inside the AI Studio preview proxy environment — it does not occur in production builds (`npm run build && node server.ts`).
-
----
-
-## 5. Automated Test & Verification Results
-
-- **Command:** `npm test` (`tsx --test server/tests/*.test.ts`)
-- **Result:** **19 / 19 passed** (`commerce.test.ts`: 10/10, `security_and_health.test.ts`: 9/9)
-- **Type Check (`npm run lint` / `tsc --noEmit`):** Passed with 0 errors
-- **Production Build (`npm run build` / `vite build`):** Succeeded cleanly
-- **Live Server Checks:**
-  - `GET /api/v1/health` → `200`, `status: "ok"`, `schemaVersion: "2026.12.21-001"`, `productsCount: 93`
-  - `GET /api/v1/ready` → `200`, `ready: true`, `database: true`, `uploadsWritable: true`, `tableCount: 23`
-  - `POST /api/v1/kundali/pdf` → `200`, `application/pdf`, valid `%PDF-` binary
+## 4. Verification Results
+- `npm run build` (`vite build`): **PASS**
+- `npm run lint` (`tsc --noEmit`): **PASS (0 errors)**
+- `npm test` (`tsx --test server/tests/*.test.ts`): **PASS (22 / 22 tests, 0 failures)**
+- Fresh production-mode smoke test (`NODE_ENV=production`):
+  - `GET /api/v1/health` → `200`, `status: "ok"`, `productsCount: 0` (zero fake data)
+  - `GET /api/v1/ready` → `200`
+  - `GET /api/v1/bootstrap` → `0` orders, `0` customers, `0` reviews, `0` articles
+  - `GET /` → `200`
+  - `GET /favicon.png` → `200`
+  - `POST /api/v1/gemini-chat` (empty array) → `400`
+- End-to-end payment, SMS, SMTP, Shiprocket, and Google Sign-In live flows: **Not tested with live keys** (awaiting external credentials).

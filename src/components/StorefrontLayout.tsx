@@ -42,9 +42,6 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
-  const [waOpen, setWaOpen] = useState(false);
-  const [waTopic, setWaTopic] = useState<'Product Guidance' | 'Order Status' | 'Payment & Refunds' | 'Consultation'>('Product Guidance');
-  const [waNote, setWaNote] = useState('');
   const [promoDismissed, setPromoDismissed] = useState(false);
   const [promoEligible, setPromoEligible] = useState(false);
   const [promoCopied, setPromoCopied] = useState(false);
@@ -132,17 +129,6 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
   const toggleTopic = (topic: string) => {
     setFooterTopics((prev) => (prev.includes(topic) ? prev.filter((t) => t !== topic) : [...prev, topic]));
   };
-
-  const waPresetReplies: Record<typeof waTopic, string> = {
-    'Product Guidance': 'Share your preferred Mukhi, bead diameter (mm), or gemstone carat for studio lab guidance.',
-    'Order Status': 'Share your #ALS order number to receive live Shiprocket AWB & QC tracking status.',
-    'Payment & Refunds': 'Need help with a UPI retry, GST invoice copy, or 7-day sealed return? Message our billing desk.',
-    Consultation: 'Book 1-to-1 Astrology, Numerology, Mobile Numerology, or Vastu with Acharya Maniesh RK Sharma.',
-  };
-
-  const waLinkHref = `https://wa.me/${whatsappConfig.phoneNumber.replace(/\D/g, '')}?text=${encodeURIComponent(
-    `${whatsappConfig.defaultMessage} [${waTopic}]${waNote.trim() ? `: ${waNote.trim()}` : ''}`
-  )}`;
 
   const navLinkClass = (active: boolean) =>
     `font-label text-label-sm whitespace-nowrap shrink-0 transition-all duration-150 px-3 py-1.5 rounded-full ${
@@ -243,26 +229,15 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
           <button
             type="button"
             onClick={() => navigate('home')}
-            className="flex items-center gap-1 sm:gap-1.5 min-w-0 shrink-0 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#265D66] rounded-md cursor-pointer"
+            className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#265D66] rounded-md cursor-pointer"
           >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 32 32"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              className="shrink-0 sm:w-6 sm:h-6 text-[#265D66]"
-              aria-hidden="true"
-            >
-              <circle cx="16" cy="16" r="14" fill="#EAF3F4" />
-              <circle cx="16" cy="16" r="5.5" stroke="currentColor" strokeWidth="2" />
-              <path
-                d="M16 3.5V6.5M16 25.5V28.5M3.5 16H6.5M25.5 16H28.5M7.16 7.16L9.28 9.28M22.72 22.72L24.84 24.84M24.84 7.16L22.72 9.28M9.28 22.72L7.16 24.84"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
+            <img
+              src="/favicon.png"
+              alt="Astro Logical Solutions"
+              width="32"
+              height="32"
+              className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0"
+            />
             <span className="font-headline text-[16px] sm:text-[22px] font-bold tracking-[-0.01em] text-slate-900 leading-none whitespace-nowrap">
               Astro Logical
               <sup className="text-[8px] sm:text-[9px] font-body font-semibold text-slate-500 ml-0.5">™</sup>
@@ -809,7 +784,16 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
         <footer className="glass-subtle border-t border-white/70 mt-auto">
           <div className="max-w-[1280px] mx-auto px-3 sm:px-6 lg:px-8 py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 border-b border-light-outline-variant/60">
             <div className="lg:col-span-4 flex flex-col gap-3">
-              <span className="font-headline text-headline-md text-light-on-surface">Astro Logical™ Solutions</span>
+              <div className="flex items-center gap-3">
+                <img
+                  src="/favicon.png"
+                  alt="Astro Logical Solutions"
+                  width="48"
+                  height="48"
+                  className="w-12 h-12 object-contain shrink-0"
+                />
+                <span className="font-headline text-headline-md text-light-on-surface">Astro Logical™ Solutions</span>
+              </div>
               <p className="font-body text-body-md text-light-on-surface-variant">
                 Pure Nepal-sourced Rudraksha, natural gemstones, Vastu essentials, and Vedic consultations — insured pan-India delivery.
               </p>

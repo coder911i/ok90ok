@@ -11,4 +11,4 @@ Disallow: /#/admin-payments
 Disallow: /#/admin-reports
 Disallow: /#/admin-settings
 
-Sitemap: /sitemap.xml
+Sitemap: https://astrologicalsolutions.in/sitemap.xml

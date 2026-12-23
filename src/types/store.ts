@@ -225,7 +225,7 @@ export type OrderStatus =
   | 'Return Requested';
 
 export type PaymentMethod = 'UPI' | 'Card' | 'NetBanking' | 'COD';
-export type PaymentStatus = 'Paid' | 'Pending COD' | 'Failed' | 'Refunded' | 'Partially Refunded';
+export type PaymentStatus = 'Paid' | 'Pending Payment' | 'Pending COD' | 'Failed' | 'Refunded' | 'Partially Refunded';
 
 export interface OrderLineItem {
   productId: string;

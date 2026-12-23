@@ -8,7 +8,7 @@ export const AdminLoginPage: React.FC = () => {
   const { navigate, loginAdmin } = useStore();
   const [mode, setMode] = useState<'loading' | 'bootstrap' | 'creds' | '2fa'>('loading');
   const [role, setRole] = useState<'Owner' | 'Support Staff'>('Owner');
-  const [email, setEmail] = useState('maniesh@astrologicalsolutions.in');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPasscode, setConfirmPasscode] = useState('');
   const [challengeId, setChallengeId] = useState('');
@@ -128,11 +128,11 @@ export const AdminLoginPage: React.FC = () => {
             onClick={() => navigate('home')}
             className="relative flex items-center gap-2.5 self-start text-left"
           >
-            <span className="w-10 h-10 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-solar-gold">
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                wb_sunny
-              </span>
-            </span>
+            <img
+              src="/favicon.png"
+              alt="Astro Logical Solutions"
+              className="w-11 h-11 object-contain rounded-full bg-white/95 p-1 shrink-0"
+            />
             <span className="font-headline text-title-lg text-dark-on-surface">Astro Logical™</span>
           </button>
 
@@ -229,12 +229,9 @@ export const AdminLoginPage: React.FC = () => {
                 onChange={(e) => {
                   const r = e.target.value as 'Owner' | 'Support Staff';
                   setRole(r);
-                  setEmail(
-                    r === 'Owner' ? 'maniesh@astrologicalsolutions.in' : 'operations@astrologicalsolutions.in'
-                  );
                 }}
               >
-                <option value="Owner">Business Owner (Full Access · All 17 Modules)</option>
+                <option value="Owner">Business Owner (Full Access · All Modules)</option>
                 <option value="Support Staff">Support / Operations Staff (No Settings / Backups)</option>
               </GlassSelect>
 
@@ -242,6 +239,7 @@ export const AdminLoginPage: React.FC = () => {
                 label="Studio Email"
                 type="email"
                 value={email}
+                placeholder="name@astrologicalsolutions.in"
                 onChange={(e) => setEmail(e.target.value)}
               />
 

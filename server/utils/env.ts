@@ -30,9 +30,9 @@ export function resolveUploadsDir(): string {
       // Fallback to workspace uploads directory when host path is not writable here
     }
   }
-  const fallback = path.join(process.cwd(), 'uploads', 'studio');
-  fs.mkdirSync(fallback, { recursive: true });
-  return fallback;
+  const baseDir = process.env.VERCEL ? path.join('/tmp', 'als-uploads') : path.join(process.cwd(), 'uploads', 'studio');
+  fs.mkdirSync(baseDir, { recursive: true });
+  return baseDir;
 }
 
 /**

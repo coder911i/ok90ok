@@ -57,7 +57,8 @@ export const AdminDashboardPage: React.FC = () => {
   const deliveredCount = analytics ? analytics.deliveredOrders : orders.filter((o) => o.status === 'Delivered').length;
   const cancelledCount = analytics ? analytics.cancelledOrders : orders.filter((o) => o.status === 'Cancelled').length;
   const capturedTxns = paymentLog.filter((p) => p.status === 'Captured').length;
-  const paymentSuccessRate = paymentLog.length > 0 ? Math.round((capturedTxns / paymentLog.length) * 100) : 100;
+  const paymentSuccessRate =
+    paymentLog.length > 0 ? `${Math.round((capturedTxns / paymentLog.length) * 100)}%` : 'No data';
 
   const lowStockProducts = products.filter((p) => p.stock <= 8 || p.variants.some((v) => v.stock <= 4)).slice(0, 5);
   const pendingReviewsCount = reviews.filter((r) => r.status === 'Pending').length;
@@ -197,7 +198,7 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
         <div className="glass-card-elevated rounded-2xl p-5 flex flex-col gap-2">
           <span className="font-label text-label-sm text-light-on-surface-variant">Payment &amp; Shipping Mix</span>
-          <span className="font-display text-headline-lg text-light-on-surface tabular-nums">{paymentSuccessRate}%</span>
+          <span className="font-display text-headline-lg text-light-on-surface tabular-nums">{paymentSuccessRate}</span>
           <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
             Prepaid {formatINR(analytics?.paymentSummary.prepaidRevenue ?? 0)} · COD {formatINR(analytics?.paymentSummary.codRevenue ?? 0)}
           </span>
@@ -378,28 +379,34 @@ export const AdminDashboardPage: React.FC = () => {
         <div className="xl:col-span-5 glass-card rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
           <h2 className="font-title text-title-lg text-light-on-surface">Low-Stock Threshold Alerts</h2>
           <div className="flex flex-col gap-3">
-            {lowStockProducts.map((prod) => (
-              <div key={prod.id} className="glass-subtle rounded-xl p-3.5 flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="font-title text-title-md text-light-on-surface truncate">{prod.name}</p>
-                  <span
-                    className={`font-mono text-mono-sm tabular-nums ${
-                      prod.stock <= 4 ? 'text-error' : 'text-light-on-surface-variant'
-                    }`}
-                  >
-                    Total Stock: {prod.stock} units
-                  </span>
-                </div>
-                <GlassButton
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  onClick={() => navigate('admin-products')}
-                >
-                  Adjust SKU &rarr;
-                </GlassButton>
+            {lowStockProducts.length === 0 ? (
+              <div className="glass-subtle rounded-xl p-4 text-center font-body text-body-md text-light-on-surface-variant">
+                No low-stock alerts right now.
               </div>
-            ))}
+            ) : (
+              lowStockProducts.map((prod) => (
+                <div key={prod.id} className="glass-subtle rounded-xl p-3.5 flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-title text-title-md text-light-on-surface truncate">{prod.name}</p>
+                    <span
+                      className={`font-mono text-mono-sm tabular-nums ${
+                        prod.stock <= 4 ? 'text-error' : 'text-light-on-surface-variant'
+                      }`}
+                    >
+                      Total Stock: {prod.stock} units
+                    </span>
+                  </div>
+                  <GlassButton
+                    type="button"
+                    size="xs"
+                    variant="outline"
+                    onClick={() => navigate('admin-products')}
+                  >
+                    Adjust SKU &rarr;
+                  </GlassButton>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </section>
@@ -420,24 +427,30 @@ export const AdminDashboardPage: React.FC = () => {
 
         {/* Mobile Stacked Cards */}
         <div className="md:hidden p-4 flex flex-col gap-3">
-          {orders.slice(0, 6).map((order) => (
-            <div key={order.id} className="glass-subtle rounded-xl p-4 flex flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-mono-md text-light-primary tabular-nums">{order.id}</span>
-                <span className="rounded-full px-3 py-0.5 font-label text-xs bg-light-primary-container text-light-on-primary-container">
-                  {order.status}
-                </span>
-              </div>
-              <p className="font-title text-title-md text-light-on-surface">{order.customerName}</p>
-              <p className="font-body text-body-md text-light-on-surface-variant">{order.productName}</p>
-              <div className="flex items-center justify-between pt-2 border-t border-light-outline-variant/60 font-mono text-mono-sm">
-                <span className="text-light-on-surface-variant">
-                  {order.paymentMethod} · {order.paymentStatus}
-                </span>
-                <span className="font-semibold text-light-on-surface tabular-nums">{formatINR(order.amount)}</span>
-              </div>
+          {orders.length === 0 ? (
+            <div className="glass-subtle rounded-xl p-5 text-center font-body text-body-md text-light-on-surface-variant">
+              No orders available yet.
             </div>
-          ))}
+          ) : (
+            orders.slice(0, 6).map((order) => (
+              <div key={order.id} className="glass-subtle rounded-xl p-4 flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-mono-md text-light-primary tabular-nums">{order.id}</span>
+                  <span className="rounded-full px-3 py-0.5 font-label text-xs bg-light-primary-container text-light-on-primary-container">
+                    {order.status}
+                  </span>
+                </div>
+                <p className="font-title text-title-md text-light-on-surface">{order.customerName}</p>
+                <p className="font-body text-body-md text-light-on-surface-variant">{order.productName}</p>
+                <div className="flex items-center justify-between pt-2 border-t border-light-outline-variant/60 font-mono text-mono-sm">
+                  <span className="text-light-on-surface-variant">
+                    {order.paymentMethod} · {order.paymentStatus}
+                  </span>
+                  <span className="font-semibold text-light-on-surface tabular-nums">{formatINR(order.amount)}</span>
+                </div>
+              </div>
+            ))
+          )}
         </div>
 
         {/* Desktop Table */}
@@ -454,22 +467,30 @@ export const AdminDashboardPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="font-body text-body-md divide-y divide-light-outline-variant/60">
-              {orders.slice(0, 6).map((order) => (
-                <tr key={order.id} className="hover:bg-white/50 transition-colors">
-                  <td className="py-3.5 px-6 font-mono text-mono-md tabular-nums">{order.id}</td>
-                  <td className="py-3.5 px-6">{order.customerName}</td>
-                  <td className="py-3.5 px-6">{order.productName}</td>
-                  <td className="py-3.5 px-6 font-mono text-mono-sm">
-                    {order.paymentMethod} · {order.paymentStatus}
-                  </td>
-                  <td className="py-3.5 px-6 font-mono text-mono-md tabular-nums">{formatINR(order.amount)}</td>
-                  <td className="py-3.5 px-6">
-                    <span className="rounded-full px-3 py-1 font-label text-label-sm bg-light-primary-container text-light-on-primary-container whitespace-nowrap">
-                      {order.status}
-                    </span>
+              {orders.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-8 px-6 text-center text-light-on-surface-variant">
+                    No orders available yet.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                orders.slice(0, 6).map((order) => (
+                  <tr key={order.id} className="hover:bg-white/50 transition-colors">
+                    <td className="py-3.5 px-6 font-mono text-mono-md tabular-nums">{order.id}</td>
+                    <td className="py-3.5 px-6">{order.customerName}</td>
+                    <td className="py-3.5 px-6">{order.productName}</td>
+                    <td className="py-3.5 px-6 font-mono text-mono-sm">
+                      {order.paymentMethod} · {order.paymentStatus}
+                    </td>
+                    <td className="py-3.5 px-6 font-mono text-mono-md tabular-nums">{formatINR(order.amount)}</td>
+                    <td className="py-3.5 px-6">
+                      <span className="rounded-full px-3 py-1 font-label text-label-sm bg-light-primary-container text-light-on-primary-container whitespace-nowrap">
+                        {order.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

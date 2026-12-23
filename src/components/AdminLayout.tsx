@@ -41,11 +41,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ title, subtitle, heade
             }}
             className="flex items-center gap-2.5 text-left"
           >
-            <span className="w-10 h-10 rounded-full bg-gradient-to-br from-solar-gold/30 to-aqua/25 border border-white/80 flex items-center justify-center text-light-primary shrink-0 shadow-sm">
-              <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                wb_sunny
-              </span>
-            </span>
+            <img
+              src="/favicon.png"
+              alt="Astro Logical Solutions"
+              className="w-10 h-10 object-contain shrink-0"
+            />
             <div className="flex flex-col">
               <span className="font-headline text-title-md text-light-on-surface whitespace-nowrap">
                 Astro Logical™

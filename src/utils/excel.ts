@@ -1,4 +1,4 @@
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 
 export interface ExcelSheetSpec {
   name: string;
@@ -9,29 +9,91 @@ function sanitizeSheetName(raw: string): string {
   return raw.replace(/[\[\]\*\?\/\\:]/g, ' ').trim().slice(0, 31) || 'Sheet1';
 }
 
-function computeColWidths(rows: Record<string, unknown>[]): XLSX.ColInfo[] {
-  if (rows.length === 0) return [];
-  const keys = Object.keys(rows[0]);
-  return keys.map((key) => {
-    let maxLen = key.length;
-    for (const row of rows.slice(0, 200)) {
-      const val = String(row[key] ?? '');
-      if (val.length > maxLen) maxLen = val.length;
+/** Neutralize spreadsheet formula injection when exporting untrusted text cells. */
+function safeCellValue(val: string | number | boolean | null | undefined): string | number | boolean | null {
+  if (val === undefined || val === null) return '';
+  if (typeof val === 'number' || typeof val === 'boolean') return val;
+  const str = String(val);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    return `'${str}`;
+  }
+  return str;
+}
+
+function parseCsvLine(line: string): string[] {
+  const result: string[] = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"' && line[i + 1] === '"') {
+        current += '"';
+        i += 1;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        current += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
     }
-    return { wch: Math.min(48, Math.max(12, maxLen + 2)) };
+  }
+  result.push(current.trim());
+  return result;
+}
+
+async function buildAndDownloadXlsx(filename: string, sheets: ExcelSheetSpec[]): Promise<void> {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'Astro Logical Solutions';
+  wb.created = new Date();
+
+  for (const sheet of sheets) {
+    const safeRows = sheet.rows.length > 0 ? sheet.rows : [{ Status: 'No records' }];
+    const ws = wb.addWorksheet(sanitizeSheetName(sheet.name));
+    const keys = Object.keys(safeRows[0]);
+    ws.columns = keys.map((key) => {
+      let maxLen = key.length;
+      for (const row of safeRows.slice(0, 200)) {
+        const len = String(row[key] ?? '').length;
+        if (len > maxLen) maxLen = len;
+      }
+      return { header: key, key, width: Math.min(48, Math.max(12, maxLen + 2)) };
+    });
+    ws.getRow(1).font = { bold: true };
+    for (const row of safeRows) {
+      const sanitized: Record<string, string | number | boolean | null> = {};
+      for (const k of keys) {
+        sanitized[k] = safeCellValue(row[k]);
+      }
+      ws.addRow(sanitized);
+    }
+  }
+
+  const buffer = await wb.xlsx.writeBuffer();
+  const safeName = filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`;
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = safeName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
 }
 
 export function exportWorkbookXlsx(filename: string, sheets: ExcelSheetSpec[]): void {
-  const wb = XLSX.utils.book_new();
-  for (const sheet of sheets) {
-    const safeRows = sheet.rows.length > 0 ? sheet.rows : [{ Status: 'No records' }];
-    const ws = XLSX.utils.json_to_sheet(safeRows);
-    ws['!cols'] = computeColWidths(safeRows);
-    XLSX.utils.book_append_sheet(wb, ws, sanitizeSheetName(sheet.name));
-  }
-  const safeName = filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`;
-  XLSX.writeFile(wb, safeName);
+  void buildAndDownloadXlsx(filename, sheets).catch((err) => {
+    console.error('Excel export failed:', err instanceof Error ? err.message : err);
+  });
 }
 
 export interface ImportedProductRow {
@@ -45,15 +107,57 @@ export interface ImportedProductRow {
   origin?: string;
 }
 
+const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+const MAX_IMPORT_ROWS = 2000;
+
 export async function parseProductSpreadsheet(file: File): Promise<{ rows: ImportedProductRow[]; errors: string[] }> {
-  const buffer = await file.arrayBuffer();
-  const wb = XLSX.read(buffer, { type: 'array' });
-  const firstSheetName = wb.SheetNames[0];
-  if (!firstSheetName) {
-    return { rows: [], errors: ['Spreadsheet has no sheets.'] };
+  if (file.size > MAX_IMPORT_BYTES) {
+    return { rows: [], errors: ['Spreadsheet exceeds the 5 MB upload limit.'] };
   }
-  const ws = wb.Sheets[firstSheetName];
-  const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { defval: '' });
+
+  const rawRows: Record<string, string>[] = [];
+  if (/\.csv$/i.test(file.name) || /\.txt$/i.test(file.name)) {
+    const text = await file.text();
+    const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+    if (lines.length < 2) {
+      return { rows: [], errors: ['CSV file has no data rows.'] };
+    }
+    const headers = parseCsvLine(lines[0]);
+    for (const line of lines.slice(1, MAX_IMPORT_ROWS + 1)) {
+      const cols = parseCsvLine(line);
+      const record: Record<string, string> = {};
+      headers.forEach((h, i) => {
+        record[h] = cols[i] ?? '';
+      });
+      rawRows.push(record);
+    }
+  } else {
+    const buffer = await file.arrayBuffer();
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(buffer);
+    const ws = wb.worksheets[0];
+    if (!ws) {
+      return { rows: [], errors: ['Spreadsheet has no sheets.'] };
+    }
+    const headers: string[] = [];
+    ws.getRow(1).eachCell({ includeEmpty: true }, (cell, colNumber) => {
+      headers[colNumber] = String(cell.text ?? cell.value ?? '').trim();
+    });
+    const lastRow = Math.min(ws.rowCount, MAX_IMPORT_ROWS + 1);
+    for (let r = 2; r <= lastRow; r++) {
+      const row = ws.getRow(r);
+      const record: Record<string, string> = {};
+      let hasValue = false;
+      headers.forEach((h, colIdx) => {
+        if (!h) return;
+        const val = String(row.getCell(colIdx).text ?? row.getCell(colIdx).value ?? '').trim();
+        if (val) hasValue = true;
+        record[h] = val;
+      });
+      if (hasValue) rawRows.push(record);
+    }
+  }
+
   const rows: ImportedProductRow[] = [];
   const errors: string[] = [];
 
@@ -84,7 +188,7 @@ export async function parseProductSpreadsheet(file: File): Promise<{ rows: Impor
       return;
     }
     const price = Math.round(priceRaw);
-    const mrp = mrpRaw >= price ? Math.round(mrpRaw) : Math.round(price * 1.2);
+    const mrp = mrpRaw >= price ? Math.round(mrpRaw) : price;
     const stock = Math.max(0, Math.round(Number.isFinite(stockRaw) ? stockRaw : 0));
 
     rows.push({

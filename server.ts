@@ -6,6 +6,7 @@ import { createApiV1Router } from './server/routes/apiV1.ts';
 import { getHostingerBaseUrl, syncFromHostinger } from './server/services/hostingerBridge.ts';
 import { resolveUploadsDir } from './server/utils/env.ts';
 import { logEvent } from './server/utils/logger.ts';
+import { createRateLimiter } from './server/utils/rateLimit.ts';
 import { handleGeminiChat } from './server/routes/geminiChat.ts';
 
 export async function createApp(options?: { dbPath?: string; attachVite?: boolean; syncHostinger?: boolean }) {
@@ -91,8 +92,9 @@ export async function createApp(options?: { dbPath?: string; attachVite?: boolea
   }
 
   // Mount full backend API
+  const chatRateLimit = createRateLimiter({ windowMs: 5 * 60_000, max: 30, keyPrefix: 'chat' });
   app.use('/api/v1', createApiV1Router(store));
-  app.post('/api/v1/gemini-chat', handleGeminiChat);
+  app.post('/api/v1/gemini-chat', chatRateLimit, handleGeminiChat);
 
   const useVite = options?.attachVite ?? process.env.NODE_ENV !== 'production';
   if (useVite) {
@@ -136,7 +138,8 @@ export async function createApp(options?: { dbPath?: string; attachVite?: boolea
 
 // Start HTTP server when invoked directly as entrypoint (`tsx server.ts` or `node server.ts`)
 const isMainModule =
-  import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('server.ts');
+  Boolean(process.argv[1]) &&
+  (import.meta.url === `file://${path.resolve(process.argv[1])}` || process.argv[1].endsWith('server.ts'));
 
 if (isMainModule) {
   const port = Number(process.env.PORT || 3000);

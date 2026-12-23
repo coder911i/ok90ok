@@ -6,3 +6,10 @@ coverage/
 *.log
 .env*
 !.env.example
+.vercel/
+data/
+uploads/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*

@@ -467,6 +467,15 @@ export function createApiV1Router(store: StoreDatabase): Router {
       }
     }
 
+    if (delivery !== 'msg91' && process.env.NODE_ENV === 'production') {
+      store.db.prepare('DELETE FROM otp_challenges WHERE id = ?').run(challengeId);
+      res.status(503).json({
+        success: false,
+        message: 'SMS OTP delivery is not configured yet. Please configure MSG91 credentials or sign in with email.',
+      });
+      return;
+    }
+
     res.json({
       success: true,
       data: {
@@ -474,7 +483,7 @@ export function createApiV1Router(store: StoreDatabase): Router {
         target,
         delivery,
         expiresInSeconds: 600,
-        ...(delivery === 'preview' ? { devOtp: otp } : {}),
+        ...(delivery === 'preview' && process.env.NODE_ENV !== 'production' ? { devOtp: otp } : {}),
       },
     });
   });
@@ -597,6 +606,12 @@ export function createApiV1Router(store: StoreDatabase): Router {
       }
       verifiedEmail = payload.email;
       verifiedName = payload.name || verifiedEmail.split('@')[0];
+    } else if (process.env.NODE_ENV === 'production') {
+      res.status(503).json({
+        success: false,
+        message: 'Google Sign-In is not configured on this server yet.',
+      });
+      return;
     }
 
     if (!verifiedEmail) {
@@ -633,7 +648,7 @@ export function createApiV1Router(store: StoreDatabase): Router {
     });
   });
 
-  router.post('/auth/admin/bootstrap', (req: Request, res: Response) => {
+  router.post('/auth/admin/bootstrap', authRateLimit, (req: Request, res: Response) => {
     const { email, passcode, role } = req.body as { email?: string; passcode?: string; role?: 'Owner' | 'Support Staff' };
     const existing = store.db.prepare('SELECT COUNT(*) as cnt FROM admin_accounts').get() as { cnt: number };
     if (existing.cnt > 0 || isRealEnvValue(process.env.ADMIN_PASSCODE)) {
@@ -668,7 +683,7 @@ export function createApiV1Router(store: StoreDatabase): Router {
     });
   });
 
-  router.post('/auth/admin/login', (req: Request, res: Response) => {
+  router.post('/auth/admin/login', authRateLimit, (req: Request, res: Response) => {
     const { email, password, requestedRole } = req.body as {
       email?: string;
       password?: string;
@@ -728,12 +743,23 @@ export function createApiV1Router(store: StoreDatabase): Router {
       )
       .run(challengeId, `admin:${cleanEmail}:${role}`, hashPassword(code), Date.now() + 10 * 60 * 1000, new Date().toISOString());
 
+    const isProd = process.env.NODE_ENV === 'production';
+    const smtpReady = integrationsStatus().smtpConfigured;
+    if (isProd && !smtpReady) {
+      store.db.prepare('DELETE FROM otp_challenges WHERE id = ?').run(challengeId);
+      res.status(503).json({
+        success: false,
+        message: 'Admin 2FA email delivery is not configured yet. Configure SMTP_HOST, SMTP_USER, and SMTP_PASS on the server.',
+      });
+      return;
+    }
+
     res.json({
       success: true,
       data: {
         challengeId,
         role: role === 'ADMIN' ? 'Owner' : 'Support Staff',
-        dev2faCode: integrationsStatus().smtpConfigured ? undefined : code,
+        dev2faCode: smtpReady || isProd ? undefined : code,
       },
     });
   });
@@ -840,6 +866,10 @@ export function createApiV1Router(store: StoreDatabase): Router {
   router.get('/products/:id', (req: Request, res: Response) => {
     const prod = store.getProductById(req.params.id);
     if (!prod) {
+      res.status(404).json({ success: false, message: 'Product not found.' });
+      return;
+    }
+    if (!isStaffAuth(req) && (prod.publishStatus !== 'published' || (process.env.NODE_ENV === 'production' && store.isLegacyDemoProduct(prod)))) {
       res.status(404).json({ success: false, message: 'Product not found.' });
       return;
     }
@@ -1080,8 +1110,9 @@ export function createApiV1Router(store: StoreDatabase): Router {
   });
 
   // 4. Coupons & Admin-Controlled Promotional Coupon Pop-up
-  router.get('/coupons', (_req: Request, res: Response) => {
-    res.json({ success: true, data: store.getCoupons() });
+  router.get('/coupons', (req: Request, res: Response) => {
+    const all = store.getCoupons();
+    res.json({ success: true, data: isStaffAuth(req) ? all : all.filter((c) => c.active) });
   });
 
   router.post('/coupons/validate', async (req: Request, res: Response) => {
@@ -1299,7 +1330,7 @@ export function createApiV1Router(store: StoreDatabase): Router {
         applyFirstSignInDiscount: Boolean(body.applyFirstSignInDiscount),
         originalShippingFare: pinCheck.originalFare ?? rules.restOfIndiaRate,
         paymentMethod: body.paymentMethod,
-        simulatePaymentFailure: Boolean(body.simulatePaymentFailure),
+        simulatePaymentFailure: process.env.NODE_ENV !== 'production' && Boolean(body.simulatePaymentFailure),
         courierName: pinCheck.courierName,
         linkedPodId: body.linkedPodId,
       });
@@ -1608,7 +1639,7 @@ export function createApiV1Router(store: StoreDatabase): Router {
     res.status(201).json({ success: true, data: full });
   });
 
-  router.post('/reviews/:id/report', (req: Request, res: Response) => {
+  router.post('/reviews/:id/report', publicFormLimit, (req: Request, res: Response) => {
     const row = store.db.prepare('SELECT data_json FROM reviews WHERE id = ?').get(req.params.id) as { data_json?: string } | undefined;
     if (!row?.data_json) {
       res.status(404).json({ success: false, message: 'Review not found.' });
@@ -1629,7 +1660,17 @@ export function createApiV1Router(store: StoreDatabase): Router {
       res.status(404).json({ success: false, message: 'Review not found.' });
       return;
     }
-    const next = { ...(JSON.parse(row.data_json) as ReviewModerationItem), ...(req.body as Partial<ReviewModerationItem>) };
+    const existing = JSON.parse(row.data_json) as ReviewModerationItem;
+    const body = (req.body || {}) as Partial<ReviewModerationItem>;
+    const allowedStatuses = new Set<ReviewModerationItem['status']>(['Pending', 'Approved', 'Flagged']);
+    const next: ReviewModerationItem = {
+      ...existing,
+      ...(body.status && allowedStatuses.has(body.status) ? { status: body.status } : {}),
+      ...(body.adminReply !== undefined ? { adminReply: String(body.adminReply).slice(0, 1000) } : {}),
+      ...(body.featuredOnHome !== undefined ? { featuredOnHome: Boolean(body.featuredOnHome) } : {}),
+      id: existing.id,
+      productId: existing.productId,
+    };
     store.db
       .prepare('UPDATE reviews SET status = ?, data_json = ? WHERE id = ?')
       .run(next.status, JSON.stringify(next), req.params.id);
@@ -1637,7 +1678,7 @@ export function createApiV1Router(store: StoreDatabase): Router {
     res.json({ success: true, data: next });
   });
 
-  router.put('/reviews/:id/helpful', (req: Request, res: Response) => {
+  router.put('/reviews/:id/helpful', publicFormLimit, (req: Request, res: Response) => {
     const row = store.db.prepare('SELECT data_json FROM reviews WHERE id = ?').get(req.params.id) as { data_json?: string } | undefined;
     if (!row?.data_json) {
       res.status(404).json({ success: false });
@@ -1649,12 +1690,13 @@ export function createApiV1Router(store: StoreDatabase): Router {
     res.json({ success: true, data: next });
   });
 
-  router.post('/consultations', (req: Request, res: Response) => {
+  router.post('/consultations', publicFormLimit, (req: Request, res: Response) => {
     const body = req.body as Omit<ConsultationBooking, 'id' | 'createdAt' | 'status'>;
     const booking: ConsultationBooking = {
       ...body,
       id: `CON-${Math.floor(1000 + Math.random() * 8999)}`,
-      status: body.paymentMode === 'Online Gateway' ? 'Confirmed' : 'Pending Admin Review',
+      paymentStatus: 'Enquiry Pending',
+      status: 'Pending Admin Review',
       createdAt: new Date().toISOString(),
     };
     store.db
@@ -1670,7 +1712,17 @@ export function createApiV1Router(store: StoreDatabase): Router {
       res.status(404).json({ success: false });
       return;
     }
-    const next = { ...(JSON.parse(row.data_json) as ConsultationBooking), ...(req.body as Partial<ConsultationBooking>) };
+    const existing = JSON.parse(row.data_json) as ConsultationBooking;
+    const body = (req.body || {}) as Partial<ConsultationBooking>;
+    const next: ConsultationBooking = {
+      ...existing,
+      ...(body.status ? { status: body.status } : {}),
+      ...(body.date ? { date: body.date } : {}),
+      ...(body.slotLabel ? { slotLabel: body.slotLabel } : {}),
+      ...(body.paymentStatus ? { paymentStatus: body.paymentStatus } : {}),
+      id: existing.id,
+      createdAt: existing.createdAt,
+    };
     store.db.prepare('UPDATE consultations SET status = ?, data_json = ? WHERE id = ?').run(next.status, JSON.stringify(next), req.params.id);
     res.json({ success: true, data: next });
   });
@@ -1693,7 +1745,7 @@ export function createApiV1Router(store: StoreDatabase): Router {
     res.json({ success: true, data: rows.map((r) => JSON.parse(r.data_json) as ProductOnDemandRequest) });
   });
 
-  router.post('/product-on-demand', (req: Request, res: Response) => {
+  router.post('/product-on-demand', publicFormLimit, (req: Request, res: Response) => {
     const body = req.body as Omit<ProductOnDemandRequest, 'id' | 'status' | 'createdAt'>;
     const item: ProductOnDemandRequest = {
       ...body,
@@ -1740,6 +1792,17 @@ export function createApiV1Router(store: StoreDatabase): Router {
       return;
     }
     const pod = JSON.parse(row.data_json) as ProductOnDemandRequest;
+    const decoded = getDecodedAuth(req);
+    const staff = Boolean(decoded && (decoded.role === 'ADMIN' || decoded.role === 'SUPPORT'));
+    const ownerMatch = Boolean(
+      decoded &&
+        ((decoded.email && pod.email && decoded.email.toLowerCase() === pod.email.toLowerCase()) ||
+          (decoded.phone && pod.phone && decoded.phone.replace(/\D/g, '') === pod.phone.replace(/\D/g, '')))
+    );
+    if (process.env.NODE_ENV === 'production' && !staff && !ownerMatch) {
+      res.status(403).json({ success: false, message: 'Sign in with the email or phone tied to this quote to accept or decline it.' });
+      return;
+    }
     const { decision, reason, address, paymentMethod } = req.body as {
       decision: 'accepted' | 'declined';
       reason?: string;
@@ -1821,9 +1884,9 @@ export function createApiV1Router(store: StoreDatabase): Router {
       igstAmount: 0,
       amount: unitPrice + codFee,
       paymentMethod: chosenMethod,
-      paymentStatus: chosenMethod === 'COD' ? 'Pending COD' : 'Paid',
+      paymentStatus: chosenMethod === 'COD' ? 'Pending COD' : process.env.NODE_ENV === 'production' ? 'Pending Payment' : 'Paid',
       transactionId: `${chosenMethod}-POD-${Date.now().toString().slice(-5)}`,
-      status: 'Processing',
+      status: process.env.NODE_ENV === 'production' && chosenMethod !== 'COD' ? 'Order Placed' : 'Processing',
       timeline: [
         { stage: 'Order Placed', time: `${placedDate}, ${nowTime}`, done: true },
         { stage: 'Order Confirmed', time: `${placedDate}, ${nowTime}`, done: true },
@@ -1938,7 +2001,7 @@ export function createApiV1Router(store: StoreDatabase): Router {
     res.status(201).json({ success: true, data: entry });
   });
 
-  router.post('/newsletter', (req: Request, res: Response) => {
+  router.post('/newsletter', publicFormLimit, (req: Request, res: Response) => {
     const { email, topics, consentAccepted } = req.body as { email: string; topics: string[]; consentAccepted: boolean };
     if (!email || !consentAccepted) {
       res.status(400).json({ success: false, message: 'Email and DPDP consent are required.' });
@@ -2148,6 +2211,10 @@ export function createApiV1Router(store: StoreDatabase): Router {
       res.status(404).json({ success: false, message: 'Order not found for PayU payment initiation.' });
       return;
     }
+    if (!isOrderAuthorized(req, dbOrder)) {
+      res.status(403).json({ success: false, message: 'Not authorized to initiate payment for this order.' });
+      return;
+    }
     // Always enforce authoritative server-side order total (never trust client-supplied amount)
     const authoritativeAmount = Number(dbOrder.amount || 0);
     if (amount !== undefined && Math.abs(Number(amount) - authoritativeAmount) > 0.01) {
@@ -2231,6 +2298,10 @@ export function createApiV1Router(store: StoreDatabase): Router {
       res.status(404).json({ success: false, message: 'Order not found for Razorpay payment initiation.' });
       return;
     }
+    if (!isOrderAuthorized(req, dbOrder)) {
+      res.status(403).json({ success: false, message: 'Not authorized to initiate payment for this order.' });
+      return;
+    }
     // Always enforce authoritative server-side order amount
     const amountPaise = Math.max(100, Math.round(Number(dbOrder.amount || 0) * 100));
     try {
@@ -2302,7 +2373,7 @@ export function createApiV1Router(store: StoreDatabase): Router {
     }
     const { manualAwb, courierName } = (req.body || {}) as { manualAwb?: string; courierName?: string };
     const srConfigured = hasShiprocketCredentials() && isRealEnvValue(process.env.SHIPROCKET_PICKUP_LOCATION);
-    const srMockMode = !srConfigured && process.env.SHIPROCKET_DRIVER !== 'live';
+    const srMockMode = process.env.NODE_ENV !== 'production' && !srConfigured && process.env.SHIPROCKET_DRIVER !== 'live';
     if (!srConfigured && !srMockMode && !manualAwb) {
       res.status(400).json({
         success: false,
@@ -2321,7 +2392,7 @@ export function createApiV1Router(store: StoreDatabase): Router {
     };
     store.saveOrder(updated);
     store.addAuditLog(
-      `Booked dispatch AWB ${assignedAwb} for ${ord.id}${srConfigured ? '' : ' (Mock/Manual Mode)'}`,
+      `Booked dispatch AWB ${assignedAwb} for ${ord.id}${srConfigured ? '' : ' (Manual/Sandbox Mode)'}`,
       'Logistics'
     );
     res.json({ success: true, data: updated, shiprocketLive: srConfigured, shiprocketMock: !srConfigured && srMockMode });
@@ -2430,7 +2501,13 @@ export function createApiV1Router(store: StoreDatabase): Router {
       res.status(404).json({ success: false, message: 'In-house sale not found.' });
       return;
     }
-    const updated: InHouseSale = { ...existing, ...(req.body as Partial<InHouseSale>), id: existing.id };
+    const updated: InHouseSale = {
+      ...existing,
+      ...(req.body as Partial<InHouseSale>),
+      id: existing.id,
+      createdAt: existing.createdAt,
+      createdBy: existing.createdBy,
+    };
     store.upsertInHouseSale(updated);
     res.json({ success: true, data: updated });
   });
@@ -2532,7 +2609,13 @@ export function createApiV1Router(store: StoreDatabase): Router {
       res.status(404).json({ success: false, message: 'Outsourced sale not found.' });
       return;
     }
-    const updated: OutsourcedSale = { ...existing, ...(req.body as Partial<OutsourcedSale>), id: existing.id };
+    const updated: OutsourcedSale = {
+      ...existing,
+      ...(req.body as Partial<OutsourcedSale>),
+      id: existing.id,
+      partnerId: existing.partnerId,
+      createdAt: existing.createdAt,
+    };
     store.upsertOutsourcedSale(updated);
     res.json({ success: true, data: updated });
   });

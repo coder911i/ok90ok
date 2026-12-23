@@ -213,7 +213,7 @@ function mapHostingerProduct(raw: HostingerProductRaw, idx: number): Product {
   const meta = mapCategoryMeta(raw.category?.slug, raw.category?.name, raw.subcategory?.name, raw.name);
   const price = Math.max(1, Math.round(Number(raw.price) || 0));
   const mrpNum = raw.mrp !== null && raw.mrp !== undefined ? Math.round(Number(raw.mrp)) : 0;
-  const mrp = mrpNum > price ? mrpNum : Math.round(price * 1.2);
+  const mrp = mrpNum > price ? mrpNum : price;
   const stock = Math.max(0, Number(raw.stockQuantity ?? 0));
   const stockStatus: StockStatus =
     stock <= 0 ? 'out_of_stock' : stock <= 5 ? 'limited_stock' : 'in_stock';
@@ -279,8 +279,8 @@ function mapHostingerProduct(raw: HostingerProductRaw, idx: number): Product {
     relatedIds: [],
     isDemo: false,
     slug: raw.slug,
-    labStandard: raw.isCertified ? 'ISO 9001 & Vedic Lab Verified' : 'Astro Logical Studio Standard',
-    certNumber: raw.isCertified ? `ALS-CERT-${raw.id.slice(0, 6).toUpperCase()}` : 'Studio Authenticity Seal',
+    labStandard: raw.isCertified ? 'Lab Verified' : 'Astro Logical Studio Standard',
+    certNumber: raw.isCertified ? 'Certified (See Report)' : 'Studio Authenticity Seal',
     certificateAvailable: Boolean(raw.isCertified),
     certificateUrl: resolveHostingerMediaUrl(raw.certificationUrl),
     lowStockThreshold: 4,
@@ -364,7 +364,7 @@ function mapHostingerBlog(raw: HostingerBlogRaw, idx: number): JournalArticle {
     title: raw.title,
     excerpt: cleanExcerpt,
     author: raw.author || 'Astro Logical Solutions',
-    reads: 240 + idx * 35,
+    reads: 0,
     status: raw.status === 'published' ? 'Live' : 'Draft',
     featured: idx === 0,
     imageKey,

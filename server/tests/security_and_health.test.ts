@@ -247,3 +247,85 @@ test('Uploads proxy rejects path traversal attempts', async () => {
   const res = await fetch(`${origin}/uploads/..%2fpackage.json`);
   assert.ok(res.status === 400 || res.status === 404);
 });
+
+test('Public /coupons hides inactive coupons and /products/:id hides draft products', async () => {
+  const saveCoupon = await fetch(`${baseUrl}/coupons`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+    body: JSON.stringify({
+      code: 'HIDDEN_INTERNAL',
+      description: 'Internal only',
+      type: 'percentage',
+      discountPercent: 50,
+      minOrderValue: 100,
+      usageLimit: 10,
+      expiresAt: '2099-12-31',
+      redemptions: 0,
+      active: false,
+    }),
+  });
+  assert.equal(saveCoupon.status, 201);
+
+  const pubCoupons = await fetch(`${baseUrl}/coupons`);
+  const pubCouponsJson = (await pubCoupons.json()) as { data: Array<{ code: string }> };
+  assert.equal(pubCouponsJson.data.some((c) => c.code === 'HIDDEN_INTERNAL'), false);
+
+  const draftProd = store.upsertProduct({
+    ...store.getProducts()[0],
+    id: 'prod-draft-sec-test',
+    sku: 'ALS-DRAFT-SEC',
+    name: 'Hidden Draft Item',
+    publishStatus: 'draft',
+    isDemo: false,
+  });
+  const pubProd = await fetch(`${baseUrl}/products/${encodeURIComponent(draftProd.id)}`);
+  assert.equal(pubProd.status, 404);
+
+  const staffProd = await fetch(`${baseUrl}/products/${encodeURIComponent(draftProd.id)}`, {
+    headers: { Authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(staffProd.status, 200);
+});
+
+test('Production mode blocks devOtp, dev2faCode, and unverified Google sign-in', async () => {
+  const prevEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  try {
+    const otpRes = await fetch(`${baseUrl}/auth/otp/send`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '+91 99999 88888' }),
+    });
+    assert.equal(otpRes.status, 503);
+    const otpJson = (await otpRes.json()) as { data?: { devOtp?: string } };
+    assert.equal(otpJson.data?.devOtp, undefined);
+
+    const googleRes = await fetch(`${baseUrl}/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'spoof@example.com', name: 'Spoofer' }),
+    });
+    assert.equal(googleRes.status, 503);
+
+    const admRes = await fetch(`${baseUrl}/auth/admin/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'sec-owner@astrologicalsolutions.in', password: 'SecurePass#2026' }),
+    });
+    assert.equal(admRes.status, 503);
+    const admJson = (await admRes.json()) as { data?: { dev2faCode?: string } };
+    assert.equal(admJson.data?.dev2faCode, undefined);
+  } finally {
+    process.env.NODE_ENV = prevEnv;
+  }
+});
+
+test('POST /api/v1/gemini-chat rejects empty or invalid message arrays', async () => {
+  const bad = await fetch(`${baseUrl}/gemini-chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messages: [] }),
+  });
+  assert.equal(bad.status, 400);
+});
+

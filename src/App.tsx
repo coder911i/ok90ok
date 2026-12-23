@@ -34,7 +34,6 @@ import { ProfilePage } from './pages/ProfilePage';
 import { ShopPage } from './pages/ShopPage';
 import { SolarSystemPage } from './pages/SolarSystemPage';
 import { WishlistPage } from './pages/WishlistPage';
-import { GeminiChatWidget } from './components/GeminiChatWidget';
 
 const AppRouter: React.FC = () => {
   const { route } = useStore();
@@ -116,7 +115,6 @@ export default function App() {
       <LanguageProvider>
         <StoreProvider>
           <AppRouter />
-          <GeminiChatWidget />
         </StoreProvider>
       </LanguageProvider>
     </ErrorBoundary>

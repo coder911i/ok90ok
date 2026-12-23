@@ -109,7 +109,10 @@ export class StoreDatabase {
   public readonly db: DatabaseSync;
 
   constructor(dbPath?: string) {
-    const resolved = dbPath || process.env.SQLITE_DB_PATH || path.join(process.cwd(), 'data', 'store.db');
+    const defaultDbPath = process.env.VERCEL
+      ? path.join('/tmp', 'als-store.db')
+      : path.join(process.cwd(), 'data', 'store.db');
+    const resolved = dbPath || process.env.SQLITE_DB_PATH || defaultDbPath;
     if (resolved !== ':memory:') {
       fs.mkdirSync(path.dirname(resolved), { recursive: true });
     }
@@ -466,31 +469,38 @@ export class StoreDatabase {
   }
 
   private seedIfEmpty(): void {
-    const countRow = this.db.prepare('SELECT COUNT(*) as cnt FROM products').get() as { cnt: number };
-    if (countRow.cnt > 0) return;
-
+    const configExists = this.getKv<unknown>('categories', null) !== null;
     const now = new Date().toISOString();
 
-    this.setKv('categories', INITIAL_CATEGORIES);
-    this.setKv('hero', INITIAL_HERO_CONFIG);
-    this.setKv('banners', INITIAL_BANNERS);
-    this.setKv('announcements', INITIAL_ANNOUNCEMENTS);
-    this.setKv('why_choose_us', INITIAL_WHY_CHOOSE_US);
-    this.setKv('whatsapp', INITIAL_WHATSAPP_CONFIG);
-    this.setKv('faqs', INITIAL_FAQ_ITEMS);
-    this.setKv('shipping_rules', INITIAL_SHIPPING_RULE);
-    this.setKv('seo_configs', INITIAL_SEO_CONFIGS);
-    this.setKv('studio_settings', {
-      ...INITIAL_SETTINGS,
-      businessLegalName: process.env.INVOICE_SELLER_LEGAL_NAME || INITIAL_SETTINGS.businessLegalName,
-      dispatchAddress: process.env.INVOICE_SELLER_ADDRESS || INITIAL_SETTINGS.dispatchAddress,
-      gstin: process.env.INVOICE_SELLER_GSTIN || '',
-    });
-    this.setKv('promo_popup', INITIAL_PROMOTIONAL_POPUP);
-    this.setKv('consultation_services', INITIAL_CONSULTATION_SERVICES);
-    this.setKv('consultants', INITIAL_CONSULTANTS);
-    this.setKv('consultation_slots', INITIAL_CONSULTATION_SLOTS);
-    this.setKv('blocked_dates', ['2026-12-25', '2027-01-01']);
+    if (!configExists) {
+      this.setKv('categories', INITIAL_CATEGORIES);
+      this.setKv('hero', INITIAL_HERO_CONFIG);
+      this.setKv('banners', INITIAL_BANNERS);
+      this.setKv('announcements', INITIAL_ANNOUNCEMENTS);
+      this.setKv('why_choose_us', INITIAL_WHY_CHOOSE_US);
+      this.setKv('whatsapp', INITIAL_WHATSAPP_CONFIG);
+      this.setKv('faqs', INITIAL_FAQ_ITEMS);
+      this.setKv('shipping_rules', INITIAL_SHIPPING_RULE);
+      this.setKv('seo_configs', INITIAL_SEO_CONFIGS);
+      this.setKv('studio_settings', {
+        ...INITIAL_SETTINGS,
+        businessLegalName: process.env.INVOICE_SELLER_LEGAL_NAME || INITIAL_SETTINGS.businessLegalName,
+        dispatchAddress: process.env.INVOICE_SELLER_ADDRESS || INITIAL_SETTINGS.dispatchAddress,
+        gstin: process.env.INVOICE_SELLER_GSTIN || '',
+      });
+      this.setKv('promo_popup', INITIAL_PROMOTIONAL_POPUP);
+      this.setKv('consultation_services', INITIAL_CONSULTATION_SERVICES);
+      this.setKv('consultants', INITIAL_CONSULTANTS);
+      this.setKv('consultation_slots', INITIAL_CONSULTATION_SLOTS);
+      this.setKv('blocked_dates', []);
+    }
+
+    // Never seed fake/demo business records in production unless explicitly opted in for staging
+    const allowDemoSeed = process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEMO_SEED === 'true';
+    if (!allowDemoSeed) return;
+
+    const countRow = this.db.prepare('SELECT COUNT(*) as cnt FROM products').get() as { cnt: number };
+    if (countRow.cnt > 0) return;
 
     const insertProd = this.db.prepare(
       'INSERT INTO products (id, sku, category, publish_status, price, stock, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
@@ -615,7 +625,9 @@ export class StoreDatabase {
   public getPublicProducts(): Product[] {
     const all = this.getProducts().filter((p) => p.publishStatus === 'published');
     const genuine = all.filter((p) => !this.isLegacyDemoProduct(p));
-    // Only hide legacy seed items once real catalog records exist — preserves fresh dev/test setups non-destructively
+    if (process.env.NODE_ENV === 'production') {
+      return genuine;
+    }
     return genuine.length > 0 ? genuine : all;
   }
 
@@ -851,10 +863,13 @@ export class StoreDatabase {
     const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
     const txnId = `${params.paymentMethod.toUpperCase()}-${Date.now().toString().slice(-6)}`;
     const placedDate = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    const isProd = process.env.NODE_ENV === 'production';
     const paymentStatus: Order['paymentStatus'] = params.simulatePaymentFailure
       ? 'Failed'
       : params.paymentMethod === 'COD'
       ? 'Pending COD'
+      : isProd
+      ? 'Pending Payment'
       : 'Paid';
 
     const order: Order = {
@@ -886,12 +901,12 @@ export class StoreDatabase {
           quantity: ci.quantity,
           unitPrice: ci.unitPrice + (ci.customSizeCharge ?? 0),
           unitMrp: ci.unitMrp,
-          customNotes: ci.energizeRequested ? 'Complimentary Prana Pratishtha Included' : undefined,
+          customNotes: ci.energizeRequested ? 'Optional traditional blessing requested' : undefined,
           imageKey: ci.imageKey,
         };
       }),
       quantity: params.items.reduce((s, i) => s + i.quantity, 0),
-      labCert: firstProd?.certNumber ? `${firstProd.certNumber} (${firstProd.labStandard})` : 'ISO Verified',
+      labCert: firstProd?.certNumber ? `${firstProd.certNumber} (${firstProd.labStandard})` : 'Studio Authenticity Verified',
       courierName: params.courierName || 'Shiprocket Surface',
       awb: params.simulatePaymentFailure ? 'Payment Hold' : 'Awaiting Pickup Assignment',
       subtotal: pricing.subtotal,
@@ -909,7 +924,7 @@ export class StoreDatabase {
       paymentMethod: params.paymentMethod,
       paymentStatus,
       transactionId: txnId,
-      status: params.simulatePaymentFailure ? 'Order Placed' : 'Order Confirmed',
+      status: params.simulatePaymentFailure || paymentStatus === 'Pending Payment' ? 'Order Placed' : 'Order Confirmed',
       emailLogs: [
         {
           id: `log-${Date.now()}`,
@@ -1061,6 +1076,9 @@ export class StoreDatabase {
     const order = this.getOrderById(orderId);
     if (!order) return null;
     if (order.paymentStatus !== 'Failed') return order;
+    if (process.env.NODE_ENV === 'production' && method !== 'COD') {
+      throw new Error('Online payment retries must be completed through the payment gateway (PayU or Razorpay).');
+    }
 
     this.db.exec('BEGIN IMMEDIATE');
     try {
@@ -1217,7 +1235,7 @@ export class StoreDatabase {
       consultationServices: this.getKv('consultation_services', INITIAL_CONSULTATION_SERVICES),
       consultants: this.getKv('consultants', INITIAL_CONSULTANTS),
       consultationSlots: this.getKv('consultation_slots', INITIAL_CONSULTATION_SLOTS),
-      blockedDates: this.getKv('blocked_dates', ['2026-12-25', '2027-01-01']),
+      blockedDates: this.getKv('blocked_dates', []),
       consultations: parseCol<ConsultationBooking>('consultations'),
       podRequests: parseCol<ProductOnDemandRequest>('pod_requests'),
       tickets: parseCol<SupportTicket>('support_tickets'),
