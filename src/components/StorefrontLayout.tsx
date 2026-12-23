@@ -865,10 +865,10 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
 
       <div className="flex-1 flex flex-col">{children}</div>
 
-      {/* Liquid Glass Mobile Bottom Navigation Dock */}
+      {/* Fixed Bottom Navigation Bar */}
       <nav
         aria-label="Mobile Quick Navigation"
-        className="lg:hidden fixed bottom-2.5 inset-x-3 z-30 glass-dock rounded-2xl h-[58px] px-1 grid grid-cols-5 items-center"
+        className="lg:hidden fixed bottom-0 left-0 right-0 inset-x-0 z-[35] bg-white/95 backdrop-blur-md border-t border-[#D9E4EB] shadow-[0_-6px_24px_-8px_rgba(8,22,34,0.14)] rounded-none h-[60px] pb-[env(safe-area-inset-bottom)] px-1 grid grid-cols-5 items-center"
       >
         {(
           [
