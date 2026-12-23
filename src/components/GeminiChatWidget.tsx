@@ -9,7 +9,7 @@ interface Message {
 const INITIAL_GREETING: Message = {
   role: 'assistant',
   content:
-    'Namaste! I am AstroBot, your guide for pure Nepal Rudraksha, gemstones, Vastu, and orders. Ask a question or reach our WhatsApp Desk below.',
+    'Namaste! I am AstroBot, your guide for gemstones, Rudraksha, malas, puja & Vastu products, astrology consultations, and order support.',
 };
 
 export const GeminiChatWidget: React.FC = () => {
@@ -171,7 +171,7 @@ export const GeminiChatWidget: React.FC = () => {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               maxLength={2000}
-              placeholder="Ask about Rudraksha, gemstones..."
+              placeholder="Ask about gemstones, products, or orders..."
               className="flex-1 h-9 px-3 text-xs bg-slate-100 border-0 rounded-xl text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#265D66]/30 focus:bg-white transition-colors"
             />
             <button

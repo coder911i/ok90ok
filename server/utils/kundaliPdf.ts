@@ -52,7 +52,7 @@ export function buildKundaliPdf(payload: KundaliPdfPayload): Promise<Buffer> {
         margin: 44,
         info: {
           Title: `Janma Kundali - ${payload.name}`,
-          Author: 'Astro Logical Solutions',
+          Author: 'AstroLogical Solutions',
         },
       });
       const chunks: Buffer[] = [];
@@ -69,7 +69,7 @@ export function buildKundaliPdf(payload: KundaliPdfPayload): Promise<Buffer> {
         .font('Helvetica-Bold')
         .fontSize(20)
         .fillColor('#FFD66B')
-        .text('Astro Logical(TM) Solutions', 44, 24);
+        .text('AstroLogical Solutions', 44, 24);
       doc
         .font('Helvetica')
         .fontSize(10.5)
@@ -197,7 +197,7 @@ export function buildKundaliPdf(payload: KundaliPdfPayload): Promise<Buffer> {
         .fontSize(8)
         .fillColor('#556066')
         .text(
-          'Disclaimer: This Janma Kundali summary uses standard Lahiri (Chitrapaksha) Ayanamsa calculations for preliminary educational guidance. For detailed Dasha, divisional charts (Varga), and personalized consultation, connect with Astro Logical Solutions.',
+          'Disclaimer: This Janma Kundali summary uses standard Lahiri (Chitrapaksha) Ayanamsa calculations for preliminary educational guidance. For detailed Dasha, divisional charts (Varga), and personalized consultation, connect with AstroLogical Solutions.',
           44,
           tblY + 20,
           { width: contentW, align: 'center' }
@@ -206,7 +206,7 @@ export function buildKundaliPdf(payload: KundaliPdfPayload): Promise<Buffer> {
         .font('Helvetica-Bold')
         .fontSize(8)
         .fillColor('#006874')
-        .text('https://astrologicalsolutions.in · Pure Nepal-Sourced Rudraksha & Vedic Guidance', 44, tblY + 46, {
+        .text('https://astrologicalsolutions.in · Integrated Astrology & Spiritual Products', 44, tblY + 46, {
           width: contentW,
           align: 'center',
         });

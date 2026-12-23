@@ -113,6 +113,11 @@ interface HostingerProductRaw {
   beadSizeMm?: number | null;
   stockQuantity?: number;
   status?: string;
+  isBestSeller?: boolean;
+  is_best_seller?: boolean;
+  isFeatured?: boolean;
+  isNewArrival?: boolean;
+  is_new_arrival?: boolean;
   category?: { id: string; name: string; slug: string; description?: string };
   subcategory?: { id: string; name: string; slug: string; imageUrl?: string };
   images?: Array<{
@@ -209,7 +214,7 @@ export async function callHostingerApi<T = unknown>(
   }
 }
 
-function mapHostingerProduct(raw: HostingerProductRaw, idx: number): Product {
+function mapHostingerProduct(raw: HostingerProductRaw, _idx: number): Product {
   const meta = mapCategoryMeta(raw.category?.slug, raw.category?.name, raw.subcategory?.name, raw.name);
   const price = Math.max(1, Math.round(Number(raw.price) || 0));
   const mrpNum = raw.mrp !== null && raw.mrp !== undefined ? Math.round(Number(raw.mrp)) : 0;
@@ -255,8 +260,8 @@ function mapHostingerProduct(raw: HostingerProductRaw, idx: number): Product {
     id: raw.id,
     sku,
     name: raw.name.trim(),
-    subtitle: subtitle || `${meta.category} · Astro Logical Studio`,
-    brand: 'Astro Logical Studio',
+    subtitle: subtitle || `${meta.category} · AstroLogical Solutions`,
+    brand: 'AstroLogical Solutions',
     category: meta.category,
     subcategory: raw.subcategory?.name || raw.category?.name || meta.category,
     graha: meta.graha,
@@ -268,8 +273,8 @@ function mapHostingerProduct(raw: HostingerProductRaw, idx: number): Product {
     publishStatus: raw.status === 'active' ? 'published' : 'draft',
     minQty: 1,
     maxQty: Math.max(1, Math.min(10, stock || 5)),
-    isBestSeller: idx < 8,
-    isNewArrival: idx >= 8 && idx < 16,
+    isBestSeller: Boolean(raw.isBestSeller || raw.is_best_seller || raw.isFeatured),
+    isNewArrival: Boolean(raw.isNewArrival || raw.is_new_arrival),
     tags: [
       meta.category.toLowerCase(),
       raw.category?.slug || '',
@@ -279,7 +284,7 @@ function mapHostingerProduct(raw: HostingerProductRaw, idx: number): Product {
     relatedIds: [],
     isDemo: false,
     slug: raw.slug,
-    labStandard: raw.isCertified ? 'Lab Verified' : 'Astro Logical Studio Standard',
+    labStandard: raw.isCertified ? 'Lab Verified' : 'AstroLogical Solutions Standard',
     certNumber: raw.isCertified ? 'Certified (See Report)' : 'Studio Authenticity Seal',
     certificateAvailable: Boolean(raw.isCertified),
     certificateUrl: resolveHostingerMediaUrl(raw.certificationUrl),
@@ -290,13 +295,13 @@ function mapHostingerProduct(raw: HostingerProductRaw, idx: number): Product {
       source: originText,
       testingInfo: raw.isCertified
         ? 'Supplied with individual lab verification report and studio energization.'
-        : 'Inspected at Astro Logical Solutions studio for structural integrity and authentic origin.',
+        : 'Inspected at AstroLogical Solutions for structural integrity and authentic origin.',
     },
     imageKey: meta.imageKey,
     imageUrl: primaryImageUrl,
     gallery,
     threeModelKind: meta.threeModelKind,
-    description: cleanDesc || `${raw.name.trim()} curated by Astro Logical Solutions.`,
+    description: cleanDesc || `${raw.name.trim()} curated by AstroLogical Solutions.`,
     variants: [
       {
         id: variantId,
@@ -363,7 +368,7 @@ function mapHostingerBlog(raw: HostingerBlogRaw, idx: number): JournalArticle {
     readTime: `${Math.max(3, Math.min(10, Math.ceil(fullText.length / 750)))} min read`,
     title: raw.title,
     excerpt: cleanExcerpt,
-    author: raw.author || 'Astro Logical Solutions',
+    author: raw.author || 'AstroLogical Solutions',
     reads: 0,
     status: raw.status === 'published' ? 'Live' : 'Draft',
     featured: idx === 0,
@@ -371,7 +376,7 @@ function mapHostingerBlog(raw: HostingerBlogRaw, idx: number): JournalArticle {
     imageUrl: resolveHostingerMediaUrl(raw.image),
     relatedProductId: '',
     sections,
-    callout: 'Consult Astro Logical Solutions experts before choosing specific spiritual or planetary remedies.',
+    callout: 'Consult AstroLogical Solutions experts before choosing specific spiritual or planetary remedies.',
   };
 }
 

@@ -49,7 +49,7 @@ export function applySeoHead(meta: PageSeoMeta, schemas: Record<string, unknown>
   upsertMeta('property', 'og:title', meta.title);
   upsertMeta('property', 'og:description', meta.description);
   upsertMeta('property', 'og:type', 'website');
-  upsertMeta('property', 'og:site_name', 'Astro Logical™ Solutions');
+  upsertMeta('property', 'og:site_name', 'AstroLogical Solutions');
   upsertMeta('property', 'og:locale', 'hi_IN');
   upsertMeta('property', 'og:locale:alternate', 'en_IN');
   upsertMeta('name', 'twitter:card', meta.ogImage ? 'summary_large_image' : 'summary');
@@ -84,7 +84,7 @@ export function applySeoHead(meta: PageSeoMeta, schemas: Record<string, unknown>
 export function buildOrganizationSchema(supportEmail: string, dispatchAddress: string) {
   return {
     '@type': 'Organization',
-    name: 'Astro Logical™ Solutions',
+    name: 'AstroLogical Solutions',
     url: typeof window !== 'undefined' ? window.location.origin : 'https://astrologicalsolutions.in',
     email: supportEmail,
     address: {
@@ -116,7 +116,7 @@ export function buildProductSchema(product: Product, averageRating: number | nul
     sku: product.sku,
     description: product.seoDescription || product.description,
     category: product.category,
-    brand: { '@type': 'Brand', name: product.brand || 'Astro Logical™' },
+    brand: { '@type': 'Brand', name: product.brand || 'AstroLogical Solutions' },
     offers: {
       '@type': 'Offer',
       priceCurrency: 'INR',
@@ -148,8 +148,8 @@ export function buildArticleSchema(article: JournalArticle) {
     '@type': 'Article',
     headline: article.seoTitle || article.title,
     description: article.seoDescription || article.excerpt,
-    author: { '@type': 'Person', name: article.author || 'Astro Logical Editorial' },
-    publisher: { '@type': 'Organization', name: 'Astro Logical™ Solutions' },
+    author: { '@type': 'Person', name: article.author || 'AstroLogical Solutions Editorial' },
+    publisher: { '@type': 'Organization', name: 'AstroLogical Solutions' },
     image: article.imageUrl || undefined,
     mainEntityOfPage: `${origin}/#/article`,
     keywords: article.tags?.join(', ') || article.categoryLabel,

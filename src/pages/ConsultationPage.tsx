@@ -400,7 +400,7 @@ export const ConsultationPage: React.FC = () => {
                   className="mt-1 w-4 h-4 rounded border-light-outline text-light-primary"
                 />
                 <span>
-                  I consent to Astro Logical™ securely storing my birth &amp; query details under the{' '}
+                  I consent to AstroLogical Solutions securely storing my birth &amp; query details under the{' '}
                   <button
                     type="button"
                     onClick={() => navigate('legal', { legalDoc: 'privacy' })}

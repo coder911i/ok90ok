@@ -110,10 +110,10 @@ export const ShopPage: React.FC = () => {
         <div className="glass-card rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <span className="font-label text-label-sm text-light-primary uppercase">
-              {selectedFeaturedGroup || selectedCategoryFilter} · Sacred Collection
+              {selectedFeaturedGroup || selectedCategoryFilter} · Collection
             </span>
             <h1 className="font-display text-display-md-mobile md:text-display-md text-light-on-surface mt-1">
-              Pure Nepal Rudraksha, Gems &amp; Spiritual Gear
+              Gemstones, Rudraksha &amp; Spiritual Products
             </h1>
           </div>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">

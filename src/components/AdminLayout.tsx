@@ -43,12 +43,12 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ title, subtitle, heade
           >
             <img
               src="/favicon.png"
-              alt="Astro Logical Solutions"
+              alt="AstroLogical Solutions"
               className="w-10 h-10 object-contain shrink-0"
             />
             <div className="flex flex-col">
               <span className="font-headline text-title-md text-light-on-surface whitespace-nowrap">
-                Astro Logical™
+                AstroLogical Solutions
               </span>
               <span className="font-label text-label-sm text-light-primary whitespace-nowrap">
                 Commerce Admin Console

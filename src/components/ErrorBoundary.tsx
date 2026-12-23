@@ -38,7 +38,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
         <div className="max-w-md w-full bg-white border border-light-outline-variant rounded-2xl p-8 text-center shadow-sm flex flex-col items-center gap-4">
           <img
             src="/favicon.png"
-            alt="Astro Logical Solutions"
+            alt="AstroLogical Solutions"
             className="w-14 h-14 object-contain"
           />
           <h1 className="font-headline text-xl font-bold text-light-on-surface">

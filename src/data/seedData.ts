@@ -65,6 +65,26 @@ export const IMAGE_MAP: Record<ImageKey, { src: string; fallbackUrl?: string; al
     alt: 'Curated Navagraha Sacred Collection',
     accent: '#FFD66B',
   },
+  heroSpiritual: {
+    src: '/src/assets/images/hero_spiritual_collection_1798045094896.jpg',
+    alt: 'AstroLogical Solutions curated collection of natural gemstones, shankh, brass diya, Shri Yantra, and mala',
+    accent: '#B38632',
+  },
+  editorialGuidance: {
+    src: '/src/assets/images/editorial_astrology_guidance_1798045093086.jpg',
+    alt: 'Minimalist brass Vastu compass, journal, and crystal representing astrology guidance',
+    accent: '#006874',
+  },
+  pujaVastu: {
+    src: '/src/assets/images/cat_puja_vastu_1798045095597.jpg',
+    alt: 'Handcrafted brass diya, copper Meru Shri Yantra, and natural ivory shankh for puja and Vastu',
+    accent: '#B25E00',
+  },
+  gemstonesCollection: {
+    src: '/src/assets/images/cat_gemstones_jewellery_1798045095253.jpg',
+    alt: 'Natural faceted astrology gemstones including yellow sapphire, blue sapphire, emerald, ruby, and pearl',
+    accent: '#006874',
+  },
   tulsiMala: {
     src: '/src/assets/images/prod_tulsi_mala_1797595735366.jpg',
     alt: 'Sacred Bead Mala & Bracelet',
@@ -207,7 +227,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     sku: 'ALS-RUD-05-8MM',
     name: 'Nepal 5 Mukhi Rudraksh',
     subtitle: 'Natural Panchmukhi · Select 4–14 mm Bead Size & Mukhi',
-    brand: 'Astro Logical™',
+    brand: 'AstroLogical Solutions',
     category: 'Rudraksh',
     subcategory: '1–7 Mukhi Nepal',
     graha: 'Guru (Jupiter)',
@@ -536,7 +556,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     sku: 'ALS-GEM-07',
     name: 'Natural Blue Sapphire (Neelam)',
     subtitle: '3.65 ct · Untreated Royal Ceylon Corundum',
-    brand: 'Astro Logical™',
+    brand: 'AstroLogical Solutions',
     category: 'Gemstones',
     subcategory: 'Blue Sapphire (Neelam)',
     graha: 'Shani (Saturn)',
@@ -674,7 +694,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     sku: 'ALS-POO-05',
     name: 'Dakshinavarti Shankh',
     subtitle: 'Natural Right-Spiraling Sacred Valampuri Shell',
-    brand: 'Astro Logical™',
+    brand: 'AstroLogical Solutions',
     category: 'Pooja Essentials',
     subcategory: 'Dakshinavarti Shankh',
     graha: 'Chandra (Moon)',
@@ -737,7 +757,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     sku: 'ALS-CRY-14',
     name: 'Citrine & Rose Quartz Crystal Tree',
     subtitle: '300 Natural Beads · Pure Copper Wire on Cluster Base',
-    brand: 'Astro Logical™',
+    brand: 'AstroLogical Solutions',
     category: 'Crystals',
     subcategory: 'Prosperity Trees',
     graha: 'Shukra (Venus)',
@@ -1001,7 +1021,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     sku: 'ALS-SHV-NRM-03',
     name: 'Narmadeshwar River Shivling',
     subtitle: 'Natural Banalinga Stone · Hand-Polished Altar Form',
-    brand: 'Astro Logical™',
+    brand: 'AstroLogical Solutions',
     category: 'Shivling',
     subcategory: 'Narmadeshwar Shivling',
     graha: 'Chandra & Shiva',
@@ -1074,7 +1094,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     sku: 'ALS-SNK-DK-01',
     name: 'Original Dakshinavarti Shankh',
     subtitle: 'Right-Opening Natural Ocean Conch · Velvet Altar Stand',
-    brand: 'Astro Logical™',
+    brand: 'AstroLogical Solutions',
     category: 'Shankh & Sea Shells',
     subcategory: 'Dakshinavarti Shankh',
     graha: 'Chandra (Moon)',
@@ -1134,7 +1154,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     sku: 'ALS-SHL-GAN-01',
     name: 'Gandaki Sudarshan Shaligram',
     subtitle: 'Natural River Ammonite Fossil · Sacred Home Altar',
-    brand: 'Astro Logical™',
+    brand: 'AstroLogical Solutions',
     category: 'Shaligram',
     subcategory: 'Sudarshan Shaligram',
     graha: 'Vishnu & Guru',
@@ -1191,7 +1211,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     sku: 'ALS-VST-PYR-09',
     name: 'Panchdhatu Vastu Meru Correction Kit',
     subtitle: '9-Pyramid Copper-Panchdhatu Directional Grid',
-    brand: 'Astro Logical™',
+    brand: 'AstroLogical Solutions',
     category: 'Vastu Shashtra Products',
     subcategory: 'Copper Swastik & Pyramids',
     graha: 'Vastu Purusha',
@@ -1248,7 +1268,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     sku: 'ALS-MAL-TUL-108',
     name: 'Vrindavan Sacred Tulsi 108 Japa Mala',
     subtitle: 'Hand-Knotted 7 mm Natural Shyama Tulsi Wood Beads',
-    brand: 'Astro Logical™',
+    brand: 'AstroLogical Solutions',
     category: 'Tulsi & Wood Malas',
     subcategory: 'Vrindavan Tulsi 108',
     graha: 'Budh & Vishnu',
@@ -1648,8 +1668,8 @@ export const INITIAL_CONSULTANTS: ConsultantProfile[] = [
     expertise: ['Astrology', 'Numerology', 'Vastu'],
     languages: ['Hindi', 'English'],
     experienceYears: 14,
-    bio: 'Founder of Astro Logical™ Solutions. Specialises in Lahiri Ayanamsa Jyotish, Rudraksh verification, and practical non-demolition Vastu.',
-    imageKey: 'heroNavagraha',
+    bio: 'Founder of AstroLogical Solutions. Specialises in Jyotish, gemstone and Rudraksha selection, and practical non-demolition Vastu.',
+    imageKey: 'editorialGuidance',
   },
   {
     id: 'cons-devendra',
@@ -1718,12 +1738,12 @@ export const INITIAL_POD_REQUESTS: ProductOnDemandRequest[] = [
 ];
 
 export const INITIAL_HERO_CONFIG: HeroConfig = {
-  badge: 'Lahiri Ayanamsa · Pure Nepal-Sourced Rudraksha',
-  headline: 'Pure Nepal-Sourced Rudraksha & Spiritual Gear',
+  badge: 'AstroLogical Solutions',
+  headline: 'Authentic Spiritual Products & Astrology Solutions',
   description:
-    'Authentic Rudraksha beads sourced directly from Nepal, natural gemstones, and traditional pooja gear — transparent pricing, GST billing, and insured pan-India delivery.',
-  primaryCtaLabel: 'Shop All Products',
-  secondaryCtaLabel: 'Free Kundali Maker',
+    'Discover thoughtfully curated gemstones, Rudraksha, malas, puja essentials, and Vastu remedies alongside trusted personal consultations.',
+  primaryCtaLabel: 'Shop Products',
+  secondaryCtaLabel: 'Explore Astrology Solutions',
   show3D: false,
   visible: true,
 };
@@ -1740,7 +1760,7 @@ export const INITIAL_WHY_CHOOSE_US: WhyChooseUsPoint[] = [
     id: 'wcu-2',
     icon: 'diamond',
     title: 'Carefully Selected Collections',
-    description: 'Curated six-category range spanning Rudraksh, untreated Ratna, crystals, custom-sized bracelets, pooja vessels, and pure mists.',
+    description: 'Curated range spanning natural gemstones, Rudraksha, spiritual jewellery, malas, puja vessels, and Vastu essentials.',
     visible: true,
   },
   {
@@ -1776,7 +1796,7 @@ export const INITIAL_WHY_CHOOSE_US: WhyChooseUsPoint[] = [
 export const INITIAL_WHATSAPP_CONFIG: WhatsAppConfig = {
   enabled: true,
   phoneNumber: '+919810044210',
-  defaultMessage: 'Namaste Astro Logical™ Studio, I would like assistance regarding',
+  defaultMessage: 'Namaste AstroLogical Solutions, I would like assistance regarding',
   supportHours: 'Mon–Sat · 10:00 AM to 7:00 PM IST',
 };
 
@@ -1919,9 +1939,9 @@ export const INITIAL_BANNERS: ScheduledBanner[] = [
 export const INITIAL_ANNOUNCEMENTS: AnnouncementItem[] = [
   {
     id: 'ann-1',
-    text: 'Free Kundali Maker (Lahiri Ayanamsa) is live · Free pan-India shipping on eligible orders.',
-    linkLabel: 'Generate Kundali',
-    linkRoute: 'kundali',
+    text: 'Explore curated spiritual products & personal astrology consultations · Insured pan-India delivery.',
+    linkLabel: 'Shop Now',
+    linkRoute: 'shop',
     active: true,
   },
 ];
@@ -2045,16 +2065,16 @@ export const INITIAL_SUBSCRIBERS: NewsletterSubscriber[] = [
 export const INITIAL_SEO_CONFIGS: SeoConfigEntry[] = [
   {
     route: 'home',
-    metaTitle: 'Astro Logical™ Solutions | Lab-Tested Rudraksh, Gemstones & Vaidik Vidhya',
-    metaDescription: 'Shop Nepal 1–24 Mukhi Rudraksh, unheated Jyotish gemstones, Vastu yantras, and book Vaidik Vidhya consultations.',
-    metaKeywords: 'Nepal Rudraksh, Jyotish Gemstones, Shivling, Dakshinavarti Shankh, Vastu Shastra, Vaidik Vidhya',
+    metaTitle: 'AstroLogical Solutions — Astrology, Gemstones & Spiritual Products',
+    metaDescription: 'Shop authentic gemstones, Rudraksha, malas, puja essentials, Vastu items, and book personal astrology consultations.',
+    metaKeywords: 'AstroLogical Solutions, Gemstones, Rudraksha, Spiritual Products, Vastu, Astrology Consultations',
     canonicalSlug: 'home',
   },
   {
     route: 'shop',
-    metaTitle: 'Shop Certified Rudraksh, Gemstones, Crystals & Bracelets | Astro Logical™',
-    metaDescription: 'Filter by Mukhi, bead size in mm, bracelet wrist fit, Graha alignment, and honest product origin details.',
-    metaKeywords: '5 Mukhi Rudraksh 8mm, Pukhraj, Neelam, Gemstone Bracelets, Shaligram, Tulsi Mala',
+    metaTitle: 'Shop Gemstones, Rudraksha, Malas & Spiritual Products | AstroLogical Solutions',
+    metaDescription: 'Browse curated gemstones, Rudraksha, bracelets, crystals, puja essentials, and Vastu items with transparent pricing and specifications.',
+    metaKeywords: 'Gemstones, Rudraksha, Malas, Bracelets, Puja Essentials, Vastu, AstroLogical Solutions',
     canonicalSlug: 'shop',
   },
 ];
@@ -2378,7 +2398,7 @@ export const INITIAL_ARTICLES: JournalArticle[] = [
       },
       {
         heading: 'Honest Labelling Standard',
-        body: 'Astro Logical™ clearly states whether each stone is Natural Untreated, Heated, or Lab-Grown with zero exaggerated claims.',
+        body: 'AstroLogical Solutions clearly states whether each stone is Natural Untreated, Heated, or Lab-Grown with zero exaggerated claims.',
       },
     ],
     callout: 'Verify the reference number printed inside your tamper-evident parcel.',
@@ -2386,7 +2406,7 @@ export const INITIAL_ARTICLES: JournalArticle[] = [
 ];
 
 export const INITIAL_SETTINGS: StudioSettings = {
-  businessLegalName: 'Astro Logical™ Solutions',
+  businessLegalName: 'AstroLogical Solutions',
   gstin: '',
   defaultGstPercent: 3,
   supportEmail: 'support@astrologicalsolutions.in',
@@ -2394,7 +2414,7 @@ export const INITIAL_SETTINGS: StudioSettings = {
   shippingSla: 'Insured Dispatch within 2–4 Business Days',
   dispatchAddress: 'Shiva Aangan, Bachan Singh Colony, Lane No. 9, Muzaffarnagar, UP 251001',
   notificationTemplates: {
-    orderConfirmSms: 'Namaste {name}, your Astro Logical order {orderId} ({amount}) is confirmed. Track via Shiprocket once QC finishes.',
+    orderConfirmSms: 'Namaste {name}, your AstroLogical Solutions order {orderId} ({amount}) is confirmed. Track via Shiprocket once QC finishes.',
     whatsappDispatch: 'Your certified parcel {orderId} has shipped via {courier} (AWB: {awb}).',
     consultationReminder: 'Reminder: Your {service} consultation with {consultant} is scheduled on {date} at {slot}.',
   },

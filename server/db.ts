@@ -486,14 +486,16 @@ export class StoreDatabase {
         const head = String(h.headline || '');
         const bad = String(h.badge || '');
         if (
-          /Authentic Vedic Artifacts|Authentic Rudraksh|शुद्ध वैदिक संग्रह|मुजफ्फरनगर/i.test(head + ' ' + bad + ' ' + String(h.description || ''))
+          /Authentic Vedic Artifacts|Authentic Rudraksh|Pure Nepal-Sourced Rudraksha|Lahiri Ayanamsa|शुद्ध वैदिक संग्रह|मुजफ्फरनगर/i.test(
+            head + ' ' + bad + ' ' + String(h.description || '')
+          )
         ) {
-          h.badge = 'Lahiri Ayanamsa · Pure Nepal-Sourced Rudraksha';
-          h.headline = 'Pure Nepal-Sourced Rudraksha & Spiritual Gear';
+          h.badge = 'AstroLogical Solutions';
+          h.headline = 'Authentic Spiritual Products & Astrology Solutions';
           h.description =
-            'Authentic Rudraksha beads sourced directly from Nepal, natural gemstones, and traditional pooja gear — transparent pricing, GST billing, and insured pan-India delivery.';
-          h.primaryCtaLabel = 'Shop All Products';
-          h.secondaryCtaLabel = 'Free Kundali Maker';
+            'Discover thoughtfully curated gemstones, Rudraksha, malas, puja essentials, and Vastu remedies alongside trusted personal consultations.';
+          h.primaryCtaLabel = 'Shop Products';
+          h.secondaryCtaLabel = 'Explore Astrology Solutions';
           h.show3D = false;
         }
       }
@@ -501,9 +503,10 @@ export class StoreDatabase {
         for (const item of cleaned) {
           if (item && typeof item === 'object') {
             const ann = item as Record<string, unknown>;
-            if (/निःशुल्क जन्म कुंडली|कुंडली बनाएं/i.test(String(ann.text || '') + ' ' + String(ann.linkLabel || ''))) {
-              ann.text = 'Free Kundali Maker (Lahiri Ayanamsa) is live · Free pan-India shipping on eligible orders.';
-              ann.linkLabel = 'Generate Kundali';
+            if (/निःशुल्क जन्म कुंडली|कुंडली बनाएं|Lahiri Ayanamsa/i.test(String(ann.text || '') + ' ' + String(ann.linkLabel || ''))) {
+              ann.text = 'Explore curated spiritual products & personal astrology consultations · Insured pan-India delivery.';
+              ann.linkLabel = 'Shop Now';
+              ann.linkRoute = 'shop';
             }
           }
         }

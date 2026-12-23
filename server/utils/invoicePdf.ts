@@ -15,7 +15,7 @@ export function buildOrderInvoicePdf(order: Order, settings: StudioSettings): Pr
         margin: PAGE.margin,
         info: {
           Title: `GST Tax Invoice ${order.id}`,
-          Author: settings.businessLegalName || 'Astro Logical Solutions',
+          Author: settings.businessLegalName || 'AstroLogical Solutions',
         },
       });
       const chunks: Buffer[] = [];
@@ -28,8 +28,8 @@ export function buildOrderInvoicePdf(order: Order, settings: StudioSettings): Pr
       const verifiedLegalName = (process.env.INVOICE_SELLER_LEGAL_NAME || settings.businessLegalName || '').trim();
       const verifiedAddress = (process.env.INVOICE_SELLER_ADDRESS || settings.dispatchAddress || '').trim();
 
-      doc.font('Helvetica-Bold').fontSize(17).fillColor('#006874').text('Astro Logical(TM) Solutions', PAGE.margin, PAGE.margin);
-      doc.font('Helvetica').fontSize(9).fillColor('#556066').text('Rudraksha · Gemstones · Vastu · Vaidik Consultations');
+      doc.font('Helvetica-Bold').fontSize(17).fillColor('#006874').text('AstroLogical Solutions', PAGE.margin, PAGE.margin);
+      doc.font('Helvetica').fontSize(9).fillColor('#556066').text('Astrology · Gemstones · Rudraksha · Spiritual Products');
       if (verifiedLegalName) doc.text(verifiedLegalName, { width: CONTENT_WIDTH - 205 });
       if (verifiedAddress) doc.text(verifiedAddress, { width: CONTENT_WIDTH - 205 });
       if (verifiedGstin) doc.font('Helvetica-Bold').fillColor('#172126').text(`GSTIN: ${verifiedGstin}`);
@@ -139,7 +139,7 @@ export function buildOrderInvoicePdf(order: Order, settings: StudioSettings): Pr
 
       // Legal footer note
       doc.font('Helvetica').fontSize(8).fillColor('#68777D').text(
-        `This is a computer-generated GST tax invoice issued for ${order.id}. Amounts include applicable GST as configured by Astro Logical(TM) Solutions. For support contact ${settings.supportEmail}.`,
+        `This is a computer-generated GST tax invoice issued for ${order.id}. Amounts include applicable GST as configured by AstroLogical Solutions. For support contact ${settings.supportEmail}.`,
         PAGE.margin,
         762,
         { width: CONTENT_WIDTH, align: 'center' }

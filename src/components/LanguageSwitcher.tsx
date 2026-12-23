@@ -42,14 +42,14 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ compact = fa
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label="Select website language"
-        className={`inline-flex items-center rounded-full font-label font-semibold transition-colors cursor-pointer notranslate ${
+        className={`inline-flex items-center rounded-full font-label font-semibold transition-colors cursor-pointer notranslate shrink-0 ${
           compact
-            ? 'h-7 px-1.5 sm:px-2 bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-[10px] sm:text-[11px] gap-0.5 sm:gap-1'
+            ? 'h-7 px-1.5 bg-[#F3F1EC] hover:bg-[#E9E6DE] text-[#172126] text-[10px] sm:text-[11px] gap-0.5'
             : 'min-h-[40px] px-3 border border-light-outline-variant bg-white hover:border-light-primary text-light-on-surface gap-1.5 text-xs'
         }`}
       >
         <span
-          className={`material-symbols-outlined ${compact ? 'text-[14px] text-[#265D66]' : 'text-[17px] text-light-primary'}`}
+          className={`material-symbols-outlined ${compact ? 'text-[14px] text-[#006874]' : 'text-[17px] text-light-primary'}`}
           aria-hidden="true"
         >
           translate
@@ -60,7 +60,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ compact = fa
           <span className="max-w-[78px] truncate">{currentLanguage.native}</span>
         )}
         <span
-          className={`material-symbols-outlined ${compact ? 'text-[13px] text-slate-500' : 'text-[15px] opacity-70'}`}
+          className={`material-symbols-outlined ${compact ? 'text-[12px] text-[#5E6A70] hidden sm:inline-block' : 'text-[15px] opacity-70'}`}
           aria-hidden="true"
         >
           expand_more

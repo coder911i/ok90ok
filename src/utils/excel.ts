@@ -49,7 +49,7 @@ function parseCsvLine(line: string): string[] {
 async function buildAndDownloadXlsx(filename: string, sheets: ExcelSheetSpec[]): Promise<void> {
   const { default: ExcelJS } = await import('exceljs');
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'Astro Logical Solutions';
+  wb.creator = 'AstroLogical Solutions';
   wb.created = new Date();
 
   for (const sheet of sheets) {

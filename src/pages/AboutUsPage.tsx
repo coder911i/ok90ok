@@ -16,12 +16,12 @@ export const AboutUsPage: React.FC = () => {
               Our Heritage &amp; Studio
             </span>
             <h1 className="font-display text-display-md-mobile md:text-display-md text-light-on-surface">
-              Astro Logical™ Solutions · हमारे बारे में
+              AstroLogical Solutions
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              Founded by Maniesh RK Sharma in Muzaffarnagar, Uttar Pradesh, Astro Logical™ Solutions pairs traditional
-              Vaidik Vidhya scholarship with documented physical verification, transparent MRP/GST disclosures, and
-              insured Pan-India fulfillment.
+              Founded by Maniesh RK Sharma in Muzaffarnagar, Uttar Pradesh, AstroLogical Solutions pairs traditional
+              Vaidik Vidhya scholarship with curated gemstones, Rudraksha, malas, puja and Vastu products, transparent
+              MRP/GST disclosures, and insured pan-India fulfillment.
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
               <GlassButton type="button" variant="primary" onClick={() => navigate('shop')}>
@@ -38,8 +38,8 @@ export const AboutUsPage: React.FC = () => {
           </div>
           <div className="lg:col-span-5">
             <SmartImage
-              imageKey="heroNavagraha"
-              alt="Astro Logical Studio Craftsmanship"
+              imageKey="editorialGuidance"
+              alt="AstroLogical Solutions Studio"
               className="w-full h-64 sm:h-72 object-cover rounded-xl border border-white/70"
             />
           </div>
@@ -73,8 +73,8 @@ export const AboutUsPage: React.FC = () => {
             </span>
             <h2 className="font-title text-title-lg text-light-on-surface">Astrology, Numerology &amp; Vastu</h2>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              One-on-one consultations aligned with Lahiri Ayanamsa principles, strictly respectful of client privacy and
-              free of exaggerated promises.
+              One-on-one consultations grounded in traditional Vedic astrology, numerology, and Vastu principles —
+              respectful of client privacy and free of exaggerated promises.
             </p>
           </article>
         </section>
@@ -83,7 +83,7 @@ export const AboutUsPage: React.FC = () => {
           <div>
             <h2 className="font-headline text-headline-md text-light-on-surface">Looking for a Custom Specification?</h2>
             <p className="font-body text-body-md text-light-on-surface-variant mt-1">
-              Submit bespoke Rudraksha Mala bead counts, silver mountings, or bulk Pooja kits via Product on Demand.
+              Submit custom gemstone settings, mala specifications, or curated puja kits via Product on Demand.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">

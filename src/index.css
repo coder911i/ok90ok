@@ -68,17 +68,13 @@
 @layer base {
   html, body {
     overflow-x: clip;
-    background-color: #F4F9FB;
+    background-color: #FAF9F6;
     color: #172126;
     -webkit-tap-highlight-color: transparent;
   }
 
   body {
-    background-image:
-      radial-gradient(900px 480px at 8% -4%, rgba(0, 201, 216, 0.10), transparent 65%),
-      radial-gradient(760px 460px at 94% 6%, rgba(118, 84, 200, 0.06), transparent 60%),
-      radial-gradient(880px 520px at 50% 96%, rgba(216, 180, 91, 0.07), transparent 68%);
-    background-attachment: fixed;
+    background-image: none;
   }
 
   h1, h2, h3 {
@@ -86,7 +82,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid #008F9E;
+    outline: 2px solid #006874;
     outline-offset: 2px;
   }
 }

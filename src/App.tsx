@@ -39,7 +39,7 @@ const WishlistPage = lazy(() => import('./pages/WishlistPage').then((m) => ({ de
 
 const RouteFallback: React.FC = () => (
   <div className="min-h-screen flex flex-col items-center justify-center bg-[#f8f9fc] text-[#1f2937] px-6">
-    <img src="/favicon.png" alt="Astro Logical Solutions" className="w-12 h-12 object-contain mb-4 opacity-90" />
+    <img src="/favicon.png" alt="AstroLogical Solutions" className="w-12 h-12 object-contain mb-4 opacity-90" />
     <div className="w-32 h-1 rounded-full bg-[#e5e7eb] overflow-hidden">
       <div className="h-full w-1/2 rounded-full bg-gradient-to-r from-[#d8b45b] to-[#009ca8] animate-pulse" />
     </div>

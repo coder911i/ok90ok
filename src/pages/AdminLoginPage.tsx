@@ -130,10 +130,10 @@ export const AdminLoginPage: React.FC = () => {
           >
             <img
               src="/favicon.png"
-              alt="Astro Logical Solutions"
+              alt="AstroLogical Solutions"
               className="w-11 h-11 object-contain rounded-full bg-white/95 p-1 shrink-0"
             />
-            <span className="font-headline text-title-lg text-dark-on-surface">Astro Logical™</span>
+            <span className="font-headline text-title-lg text-dark-on-surface">AstroLogical Solutions</span>
           </button>
 
           <div className="relative flex flex-col gap-3">

@@ -29,6 +29,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
     retryBootstrap,
     searchQuery,
     setSearchQuery,
+    selectedCategoryFilter,
     profile,
     settings,
     whatsappConfig,
@@ -38,6 +39,8 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
   } = useStore();
 
   const [shopMenuOpen, setShopMenuOpen] = useState(false);
+  const [spiritualMenuOpen, setSpiritualMenuOpen] = useState(false);
+  const [servicesMenuOpen, setServicesMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -54,9 +57,18 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
 
   const accountRef = useRef<HTMLDivElement>(null);
   const shopMenuRef = useRef<HTMLDivElement>(null);
+  const spiritualMenuRef = useRef<HTMLDivElement>(null);
+  const servicesMenuRef = useRef<HTMLDivElement>(null);
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const visibleCategories = categories.filter((c) => c.visible).sort((a, b) => a.order - b.order);
+
+  // Resolve real category IDs dynamically for direct nav links without inventing nonexistent categories
+  const gemstoneCat = visibleCategories.find((c) => /gemstone/i.test(c.id) || /gemstone/i.test(c.label));
+  const rudrakshaCat = visibleCategories.find((c) => /rudraksh/i.test(c.id) || /rudraksh/i.test(c.label));
+  const otherSpiritualCategories = visibleCategories.filter(
+    (c) => c.id !== gemstoneCat?.id && c.id !== rudrakshaCat?.id
+  );
 
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
@@ -65,6 +77,12 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
       }
       if (shopMenuRef.current && !shopMenuRef.current.contains(e.target as Node)) {
         setShopMenuOpen(false);
+      }
+      if (spiritualMenuRef.current && !spiritualMenuRef.current.contains(e.target as Node)) {
+        setSpiritualMenuOpen(false);
+      }
+      if (servicesMenuRef.current && !servicesMenuRef.current.contains(e.target as Node)) {
+        setServicesMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClick);
@@ -111,6 +129,8 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
 
   const goShopCategory = (cat: 'All' | ProductCategory, sub = '') => {
     setShopMenuOpen(false);
+    setSpiritualMenuOpen(false);
+    setServicesMenuOpen(false);
     setMobileMenuOpen(false);
     navigate('shop', { categoryFilter: cat, subcategoryFilter: sub, featuredGroup: '' });
   };
@@ -131,10 +151,10 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
   };
 
   const navLinkClass = (active: boolean) =>
-    `font-label text-label-sm whitespace-nowrap shrink-0 transition-all duration-150 px-3 py-1.5 rounded-full ${
+    `font-label text-[12.5px] xl:text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 px-2 xl:px-2.5 py-2 rounded-md cursor-pointer ${
       active
-        ? 'bg-light-primary-container/90 text-light-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.8)]'
-        : 'text-light-on-surface-variant hover:text-light-primary hover:bg-white/60'
+        ? 'text-[#006874] bg-[#F3F1EC]/70'
+        : 'text-[#3D484E] hover:text-[#006874] hover:bg-[#F5F3EE]/60'
     }`;
 
   const activeAnnouncement = announcements.find((a) => a.active);
@@ -192,70 +212,71 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
       )}
 
       {/* Sticky Navigation Header */}
-      <header className="sticky top-0 z-30 w-full bg-white border-b border-slate-200/80">
+      <header className="sticky top-0 z-30 w-full bg-white/95 backdrop-blur-sm border-b border-[#E5E2DA]">
         {/* Top Announcement Bar */}
         {activeAnnouncement && !announcementDismissed && (
-          <div className="bg-[#0B101E] text-slate-100 px-3 sm:px-6 py-2 flex items-center justify-between gap-2 text-[11px] leading-tight">
-            <div className="flex items-center gap-1.5 min-w-0 flex-1 max-w-[1320px] mx-auto">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#F4C95D] shrink-0" aria-hidden="true" />
-              <span className="truncate text-slate-200">{activeAnnouncement.text}</span>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
+          <div className="bg-[#172126] text-[#F5F3EE] px-3 sm:px-6 py-2 flex items-center justify-between gap-2 text-[11px] leading-tight">
+            <div className="flex items-center justify-center gap-2 min-w-0 flex-1 max-w-[1320px] mx-auto text-center">
+              <span className="truncate text-[#EAE7E0]">{activeAnnouncement.text}</span>
               {activeAnnouncement.linkLabel && activeAnnouncement.linkRoute && (
                 <button
                   type="button"
                   onClick={() => navigate(activeAnnouncement.linkRoute!)}
-                  className="font-semibold text-[#F4C95D] hover:text-[#F9DA83] underline underline-offset-2 decoration-[#F4C95D]/70 transition-colors cursor-pointer whitespace-nowrap"
+                  className="font-semibold text-[#E8C87A] hover:text-[#F5DC9B] underline underline-offset-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {activeAnnouncement.linkLabel}
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => setAnnouncementDismissed(true)}
-                aria-label="Dismiss announcement"
-                className="text-slate-400 hover:text-white p-0.5 rounded transition-colors flex items-center justify-center cursor-pointer"
-              >
-                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-                  close
-                </span>
-              </button>
             </div>
+            <button
+              type="button"
+              onClick={() => setAnnouncementDismissed(true)}
+              aria-label="Dismiss announcement"
+              className="text-slate-400 hover:text-white p-0.5 rounded transition-colors flex items-center justify-center cursor-pointer shrink-0"
+            >
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                close
+              </span>
+            </button>
           </div>
         )}
 
-        <div className="relative max-w-[1320px] mx-auto px-2 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-1">
-          {/* Brand Mark & Wordmark */}
+        <div className="relative max-w-[1360px] mx-auto px-2.5 sm:px-5 lg:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+          {/* Brand Mark & Official Wordmark (compact stacked on xs so ALL icons fit cleanly) */}
           <button
             type="button"
             onClick={() => navigate('home')}
-            className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#265D66] rounded-md cursor-pointer"
+            className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006874] rounded-md cursor-pointer"
           >
             <img
               src="/favicon.png"
-              alt="Astro Logical Solutions"
+              alt="AstroLogical Solutions"
               width="32"
               height="32"
               className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0"
             />
-            <span className="font-headline text-[16px] sm:text-[22px] font-bold tracking-[-0.01em] text-slate-900 leading-none whitespace-nowrap">
-              Astro Logical
-              <sup className="text-[8px] sm:text-[9px] font-body font-semibold text-slate-500 ml-0.5">™</sup>
+            <span className="flex flex-col leading-none sm:flex-row sm:items-baseline sm:gap-1">
+              <span className="font-headline text-[13px] sm:text-[18px] xl:text-[20px] font-semibold tracking-[-0.01em] text-[#172126] whitespace-nowrap">
+                AstroLogical
+              </span>
+              <span className="font-headline text-[13px] sm:text-[18px] xl:text-[20px] font-semibold tracking-[-0.01em] text-[#172126] whitespace-nowrap">
+                Solutions
+              </span>
             </span>
           </button>
 
-          {/* PRD Primary Nav: Home, Shop, Astrology, Numerology, Vastu, About Us, Contact Us, My Account, Cart */}
-          <nav className="hidden xl:flex items-center gap-1.5" aria-label="Primary Navigation">
-            <button type="button" onClick={() => navigate('home')} className={navLinkClass(route === 'home')}>
-              {t('navHome')}
-            </button>
-
+          {/* Product-First Single-Line Desktop Navigation (fits cleanly from 1024px+ without pushing icons) */}
+          <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0" aria-label="Primary Navigation">
             <div className="relative" ref={shopMenuRef}>
               <button
                 type="button"
-                onClick={() => setShopMenuOpen((v) => !v)}
+                onClick={() => {
+                  setShopMenuOpen((v) => !v);
+                  setSpiritualMenuOpen(false);
+                  setServicesMenuOpen(false);
+                }}
                 aria-expanded={shopMenuOpen}
-                className={`${navLinkClass(['shop', 'product'].includes(route))} inline-flex items-center gap-0.5 cursor-pointer`}
+                className={`${navLinkClass(['shop', 'product'].includes(route))} inline-flex items-center gap-0.5`}
               >
                 <span>{t('navShop')}</span>
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -264,17 +285,17 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
               </button>
 
               {shopMenuOpen && (
-                <div className="absolute left-0 mt-3 w-[760px] max-w-[92vw] rounded-2xl glass-card-elevated p-5 z-50 max-h-[75vh] overflow-y-auto">
-                  <div className="flex items-center justify-between border-b border-light-outline-variant/60 pb-3 mb-4">
+                <div className="absolute left-0 mt-2.5 w-[740px] max-w-[92vw] rounded-xl bg-white border border-[#E5E2DA] shadow-[0_20px_50px_-16px_rgba(23,33,38,0.18)] p-6 z-50 max-h-[75vh] overflow-y-auto">
+                  <div className="flex items-center justify-between border-b border-[#ECE9E2] pb-3.5 mb-4">
                     <div>
-                      <span className="font-label text-label-sm text-light-primary uppercase">
+                      <span className="font-label text-[11px] text-[#006874] uppercase tracking-[0.08em] font-semibold">
                         All {visibleCategories.length} Collections
                       </span>
-                      <p className="font-body text-xs text-light-on-surface-variant">
-                        Browse authentic Rudraksh, Shivling, Shankh, Gemstones, Vastu &amp; bespoke items
+                      <p className="font-body text-xs text-[#5E6A70] mt-0.5">
+                        Gemstones, Rudraksha, malas, jewellery, puja essentials &amp; Vastu products
                       </p>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5">
                       <GlassButton
                         variant="ghost"
                         size="xs"
@@ -283,14 +304,14 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
                           navigate('product-on-demand');
                         }}
                       >
-                        Product on Demand →
+                        Custom Request →
                       </GlassButton>
-                      <GlassButton variant="primary" size="xs" onClick={() => goShopCategory('All')}>
+                      <GlassButton variant="primary" size="xs" rounded="lg" onClick={() => goShopCategory('All')}>
                         View All
                       </GlassButton>
                     </div>
                   </div>
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid grid-cols-3 gap-x-6 gap-y-4">
                     {visibleCategories.map((cat) => {
                       const catCount = products.filter((p) => p.publishStatus === 'published' && p.category === cat.id).length;
                       return (
@@ -298,10 +319,10 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
                           <button
                             type="button"
                             onClick={() => goShopCategory(cat.id)}
-                            className="text-left font-title text-title-md text-light-on-surface hover:text-light-primary cursor-pointer flex items-baseline justify-between gap-2"
+                            className="text-left font-title text-[14px] font-semibold text-[#172126] hover:text-[#006874] cursor-pointer flex items-baseline justify-between gap-2"
                           >
                             <span className="truncate">{cat.label}</span>
-                            <span className="font-mono text-[11px] text-light-on-surface-variant tabular-nums shrink-0">
+                            <span className="font-mono text-[11px] text-[#7B8488] tabular-nums shrink-0">
                               {catCount}
                             </span>
                           </button>
@@ -311,7 +332,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
                                 <button
                                   type="button"
                                   onClick={() => goShopCategory(cat.id, sub)}
-                                  className="text-left font-body text-xs text-light-on-surface-variant hover:text-light-primary cursor-pointer"
+                                  className="text-left font-body text-xs text-[#5E6A70] hover:text-[#006874] cursor-pointer"
                                 >
                                   {sub}
                                 </button>
@@ -326,44 +347,123 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => navigate('kundali')}
-              className={navLinkClass(route === 'kundali')}
-            >
-              {t('navKundali')}
-            </button>
+            {gemstoneCat && (
+              <button
+                type="button"
+                onClick={() => goShopCategory(gemstoneCat.id)}
+                className={navLinkClass(route === 'shop' && selectedCategoryFilter === gemstoneCat.id)}
+              >
+                Gemstones
+              </button>
+            )}
 
-            <button
-              type="button"
-              onClick={() => navigate('astrology', { consultationService: 'Astrology' })}
-              className={navLinkClass(route === 'astrology' || route === 'navagraha')}
-            >
-              {t('navAstrology')}
-            </button>
+            {rudrakshaCat && (
+              <button
+                type="button"
+                onClick={() => goShopCategory(rudrakshaCat.id)}
+                className={navLinkClass(route === 'shop' && selectedCategoryFilter === rudrakshaCat.id)}
+              >
+                Rudraksha
+              </button>
+            )}
 
-            <button
-              type="button"
-              onClick={() => navigate('numerology', { consultationService: 'Numerology' })}
-              className={navLinkClass(route === 'numerology')}
-            >
-              {t('navNumerology')}
-            </button>
+            <div className="relative" ref={spiritualMenuRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setSpiritualMenuOpen((v) => !v);
+                  setShopMenuOpen(false);
+                  setServicesMenuOpen(false);
+                }}
+                aria-expanded={spiritualMenuOpen}
+                className={`${navLinkClass(
+                  route === 'shop' &&
+                    selectedCategoryFilter !== 'All' &&
+                    selectedCategoryFilter !== gemstoneCat?.id &&
+                    selectedCategoryFilter !== rudrakshaCat?.id
+                )} inline-flex items-center gap-0.5`}
+              >
+                <span>Spiritual</span>
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                  expand_more
+                </span>
+              </button>
+              {spiritualMenuOpen && (
+                <div className="absolute left-0 mt-2.5 w-64 rounded-xl bg-white border border-[#E5E2DA] shadow-[0_20px_50px_-16px_rgba(23,33,38,0.18)] py-2 z-50">
+                  {otherSpiritualCategories.slice(0, 10).map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => goShopCategory(cat.id)}
+                      className="w-full px-4 py-2 text-left font-body text-[13px] text-[#172126] hover:bg-[#F5F3EE] hover:text-[#006874] transition-colors cursor-pointer flex items-center justify-between"
+                    >
+                      <span className="truncate">{cat.label}</span>
+                      <span className="material-symbols-outlined text-[15px] text-[#7B8488]" aria-hidden="true">
+                        chevron_right
+                      </span>
+                    </button>
+                  ))}
+                  <div className="border-t border-[#ECE9E2] mt-1 pt-1 px-4 py-1.5">
+                    <button
+                      type="button"
+                      onClick={() => goShopCategory('All')}
+                      className="font-label text-xs font-semibold text-[#006874] hover:underline cursor-pointer"
+                    >
+                      Browse All Categories →
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
 
-            <button
-              type="button"
-              onClick={() => navigate('vastu', { consultationService: 'Vastu' })}
-              className={navLinkClass(route === 'vastu')}
-            >
-              {t('navVastu')}
-            </button>
-
-            <button type="button" onClick={() => navigate('journal')} className={navLinkClass(route === 'journal' || route === 'article')}>
-              {t('navJournal')}
-            </button>
+            <div className="relative" ref={servicesMenuRef}>
+              <button
+                type="button"
+                onClick={() => {
+                  setServicesMenuOpen((v) => !v);
+                  setShopMenuOpen(false);
+                  setSpiritualMenuOpen(false);
+                }}
+                aria-expanded={servicesMenuOpen}
+                className={`${navLinkClass(
+                  ['astrology', 'numerology', 'vastu', 'kundali', 'navagraha', 'solar-system', 'journal', 'article'].includes(route)
+                )} inline-flex items-center gap-0.5`}
+              >
+                <span>Services</span>
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                  expand_more
+                </span>
+              </button>
+              {servicesMenuOpen && (
+                <div className="absolute left-0 mt-2.5 w-64 rounded-xl bg-white border border-[#E5E2DA] shadow-[0_20px_50px_-16px_rgba(23,33,38,0.18)] py-2 z-50">
+                  {(
+                    [
+                      { label: 'Personal Astrology Consultations', route: 'astrology' as PageRoute, sub: 'Astrology' },
+                      { label: 'Free Kundali Generator', route: 'kundali' as PageRoute },
+                      { label: 'Numerology Guidance', route: 'numerology' as PageRoute, sub: 'Numerology' },
+                      { label: 'Vastu Consultation', route: 'vastu' as PageRoute, sub: 'Vastu' },
+                      { label: 'Navagraha Guide', route: 'navagraha' as PageRoute },
+                      { label: 'Guides & Journal', route: 'journal' as PageRoute },
+                    ] as { label: string; route: PageRoute; sub?: 'Astrology' | 'Numerology' | 'Vastu' }[]
+                  ).map((item) => (
+                    <button
+                      key={item.route}
+                      type="button"
+                      onClick={() => {
+                        setServicesMenuOpen(false);
+                        navigate(item.route, item.sub ? { consultationService: item.sub } : undefined);
+                      }}
+                      className="w-full px-4 py-2 text-left font-body text-[13px] text-[#172126] hover:bg-[#F5F3EE] hover:text-[#006874] transition-colors cursor-pointer"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <button type="button" onClick={() => navigate('about')} className={navLinkClass(route === 'about')}>
-              {t('navAbout')}
+              About
             </button>
 
             <button type="button" onClick={() => navigate('contact')} className={navLinkClass(route === 'contact')}>
@@ -371,11 +471,32 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
             </button>
           </nav>
 
-          {/* Right Action Controls */}
-          <div className="flex items-center gap-0 sm:gap-1 shrink-0">
-            <div className="mr-2 sm:mr-3">
+          {/* Right Action Controls — ALL icons visible & cleanly fitted across mobile, tablet, laptop, desktop */}
+          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
+            <div className="mr-0.5 sm:mr-1">
               <LanguageSwitcher compact />
             </div>
+
+            <button
+              type="button"
+              onClick={() => navigate('wishlist')}
+              aria-label={`Wishlist${wishlist.length > 0 ? ` (${wishlist.length} saved)` : ''}`}
+              className={`relative w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                route === 'wishlist' ? 'bg-[#F3F1EC] text-[#006874]' : 'hover:bg-[#F3F1EC] text-[#172126]'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px] sm:text-[19px]" aria-hidden="true">
+                {wishlist.length > 0 ? 'favorite' : 'favorite_border'}
+              </span>
+              {wishlist.length > 0 && (
+                <span
+                  className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-[#006874] text-white font-mono text-[9px] leading-none flex items-center justify-center tabular-nums ring-1 ring-white"
+                  aria-hidden="true"
+                >
+                  {wishlist.length > 9 ? '9+' : wishlist.length}
+                </span>
+              )}
+            </button>
 
             <div className="sm:relative" ref={accountRef}>
               <button
@@ -391,9 +512,9 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
                 aria-expanded={accountOpen}
                 aria-label="Account"
                 className={`relative w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-                  ['profile', 'auth', 'orders', 'wishlist', 'product-on-demand'].includes(route)
-                    ? 'bg-slate-100 text-[#265D66]'
-                    : 'hover:bg-slate-100 text-slate-700'
+                  ['profile', 'auth', 'orders', 'product-on-demand'].includes(route)
+                    ? 'bg-[#F3F1EC] text-[#006874]'
+                    : 'hover:bg-[#F3F1EC] text-[#172126]'
                 }`}
               >
                 <span className="material-symbols-outlined text-[18px] sm:text-[19px]" aria-hidden="true">
@@ -401,7 +522,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
                 </span>
                 {profile.isSignedIn && (
                   <span
-                    className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-success ring-2 ring-white"
+                    className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 w-1.5 h-1.5 rounded-full bg-success ring-1 ring-white"
                     aria-hidden="true"
                   />
                 )}
@@ -513,7 +634,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
               onClick={() => navigate('cart')}
               aria-label={`Shopping bag${cartCount > 0 ? ` (${cartCount} items)` : ''}`}
               className={`relative w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-                route === 'cart' ? 'bg-slate-100 text-[#265D66]' : 'hover:bg-slate-100 text-slate-700'
+                route === 'cart' ? 'bg-[#F3F1EC] text-[#006874]' : 'hover:bg-[#F3F1EC] text-[#172126]'
               }`}
             >
               <span className="material-symbols-outlined text-[18px] sm:text-[19px]" aria-hidden="true">
@@ -521,9 +642,11 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
               </span>
               {cartCount > 0 && (
                 <span
-                  className="absolute top-1 right-1 sm:top-1.5 sm:right-1.5 w-1.5 h-1.5 rounded-full bg-[#265D66] ring-2 ring-white"
+                  className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-0.5 rounded-full bg-[#172126] text-white font-mono text-[9px] leading-none flex items-center justify-center tabular-nums ring-1 ring-white"
                   aria-hidden="true"
-                />
+                >
+                  {cartCount > 9 ? '9+' : cartCount}
+                </span>
               )}
             </button>
 
@@ -540,7 +663,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
               aria-expanded={searchOpen}
               aria-label="Search"
               className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-                searchOpen ? 'bg-slate-100 text-[#265D66]' : 'hover:bg-slate-100 text-slate-700'
+                searchOpen ? 'bg-[#F3F1EC] text-[#006874]' : 'hover:bg-[#F3F1EC] text-[#172126]'
               }`}
             >
               <span className="material-symbols-outlined text-[18px] sm:text-[19px]" aria-hidden="true">
@@ -560,14 +683,14 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
               }}
               aria-expanded={mobileMenuOpen}
               aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-              className="xl:hidden w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-900 flex items-center justify-center transition-colors cursor-pointer shrink-0 ml-0.5"
+              className="lg:hidden w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#F3F1EC] hover:bg-[#E9E6DE] text-[#172126] flex items-center justify-center transition-colors cursor-pointer shrink-0"
             >
               {mobileMenuOpen ? (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
                   <path d="M18 6L6 18M6 6l12 12" />
                 </svg>
               ) : (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
                   <path d="M4 7h16M4 12h16M4 17h16" />
                 </svg>
               )}
@@ -592,8 +715,8 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
                     autoFocus
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search yantras, gemstones, consultations..."
-                    className="w-full h-9 pl-9 pr-3 text-xs bg-slate-100 border-0 rounded-lg text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#265D66]/30 focus:bg-white transition-colors"
+                    placeholder="Search gemstones, Rudraksha, malas, puja essentials..."
+                    className="w-full h-9 pl-9 pr-3 text-xs bg-slate-100 border-0 rounded-lg text-slate-900 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#006874]/30 focus:bg-white transition-colors"
                   />
                 </div>
                 <button
@@ -602,9 +725,9 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
                     setSearchOpen(false);
                     navigate('shop');
                   }}
-                  className="h-9 px-3 rounded-lg bg-[#0B101E] text-[#F4C95D] text-xs font-semibold hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
+                  className="h-9 px-3.5 rounded-lg bg-[#006874] text-white text-xs font-semibold hover:bg-[#005560] transition-colors cursor-pointer shrink-0"
                 >
-                  All
+                  View All
                 </button>
               </div>
               {searchResults.length > 0 && (
@@ -617,13 +740,13 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
                         setSearchOpen(false);
                         navigate('product', { productId: p.id });
                       }}
-                      className="rounded-lg border border-slate-200 bg-white p-2.5 text-left hover:border-[#265D66] transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                      className="rounded-lg border border-slate-200 bg-white p-2.5 text-left hover:border-[#006874] transition-colors flex items-center justify-between gap-2 cursor-pointer"
                     >
                       <div className="min-w-0">
                         <p className="font-title text-xs font-semibold text-slate-900 truncate">{p.name}</p>
                         <p className="font-label text-[11px] text-slate-500 truncate">{p.category}</p>
                       </div>
-                      <span className="font-mono text-xs text-[#265D66] tabular-nums shrink-0 font-semibold">
+                      <span className="font-mono text-xs text-[#006874] tabular-nums shrink-0 font-semibold">
                         ₹{p.price.toLocaleString('en-IN')}
                       </span>
                     </button>
@@ -636,17 +759,17 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
 
         {/* Expandable Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="xl:hidden px-3 py-3 bg-slate-50 border-t border-slate-200/80 shadow-lg space-y-2.5 max-h-[80vh] overflow-y-auto">
-            <div className="grid grid-cols-1 gap-0.5 text-sm font-medium text-slate-800">
+          <div className="lg:hidden px-3 py-3 bg-[#FAF9F6] border-t border-[#E5E2DA] shadow-lg space-y-2.5 max-h-[80vh] overflow-y-auto">
+            <div className="grid grid-cols-1 gap-0.5 text-sm font-medium text-[#172126]">
               {(
                 [
                   { label: 'Shop All Products', route: 'shop' },
-                  { label: 'Free Kundali Maker', route: 'kundali' },
                   { label: 'Astrology Consultations', route: 'astrology' },
+                  { label: 'Free Kundali Generator', route: 'kundali' },
                   { label: 'Numerology', route: 'numerology' },
                   { label: 'Vastu', route: 'vastu' },
-                  { label: 'Vedic Journal', route: 'journal' },
-                  { label: 'My Account & Profile', route: 'profile' },
+                  { label: 'Guides & Journal', route: 'journal' },
+                  { label: 'My Account & Orders', route: 'profile' },
                   { label: 'My Wishlist', route: 'wishlist' },
                   { label: 'Product on Demand', route: 'product-on-demand' },
                   { label: 'About Us', route: 'about' },
@@ -781,56 +904,62 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
       <GeminiChatWidget />
 
       {!hideFooter && (
-        <footer className="glass-subtle border-t border-white/70 mt-auto">
-          <div className="max-w-[1280px] mx-auto px-3 sm:px-6 lg:px-8 py-10 grid grid-cols-1 lg:grid-cols-12 gap-8 border-b border-light-outline-variant/60">
+        <footer className="bg-[#F3F1EC] border-t border-[#E5E2DA] mt-auto">
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 border-b border-[#DFDBD2]">
             <div className="lg:col-span-4 flex flex-col gap-3">
               <div className="flex items-center gap-3">
                 <img
                   src="/favicon.png"
-                  alt="Astro Logical Solutions"
-                  width="48"
-                  height="48"
-                  className="w-12 h-12 object-contain shrink-0"
+                  alt="AstroLogical Solutions"
+                  width="40"
+                  height="40"
+                  className="w-10 h-10 object-contain shrink-0"
                 />
-                <span className="font-headline text-headline-md text-light-on-surface">Astro Logical™ Solutions</span>
+                <span className="font-headline text-[24px] font-semibold text-[#172126]">AstroLogical Solutions</span>
               </div>
-              <p className="font-body text-body-md text-light-on-surface-variant">
-                Pure Nepal-sourced Rudraksha, natural gemstones, Vastu essentials, and Vedic consultations — insured pan-India delivery.
+              <p className="font-body text-sm text-[#4F5A60] leading-relaxed max-w-sm">
+                Integrated astrology solutions and curated spiritual products — gemstones, Rudraksha, malas, puja and Vastu essentials with insured pan-India delivery.
               </p>
-              <span className="font-mono text-xs text-light-on-surface-variant">
+              <span className="font-mono text-xs text-[#5E6A70]">
                 Support: {whatsappConfig.supportHours}
               </span>
             </div>
 
-            <div className="lg:col-span-3 grid grid-cols-2 gap-2 font-label text-label-sm text-light-on-surface-variant">
-              <button type="button" onClick={() => navigate('shop')} className="text-left hover:text-light-primary py-1 cursor-pointer">
+            <div className="lg:col-span-3 grid grid-cols-2 gap-x-4 gap-y-1 font-body text-[13px] text-[#4F5A60]">
+              <button type="button" onClick={() => navigate('shop')} className="text-left hover:text-[#006874] py-1 cursor-pointer">
                 Shop All
               </button>
-              <button type="button" onClick={() => navigate('kundali')} className="text-left hover:text-light-primary py-1 cursor-pointer">
+              <button type="button" onClick={() => navigate('astrology')} className="text-left hover:text-[#006874] py-1 cursor-pointer">
+                Astrology Services
+              </button>
+              <button type="button" onClick={() => navigate('kundali')} className="text-left hover:text-[#006874] py-1 cursor-pointer">
                 Free Kundali
               </button>
-              <button type="button" onClick={() => navigate('navagraha')} className="text-left hover:text-light-primary py-1 cursor-pointer">
-                Navagraha Hub
+              <button type="button" onClick={() => navigate('numerology')} className="text-left hover:text-[#006874] py-1 cursor-pointer">
+                Numerology
               </button>
-              <button type="button" onClick={() => navigate('astrology')} className="text-left hover:text-light-primary py-1 cursor-pointer">
-                Consultations
+              <button type="button" onClick={() => navigate('vastu')} className="text-left hover:text-[#006874] py-1 cursor-pointer">
+                Vastu
               </button>
-              <button type="button" onClick={() => navigate('product-on-demand')} className="text-left hover:text-light-primary py-1 cursor-pointer">
-                Product on Demand
+              <button type="button" onClick={() => navigate('journal')} className="text-left hover:text-[#006874] py-1 cursor-pointer">
+                Guides &amp; Journal
               </button>
-              <button type="button" onClick={() => navigate('journal')} className="text-left hover:text-light-primary py-1 cursor-pointer">
-                Vedic Journal
-              </button>
-              <button type="button" onClick={() => navigate('about')} className="text-left hover:text-light-primary py-1 cursor-pointer">
+              <button type="button" onClick={() => navigate('about')} className="text-left hover:text-[#006874] py-1 cursor-pointer">
                 About Us
               </button>
-              <button type="button" onClick={() => navigate('faq')} className="text-left hover:text-light-primary py-1 cursor-pointer">
-                FAQ &amp; Help
+              <button type="button" onClick={() => navigate('contact')} className="text-left hover:text-[#006874] py-1 cursor-pointer">
+                Contact Us
               </button>
-              <button type="button" onClick={() => navigate('orders')} className="text-left hover:text-light-primary py-1 cursor-pointer">
+              <button type="button" onClick={() => navigate('orders')} className="text-left hover:text-[#006874] py-1 cursor-pointer">
                 Track Order
               </button>
-              <button type="button" onClick={() => navigate('admin-login')} className="text-left text-light-primary hover:underline py-1 cursor-pointer">
+              <button type="button" onClick={() => navigate('faq')} className="text-left hover:text-[#006874] py-1 cursor-pointer">
+                FAQ &amp; Help
+              </button>
+              <button type="button" onClick={() => navigate('product-on-demand')} className="text-left hover:text-[#006874] py-1 cursor-pointer">
+                Custom Request
+              </button>
+              <button type="button" onClick={() => navigate('admin-login')} className="text-left text-[#006874] hover:underline py-1 cursor-pointer">
                 Admin Portal
               </button>
               {settings.googleBusinessReviewUrl && (
@@ -838,51 +967,54 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
                   href={settings.googleBusinessReviewUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="col-span-2 text-left text-light-primary font-semibold hover:underline py-1"
+                  className="col-span-2 text-left text-[#006874] font-semibold hover:underline py-1"
                 >
                   Review us on Google →
                 </a>
               )}
             </div>
 
-            {/* R11 Newsletter Subscription in Footer */}
+            {/* Newsletter Subscription in Footer */}
             <form onSubmit={handleFooterNewsletter} className="lg:col-span-5 flex flex-col gap-3">
-              <span className="font-title text-title-md text-light-on-surface">Subscribe to Studio Updates</span>
+              <span className="font-title text-[15px] font-semibold text-[#172126]">Subscribe for Updates</span>
+              <p className="font-body text-xs text-[#5E6A70]">
+                Occasional updates on new arrivals, seasonal collections, and practical guides.
+              </p>
               <div className="flex flex-col sm:flex-row gap-2">
                 <div className="flex-1 min-w-0">
                   <GlassInput
                     type="email"
                     value={footerEmail}
                     onChange={(e) => setFooterEmail(e.target.value)}
-                    placeholder="Enter your email address..."
+                    placeholder="Enter your email address"
                     required
                   />
                 </div>
-                <GlassButton type="submit" variant="primary" size="md">
+                <GlassButton type="submit" variant="primary" size="md" rounded="lg">
                   Subscribe
                 </GlassButton>
               </div>
-              <div className="flex flex-wrap gap-3 text-xs font-body text-light-on-surface-variant">
-                {['New products', 'Offers', 'New collections', 'Astrology & numerology updates'].map((t) => (
+              <div className="flex flex-wrap gap-3 text-xs font-body text-[#5E6A70]">
+                {['New products', 'Offers', 'New collections'].map((t) => (
                   <label key={t} className="inline-flex items-center gap-1.5 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={footerTopics.includes(t)}
                       onChange={() => toggleTopic(t)}
-                      className="rounded border-light-outline text-light-primary"
+                      className="rounded border-[#C8C3B8] text-[#006874]"
                     />
                     <span>{t}</span>
                   </label>
                 ))}
               </div>
-              <label className="inline-flex items-center gap-2 text-xs font-body text-light-on-surface-variant cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs font-body text-[#5E6A70] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={footerConsent}
                   onChange={(e) => setFooterConsent(e.target.checked)}
-                  className="rounded border-light-outline text-light-primary"
+                  className="rounded border-[#C8C3B8] text-[#006874]"
                 />
-                <span>I agree to receive email updates (one-click unsubscribe in every email).</span>
+                <span>I agree to receive email updates (unsubscribe anytime).</span>
               </label>
               {footerFeedback && (
                 <p className={`font-mono text-xs ${footerFeedback.ok ? 'text-success' : 'text-error'}`}>{footerFeedback.msg}</p>
@@ -890,24 +1022,24 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
             </form>
           </div>
 
-          <div className="max-w-[1280px] mx-auto px-3 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="font-body text-xs text-light-on-surface-variant">
-              © 2026 Astro Logical™ Solutions. Healthy · Vedic · Lifestyle.
+          <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-4">
+            <p className="font-body text-xs text-[#5E6A70]">
+              © 2026 AstroLogical Solutions. All rights reserved.
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-4 font-label text-label-sm text-light-on-surface-variant">
-              <button type="button" onClick={() => navigate('legal', { legalDoc: 'privacy' })} className="hover:text-light-primary cursor-pointer">
+            <div className="flex flex-wrap items-center justify-center gap-4 font-body text-xs text-[#4F5A60]">
+              <button type="button" onClick={() => navigate('legal', { legalDoc: 'privacy' })} className="hover:text-[#006874] cursor-pointer">
                 Privacy Policy
               </button>
-              <button type="button" onClick={() => navigate('legal', { legalDoc: 'terms' })} className="hover:text-light-primary cursor-pointer">
+              <button type="button" onClick={() => navigate('legal', { legalDoc: 'terms' })} className="hover:text-[#006874] cursor-pointer">
                 Terms &amp; Conditions
               </button>
-              <button type="button" onClick={() => navigate('legal', { legalDoc: 'shipping' })} className="hover:text-light-primary cursor-pointer">
+              <button type="button" onClick={() => navigate('legal', { legalDoc: 'shipping' })} className="hover:text-[#006874] cursor-pointer">
                 Shipping Policy
               </button>
-              <button type="button" onClick={() => navigate('legal', { legalDoc: 'refund' })} className="hover:text-light-primary cursor-pointer">
+              <button type="button" onClick={() => navigate('legal', { legalDoc: 'refund' })} className="hover:text-[#006874] cursor-pointer">
                 Cancellation &amp; Refund
               </button>
-              <button type="button" onClick={() => navigate('legal', { legalDoc: 'business-gst' })} className="hover:text-light-primary cursor-pointer">
+              <button type="button" onClick={() => navigate('legal', { legalDoc: 'business-gst' })} className="hover:text-[#006874] cursor-pointer">
                 Business &amp; GST Details
               </button>
             </div>

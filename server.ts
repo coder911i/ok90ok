@@ -200,14 +200,12 @@ export async function createApp(options?: {
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
-        // Vite 8: attach WebSocket server via `server.ws.server` so HMR shares PORT (3000)
-        // instead of binding standalone port 24678 behind reverse proxies.
+        allowedHosts: true,
+        // Vite 8: attach WebSocket server via `server.ws.server` on PORT (3000)
+        // even when HMR updates are disabled, so /@vite/client connects on the
+        // same HTTP/HTTPS origin instead of falling back to unexposed port 24678.
         hmr: !hmrDisabled,
-        ws: hmrDisabled
-          ? false
-          : options?.httpServer
-          ? { server: options.httpServer }
-          : undefined,
+        ws: options?.httpServer ? { server: options.httpServer } : undefined,
       },
       appType: 'spa',
     });

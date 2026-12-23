@@ -148,7 +148,7 @@ export const AdminSettingsPage: React.FC = () => {
                 type="text"
                 value={draft.googleBusinessPlaceName || ''}
                 onChange={(e) => setDraft({ ...draft, googleBusinessPlaceName: e.target.value })}
-                placeholder="e.g. Astro Logical Solutions"
+                placeholder="e.g. AstroLogical Solutions"
               />
               <GlassInput
                 label="Google Business Direct Review URL"

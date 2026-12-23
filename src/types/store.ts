@@ -64,6 +64,10 @@ export type ImageKey =
   | 'shriYantra'
   | 'shankh'
   | 'heroNavagraha'
+  | 'heroSpiritual'
+  | 'editorialGuidance'
+  | 'pujaVastu'
+  | 'gemstonesCollection'
   | 'tulsiMala'
   | 'crystalTree';
 

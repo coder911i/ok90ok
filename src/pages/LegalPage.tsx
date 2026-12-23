@@ -75,7 +75,7 @@ export const LegalPage: React.FC = () => {
             <>
               <h2 className="font-headline text-headline-md text-light-on-surface">Terms &amp; Conditions</h2>
               <p>
-                All merchandise on Astro Logical™ Solutions is listed with transparent MRP, selling price,
+                All merchandise on AstroLogical Solutions is listed with transparent MRP, selling price,
                 taxes, and verified specifications in compliance with applicable Indian Legal Metrology guidelines.
               </p>
               <ul className="list-disc pl-5 flex flex-col gap-2">

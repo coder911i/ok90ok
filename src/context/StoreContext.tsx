@@ -637,7 +637,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       schemas.push(buildProductSchema(activeProd, avg, prodRevs.length));
       applySeoHead(
         {
-          title: activeProd.seoTitle || `${activeProd.name} (${activeProd.sku}) | Astro Logical™`,
+          title: activeProd.seoTitle || `${activeProd.name} (${activeProd.sku}) | AstroLogical Solutions`,
           description: activeProd.seoDescription || activeProd.description,
           canonicalPath: `product/${activeProd.slug || activeProd.id}`,
           ogImage: activeProd.imageUrl,
@@ -650,7 +650,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         schemas.push(buildArticleSchema(activeArt));
         applySeoHead(
           {
-            title: activeArt.seoTitle || `${activeArt.title} | Astro Logical™ Journal`,
+            title: activeArt.seoTitle || `${activeArt.title} | AstroLogical Solutions Journal`,
             description: activeArt.seoDescription || activeArt.excerpt,
             canonicalPath: `article/${activeArt.slug}`,
             ogImage: activeArt.imageUrl,
@@ -661,7 +661,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } else if (route === 'kundali') {
       schemas.push({
         '@type': 'WebApplication',
-        name: 'Free Kundali Maker (Lahiri Ayanamsa) — Astro Logical™ Solutions',
+        name: 'Free Kundali Maker (Lahiri Ayanamsa) — AstroLogical Solutions',
         applicationCategory: 'LifestyleApplication',
         operatingSystem: 'All',
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
@@ -669,7 +669,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       });
       applySeoHead(
         {
-          title: 'Free Janma Kundali Maker (Lahiri Ayanamsa) | Astro Logical™',
+          title: 'Free Janma Kundali Maker (Lahiri Ayanamsa) | AstroLogical Solutions',
           description:
             'Generate your Lagna Kundali, Moon sign, Nakshatra, Mulank, planetary positions, and downloadable PDF summary instantly with Lahiri Ayanamsa calculations.',
           canonicalPath: 'kundali',
@@ -679,10 +679,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } else {
       applySeoHead(
         {
-          title: seoMatch?.metaTitle ?? 'Astro Logical™ Solutions · Pure Nepal-Sourced Rudraksha & Spiritual Gear',
+          title: seoMatch?.metaTitle ?? 'AstroLogical Solutions — Astrology, Gemstones & Spiritual Products',
           description:
             seoMatch?.metaDescription ??
-            'Shop authentic Nepal-sourced Rudraksha beads, natural gemstones, shankh, tulsi malas, pooja gear, Free Kundali Maker, and Vedic consultations.',
+            'Shop authentic gemstones, Rudraksha, malas, puja essentials, Vastu items, and explore astrology consultations at AstroLogical Solutions.',
           canonicalPath: seoMatch?.canonicalSlug ?? route,
         },
         schemas
@@ -1210,7 +1210,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return { ok: false, message: 'Please enter a valid email address.' };
     }
     if (state.subscribers.some((s) => s.email.toLowerCase() === clean && s.status === 'Active')) {
-      return { ok: false, message: 'This email is already subscribed to Astro Logical™ updates.' };
+      return { ok: false, message: 'This email is already subscribed to AstroLogical Solutions updates.' };
     }
     const entry: NewsletterSubscriber = {
       email: clean,
@@ -1398,7 +1398,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       sku,
       name: input.name.trim(),
       subtitle: 'Studio Certified · New Catalogue Item',
-      brand: 'Astro Logical™',
+      brand: 'AstroLogical Solutions',
       category: input.category,
       subcategory: input.subcategory || 'General Collection',
       graha: input.graha || 'Guru (Jupiter)',
@@ -1506,7 +1506,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         sku: sku || `ALS-CSV-${state.products.length + addedCount + 1}`,
         name: name || 'Imported Studio Item',
         subtitle: 'CSV Imported Studio Item',
-        brand: 'Astro Logical™',
+        brand: 'AstroLogical Solutions',
         category,
         subcategory: 'General Collection',
         graha: 'Guru (Jupiter)',
@@ -1833,7 +1833,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       sections: existing?.sections?.length
         ? existing.sections
         : [{ heading: 'Editorial Overview', body: input.excerpt }],
-      callout: existing?.callout || 'Published via Astro Logical™ Editorial CMS.',
+      callout: existing?.callout || 'Published via AstroLogical Solutions Editorial CMS.',
     };
     setState((prev) => ({
       ...prev,
