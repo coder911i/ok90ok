@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AdminLayout } from '../components/AdminLayout';
 import { GlassButton } from '../components/ui/GlassButton';
 import { GlassInput, GlassSelect } from '../components/ui/GlassInput';
 import { useStore } from '../context/StoreContext';
+import { sanitizeGa4MeasurementId, trackAnalyticsEvent } from '../services/analytics';
 import { StudioSettings } from '../types/store';
 
 export const AdminSettingsPage: React.FC = () => {
@@ -23,8 +24,13 @@ export const AdminSettingsPage: React.FC = () => {
 
   const [draft, setDraft] = useState<StudioSettings>(settings);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [ga4Error, setGa4Error] = useState<string | null>(null);
   const [restoreJsonText, setRestoreJsonText] = useState('');
   const [auditQuery, setAuditQuery] = useState('');
+
+  useEffect(() => {
+    setDraft(settings);
+  }, [settings]);
 
   if (adminRole === 'Support Staff') {
     return (
@@ -52,8 +58,19 @@ export const AdminSettingsPage: React.FC = () => {
   }
 
   const handleSave = () => {
-    updateSettings(draft);
-    setSavedNotice('Settings, GSTIN & notification templates saved and synced across invoices.');
+    const rawGa4 = (draft.ga4MeasurementId || '').trim().toUpperCase();
+    if (rawGa4 && !sanitizeGa4MeasurementId(rawGa4)) {
+      setGa4Error('Enter a valid GA4 Measurement ID like G-XXXXXXXXXX, or leave it blank.');
+      return;
+    }
+    setGa4Error(null);
+    const normalized: StudioSettings = {
+      ...draft,
+      ga4MeasurementId: rawGa4,
+    };
+    setDraft(normalized);
+    updateSettings(normalized);
+    setSavedNotice('Settings, GA4 Tag configuration, GSTIN & notification templates saved.');
     setTimeout(() => setSavedNotice(null), 4000);
   };
 
@@ -159,19 +176,121 @@ export const AdminSettingsPage: React.FC = () => {
                 className="font-mono text-mono-sm"
               />
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 text-[11px] font-mono">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2 text-[11px] font-mono">
               <span className={integrationsStatus.payuConfigured ? 'text-success' : 'text-light-on-surface-variant'}>
                 PayU: {integrationsStatus.payuConfigured ? 'Configured' : 'Pending env'}
               </span>
               <span className={integrationsStatus.shiprocketConfigured ? 'text-success' : 'text-light-on-surface-variant'}>
                 Shiprocket: {integrationsStatus.shiprocketConfigured ? 'Configured' : 'Pending env'}
               </span>
-              <span className={integrationsStatus.imageTo3dConfigured ? 'text-success' : 'text-light-on-surface-variant'}>
-                Image-to-3D: {integrationsStatus.imageTo3dConfigured ? 'Configured' : 'Pending env'}
+              <span className={integrationsStatus.googleOAuthConfigured ? 'text-success' : 'text-light-on-surface-variant'}>
+                Google Auth: {integrationsStatus.googleOAuthConfigured ? 'Active' : 'Pending'}
+              </span>
+              <span className={sanitizeGa4MeasurementId(draft.ga4MeasurementId) || integrationsStatus.ga4Configured ? 'text-success' : 'text-light-on-surface-variant'}>
+                GA4 Tag: {sanitizeGa4MeasurementId(draft.ga4MeasurementId) || integrationsStatus.ga4Configured ? 'Installed' : 'Needs G-ID'}
               </span>
               <span className={draft.googleBusinessReviewUrl || integrationsStatus.googleBusinessReviewConfigured ? 'text-success' : 'text-light-on-surface-variant'}>
                 Google Link: {draft.googleBusinessReviewUrl || integrationsStatus.googleBusinessReviewConfigured ? 'Active' : 'Not set'}
               </span>
+            </div>
+          </section>
+
+          <section className="glass-card rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-title text-title-lg text-light-on-surface">
+                  Google Analytics 4 (GA4) &amp; Funnel Telemetry
+                </h2>
+                <p className="font-body text-body-sm text-light-on-surface-variant">
+                  Installs Google Tag (`gtag.js`) across the storefront and merges real-time funnel events into the Admin Portal.
+                </p>
+              </div>
+              <span
+                className={`rounded-full px-3 py-1 font-mono text-[11px] border ${
+                  draft.ga4Enabled !== false && sanitizeGa4MeasurementId(draft.ga4MeasurementId)
+                    ? 'bg-success/15 border-success/30 text-success'
+                    : 'bg-light-primary-container/60 border-light-outline-variant text-light-on-surface-variant'
+                }`}
+              >
+                {draft.ga4Enabled !== false && sanitizeGa4MeasurementId(draft.ga4MeasurementId)
+                  ? `GA4 Live · ${sanitizeGa4MeasurementId(draft.ga4MeasurementId)}`
+                  : 'First-Party Funnel Active'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <GlassInput
+                label="GA4 Measurement ID"
+                type="text"
+                value={draft.ga4MeasurementId || ''}
+                onChange={(e) => {
+                  setGa4Error(null);
+                  setDraft({ ...draft, ga4MeasurementId: e.target.value.toUpperCase() });
+                }}
+                placeholder="G-XXXXXXXXXX"
+                className="font-mono text-mono-sm uppercase"
+              />
+              <GlassInput
+                label="GA4 Web Stream Name"
+                type="text"
+                value={draft.ga4StreamName || ''}
+                onChange={(e) => setDraft({ ...draft, ga4StreamName: e.target.value })}
+                placeholder="AstroLogical Solutions Web"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-6">
+              <label className="inline-flex items-center gap-2.5 font-label text-label-md text-light-on-surface cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={draft.ga4Enabled !== false}
+                  onChange={(e) => setDraft({ ...draft, ga4Enabled: e.target.checked })}
+                  className="h-4 w-4 accent-[#008F9E]"
+                />
+                Enable GA4 Tag (`gtag.js`) on Storefront
+              </label>
+              <label className="inline-flex items-center gap-2.5 font-label text-label-md text-light-on-surface cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={draft.ga4EnhancedEcommerce !== false}
+                  onChange={(e) => setDraft({ ...draft, ga4EnhancedEcommerce: e.target.checked })}
+                  className="h-4 w-4 accent-[#008F9E]"
+                />
+                Track Enhanced E-Commerce &amp; Google Sign-In Events
+              </label>
+            </div>
+
+            {ga4Error && (
+              <p className="font-body text-body-sm text-error">{ga4Error}</p>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <GlassButton type="button" size="sm" variant="primary" onClick={handleSave}>
+                Save &amp; Apply GA4 Tag
+              </GlassButton>
+              <GlassButton
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  trackAnalyticsEvent('ga4_test_ping', {
+                    measurement_id: sanitizeGa4MeasurementId(draft.ga4MeasurementId) || 'first_party',
+                    source: 'admin_settings',
+                  });
+                  setSavedNotice('Test GA4 telemetry event dispatched and logged in Admin Analytics.');
+                  setTimeout(() => setSavedNotice(null), 4000);
+                }}
+              >
+                Send Test GA4 Ping
+              </GlassButton>
+              <GlassButton
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => navigate('admin-dashboard')}
+              >
+                View GA4 Funnel in Dashboard &rarr;
+              </GlassButton>
             </div>
           </section>
 

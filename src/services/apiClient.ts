@@ -28,6 +28,7 @@ import {
   WhyChooseUsPoint,
   WhatsAppConfig,
   FaqItem,
+  Ga4AnalyticsSummary,
   SeoConfigEntry,
   StudioSettings,
   AuditLogEntry,
@@ -291,6 +292,8 @@ export interface BootstrapPayload {
     smsConfigured: boolean;
     whatsappConfigured: boolean;
     googleOAuthConfigured: boolean;
+    firebaseAuthConfigured?: boolean;
+    ga4Configured?: boolean;
     smtpConfigured: boolean;
     imageTo3dConfigured?: boolean;
     googleBusinessReviewConfigured?: boolean;
@@ -317,6 +320,7 @@ export interface AdminAnalyticsPayload {
   lowStockProductsCount: number;
   paymentSummary: { prepaidRevenue: number; codRevenue: number };
   shippingSummary: { totalShippingCollected: number; freeShippingOrders: number; shippedCount: number };
+  ga4?: Ga4AnalyticsSummary;
 }
 
 export const apiClient = {
@@ -325,7 +329,13 @@ export const apiClient = {
   fetchBootstrap: () => requestApi<BootstrapPayload>('/bootstrap'),
 
   // Auth & OTP & Admin 2FA
-  getAuthConfig: () => requestApi<{ phoneOtpRequired: boolean; googleClientId: string }>('/auth/config'),
+  getAuthConfig: () =>
+    requestApi<{
+      phoneOtpRequired: boolean;
+      googleClientId: string;
+      firebaseAuthConfigured?: boolean;
+      ga4MeasurementId?: string;
+    }>('/auth/config'),
   sendOtp: (payload: { phone?: string; email?: string }) =>
     requestApi<{ challengeId: string; target: string; delivery: 'msg91' | 'preview'; expiresInSeconds: number; devOtp?: string }>(
       '/auth/otp/send',

@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AdminLayout } from '../components/AdminLayout';
 import { GlassButton } from '../components/ui/GlassButton';
 import { GlassInput } from '../components/ui/GlassInput';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/seedData';
+import { AdminAnalyticsPayload, apiClient } from '../services/apiClient';
 import { exportWorkbookXlsx } from '../utils/excel';
 
 function downloadCsv(filename: string, rows: string[][]) {
@@ -31,9 +32,24 @@ export const AdminReportsPage: React.FC = () => {
     inHouseSales,
     outsourcedSales,
     partnerPayouts,
+    navigate,
   } = useStore();
 
   const [catQuery, setCatQuery] = useState('');
+  const [ga4Window, setGa4Window] = useState<'7d' | '30d' | '90d'>('30d');
+  const [serverAnalytics, setServerAnalytics] = useState<AdminAnalyticsPayload | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void apiClient.fetchAdminAnalytics(ga4Window).then((res) => {
+      if (active && res.ok && res.data) {
+        setServerAnalytics(res.data);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [ga4Window]);
 
   const metrics = useMemo(() => {
     const activeOrders = orders.filter((o) => o.status !== 'Cancelled');
@@ -229,6 +245,15 @@ export const AdminReportsPage: React.FC = () => {
                     Ref: p.referenceNo || '',
                   })),
                 },
+                {
+                  name: 'GA4 Funnel Events',
+                  rows: (serverAnalytics?.ga4?.eventBreakdown ?? []).map((ev) => ({
+                    'GA4 Event': ev.eventName,
+                    Count: ev.count,
+                    'Tracked Value INR': ev.totalValue,
+                    'Measurement ID': serverAnalytics?.ga4?.measurementId || 'First-Party Stream',
+                  })),
+                },
               ])
             }
           >
@@ -380,6 +405,81 @@ export const AdminReportsPage: React.FC = () => {
           >
             Coupons CSV
           </GlassButton>
+          <GlassButton
+            type="button"
+            size="xs"
+            variant="secondary"
+            onClick={() =>
+              downloadCsv(`astro-ga4-funnel-${today}.csv`, [
+                ['GA4 Event', 'Count', 'Tracked Value INR', 'Measurement ID'],
+                ...(serverAnalytics?.ga4?.eventBreakdown ?? []).map((ev) => [
+                  ev.eventName,
+                  String(ev.count),
+                  String(ev.totalValue),
+                  serverAnalytics?.ga4?.measurementId || 'First-Party Stream',
+                ]),
+              ])
+            }
+          >
+            GA4 Funnel CSV
+          </GlassButton>
+        </div>
+      </section>
+
+      {/* Merged GA4 Analytics Breakdown */}
+      <section className="glass-card rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-title text-title-lg text-light-on-surface">
+              Google Analytics 4 (GA4) Storefront Funnel &amp; Events
+            </h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              {serverAnalytics?.ga4?.measurementId
+                ? `Active Measurement ID: ${serverAnalytics.ga4.measurementId} · ${serverAnalytics.ga4.uniqueSessions} sessions`
+                : 'Collecting first-party GA4 funnel telemetry · Connect a G-ID in Settings for Google Analytics streaming'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(['7d', '30d', '90d'] as const).map((w) => (
+              <GlassButton
+                key={w}
+                type="button"
+                size="xs"
+                variant={ga4Window === w ? 'primary' : 'secondary'}
+                onClick={() => setGa4Window(w)}
+              >
+                {w.toUpperCase()}
+              </GlassButton>
+            ))}
+            <GlassButton type="button" size="xs" variant="outline" onClick={() => navigate('admin-settings')}>
+              Configure GA4 &rarr;
+            </GlassButton>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="glass-subtle rounded-xl p-3.5">
+            <span className="font-label text-label-sm text-light-on-surface-variant">Page Views</span>
+            <p className="font-display text-headline-md tabular-nums mt-1">{serverAnalytics?.ga4?.pageViews ?? 0}</p>
+          </div>
+          <div className="glass-subtle rounded-xl p-3.5">
+            <span className="font-label text-label-sm text-light-on-surface-variant">Item Views &rarr; Cart</span>
+            <p className="font-display text-headline-md tabular-nums mt-1">
+              {serverAnalytics?.ga4?.productViews ?? 0} / {serverAnalytics?.ga4?.addToCartCount ?? 0}
+            </p>
+          </div>
+          <div className="glass-subtle rounded-xl p-3.5">
+            <span className="font-label text-label-sm text-light-on-surface-variant">Checkouts &rarr; Purchases</span>
+            <p className="font-display text-headline-md tabular-nums mt-1">
+              {serverAnalytics?.ga4?.beginCheckoutCount ?? 0} / {serverAnalytics?.ga4?.purchaseCount ?? 0}
+            </p>
+          </div>
+          <div className="glass-subtle rounded-xl p-3.5">
+            <span className="font-label text-label-sm text-light-on-surface-variant">Consultations &amp; Google Logins</span>
+            <p className="font-display text-headline-md tabular-nums mt-1">
+              {serverAnalytics?.ga4?.consultationCount ?? 0} / {serverAnalytics?.ga4?.loginCount ?? 0}
+            </p>
+          </div>
         </div>
       </section>
 

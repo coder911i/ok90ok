@@ -660,11 +660,40 @@ export interface StudioSettings {
   dispatchAddress: string;
   googleBusinessReviewUrl?: string;
   googleBusinessPlaceName?: string;
+  ga4MeasurementId?: string;
+  ga4Enabled?: boolean;
+  ga4EnhancedEcommerce?: boolean;
+  ga4StreamName?: string;
   notificationTemplates: {
     orderConfirmSms: string;
     whatsappDispatch: string;
     consultationReminder: string;
   };
+}
+
+export interface Ga4AnalyticsSummary {
+  measurementId: string;
+  enabled: boolean;
+  enhancedEcommerce: boolean;
+  totalEvents: number;
+  pageViews: number;
+  uniqueSessions: number;
+  productViews: number;
+  addToCartCount: number;
+  beginCheckoutCount: number;
+  purchaseCount: number;
+  consultationCount: number;
+  loginCount: number;
+  conversionRate: number;
+  topPages: Array<{ pagePath: string; views: number }>;
+  eventBreakdown: Array<{ eventName: string; count: number; totalValue: number }>;
+  recentEvents: Array<{
+    id: string;
+    eventName: string;
+    pagePath: string;
+    value: number;
+    createdAt: string;
+  }>;
 }
 
 export interface AuditLogEntry {

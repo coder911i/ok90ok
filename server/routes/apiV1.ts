@@ -61,6 +61,7 @@ import type { AuthedRequest } from '../utils/auth.ts';
 import { buildOrderInvoicePdf } from '../utils/invoicePdf.ts';
 import { buildKundaliPdf, type KundaliPdfPayload } from '../utils/kundaliPdf.ts';
 import { isRealEnvValue, resolveUploadsDir } from '../utils/env.ts';
+import { getConfiguredFirebaseProjectId, verifyFirebaseIdToken } from '../utils/firebaseAuth.ts';
 import { evaluateCoupon } from '../utils/pricing.ts';
 import { logEvent } from '../utils/logger.ts';
 import { createRateLimiter } from '../utils/rateLimit.ts';
@@ -68,6 +69,26 @@ import { hasShiprocketCredentials, lookupPinServiceabilityServer } from '../util
 import { isSafePublicHttpUrl } from '../utils/urlGuard.ts';
 
 const adminLoginFailures = new Map<string, { count: number; lockedUntil: number }>();
+const GA4_MEASUREMENT_RE = /^G-[A-Z0-9]{6,16}$/;
+const ALLOWED_GA4_EVENTS = new Set([
+  'page_view',
+  'view_item',
+  'add_to_cart',
+  'add_to_wishlist',
+  'begin_checkout',
+  'purchase',
+  'book_consultation',
+  'newsletter_subscribe',
+  'submit_pod_request',
+  'login',
+  'search',
+  'ga4_test_ping',
+]);
+
+function sanitizeGa4IdServer(raw?: unknown): string {
+  const clean = String(raw || '').trim().toUpperCase();
+  return GA4_MEASUREMENT_RE.test(clean) ? clean : '';
+}
 
 export function createApiV1Router(store: StoreDatabase): Router {
   const router = Router();
@@ -130,7 +151,12 @@ export function createApiV1Router(store: StoreDatabase): Router {
         isRealEnvValue(process.env.WHATSAPP_PHONE_NUMBER_ID) &&
         isRealEnvValue(process.env.WHATSAPP_ACCESS_TOKEN)
     ),
-    googleOAuthConfigured: Boolean(isRealEnvValue(process.env.GOOGLE_CLIENT_ID)),
+    googleOAuthConfigured: Boolean(isRealEnvValue(process.env.GOOGLE_CLIENT_ID) || getConfiguredFirebaseProjectId()),
+    firebaseAuthConfigured: Boolean(getConfiguredFirebaseProjectId()),
+    ga4Configured: Boolean(
+      sanitizeGa4IdServer(store.getKv<StudioSettings>('studio_settings', INITIAL_SETTINGS).ga4MeasurementId) ||
+        sanitizeGa4IdServer(process.env.GA4_MEASUREMENT_ID)
+    ),
     smtpConfigured: Boolean(
       isRealEnvValue(process.env.SMTP_HOST) &&
         isRealEnvValue(process.env.SMTP_USER) &&
@@ -252,12 +278,16 @@ export function createApiV1Router(store: StoreDatabase): Router {
       (!full.promoPopup.startsAt || nowDate >= full.promoPopup.startsAt) &&
       (!full.promoPopup.endsAt || nowDate <= full.promoPopup.endsAt);
 
-    // Hydrate env-configured Google review URL cleanly if not overridden in settings
+    // Hydrate env-configured Google review URL & GA4 Measurement ID cleanly if not overridden in settings
     const safeSettings: StudioSettings = {
       ...full.settings,
       googleBusinessReviewUrl:
         full.settings.googleBusinessReviewUrl ||
         (isRealEnvValue(process.env.GOOGLE_BUSINESS_REVIEW_URL) ? process.env.GOOGLE_BUSINESS_REVIEW_URL!.trim() : ''),
+      ga4MeasurementId:
+        sanitizeGa4IdServer(full.settings.ga4MeasurementId) || sanitizeGa4IdServer(process.env.GA4_MEASUREMENT_ID),
+      ga4Enabled: full.settings.ga4Enabled !== false,
+      ga4EnhancedEcommerce: full.settings.ga4EnhancedEcommerce !== false,
     };
 
     res.json({
@@ -308,11 +338,13 @@ export function createApiV1Router(store: StoreDatabase): Router {
 
   // 2. Authentication (Customer OTP, Google, Admin Setup + 2FA)
   router.get('/auth/config', (_req: Request, res: Response) => {
+    const settings = store.getKv<StudioSettings>('studio_settings', INITIAL_SETTINGS);
     res.json({
       success: true,
       data: {
         phoneOtpRequired: process.env.PHONE_OTP_REQUIRED === 'true',
         googleClientId: isRealEnvValue(process.env.GOOGLE_CLIENT_ID) ? process.env.GOOGLE_CLIENT_ID!.trim() : '',
+        ga4MeasurementId: sanitizeGa4IdServer(settings.ga4MeasurementId) || sanitizeGa4IdServer(process.env.GA4_MEASUREMENT_ID),
         ...integrationsStatus(),
       },
     });
@@ -589,10 +621,56 @@ export function createApiV1Router(store: StoreDatabase): Router {
 
   router.post('/auth/google', authRateLimit, async (req: Request, res: Response) => {
     const { idToken, email, name } = req.body as { idToken?: string; email?: string; name?: string };
-    let verifiedEmail = email?.trim() || '';
+    const firebaseProjectId = getConfiguredFirebaseProjectId();
+    const hasGoogleClientId = isRealEnvValue(process.env.GOOGLE_CLIENT_ID);
+    let verifiedEmail = email?.trim().toLowerCase() || '';
     let verifiedName = name?.trim() || '';
+    let verifiedUid = '';
 
-    if (isRealEnvValue(process.env.GOOGLE_CLIENT_ID)) {
+    if (firebaseProjectId) {
+      if (!idToken) {
+        if (!hasGoogleClientId && process.env.NODE_ENV !== 'production' && verifiedEmail) {
+          // Local dev fallback only when caller explicitly tests without token
+        } else {
+          res.status(400).json({ success: false, message: 'Google Sign-In ID token is required.' });
+          return;
+        }
+      } else {
+        try {
+          const verified = await verifyFirebaseIdToken(idToken);
+          if (verified.ok) {
+            verifiedEmail = verified.user.email;
+            verifiedName = verified.user.name;
+            verifiedUid = verified.user.uid;
+          } else if (hasGoogleClientId) {
+            const resp = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`, {
+              signal: AbortSignal.timeout(4000),
+            });
+            if (!resp.ok) {
+              res.status(401).json({ success: false, message: verified.reason });
+              return;
+            }
+            const payload = (await resp.json()) as { aud?: string; email?: string; name?: string; sub?: string };
+            if (payload.aud !== process.env.GOOGLE_CLIENT_ID!.trim() || !payload.email) {
+              res.status(401).json({ success: false, message: 'Google client audience mismatch.' });
+              return;
+            }
+            verifiedEmail = payload.email.toLowerCase();
+            verifiedName = payload.name || verifiedEmail.split('@')[0];
+            verifiedUid = payload.sub || '';
+          } else {
+            res.status(401).json({ success: false, message: verified.reason });
+            return;
+          }
+        } catch (err) {
+          res.status(401).json({
+            success: false,
+            message: err instanceof Error ? err.message : 'Unable to verify Google Sign-In token.',
+          });
+          return;
+        }
+      }
+    } else if (hasGoogleClientId) {
       if (!idToken) {
         res.status(400).json({ success: false, message: 'Google ID token is required.' });
         return;
@@ -604,13 +682,14 @@ export function createApiV1Router(store: StoreDatabase): Router {
         res.status(401).json({ success: false, message: 'Invalid Google credential token.' });
         return;
       }
-      const payload = (await resp.json()) as { aud?: string; email?: string; name?: string };
+      const payload = (await resp.json()) as { aud?: string; email?: string; name?: string; sub?: string };
       if (payload.aud !== process.env.GOOGLE_CLIENT_ID!.trim() || !payload.email) {
         res.status(401).json({ success: false, message: 'Google client audience mismatch.' });
         return;
       }
-      verifiedEmail = payload.email;
+      verifiedEmail = payload.email.toLowerCase();
       verifiedName = payload.name || verifiedEmail.split('@')[0];
+      verifiedUid = payload.sub || '';
     } else if (process.env.NODE_ENV === 'production') {
       res.status(503).json({
         success: false,
@@ -624,8 +703,18 @@ export function createApiV1Router(store: StoreDatabase): Router {
       return;
     }
 
+    const resolvedName = verifiedName || verifiedEmail.split('@')[0] || 'Devotee';
+    const hasPriorOrder = store
+      .getOrders()
+      .some((o) => o.customerEmail && o.customerEmail.toLowerCase() === verifiedEmail.toLowerCase());
+
     const token = signToken(
-      { sub: `google-${verifiedEmail}`, role: 'CUSTOMER', name: verifiedName || 'Guest', email: verifiedEmail },
+      {
+        sub: verifiedUid ? `google-${verifiedUid}` : `google-${verifiedEmail}`,
+        role: 'CUSTOMER',
+        name: resolvedName,
+        email: verifiedEmail,
+      },
       getJwtSigningSecret(store)
     );
     setAuthCookie(req, res, token);
@@ -634,8 +723,8 @@ export function createApiV1Router(store: StoreDatabase): Router {
       data: {
         token,
         email: verifiedEmail,
-        fullName: verifiedName || 'Devotee',
-        firstSignInDiscountEligible: true,
+        fullName: resolvedName,
+        firstSignInDiscountEligible: !hasPriorOrder,
       },
     });
   });
@@ -1247,7 +1336,23 @@ export function createApiV1Router(store: StoreDatabase): Router {
       res.status(403).json({ success: false, message: 'Only Business Owner can modify GST & core studio settings.' });
       return;
     }
-    if (body.studioSettings) store.setKv('studio_settings', body.studioSettings);
+    if (body.studioSettings && typeof body.studioSettings === 'object') {
+      const nextSettings = { ...(body.studioSettings as StudioSettings) };
+      if (nextSettings.ga4MeasurementId && String(nextSettings.ga4MeasurementId).trim() !== '') {
+        const sanitized = sanitizeGa4IdServer(nextSettings.ga4MeasurementId);
+        if (!sanitized) {
+          res.status(400).json({
+            success: false,
+            message: 'Invalid GA4 Measurement ID. Expected format G-XXXXXXXXXX.',
+          });
+          return;
+        }
+        nextSettings.ga4MeasurementId = sanitized;
+      } else {
+        nextSettings.ga4MeasurementId = '';
+      }
+      store.setKv('studio_settings', nextSettings);
+    }
     if (body.shippingRules) store.setKv('shipping_rules', body.shippingRules);
     if (body.whatsapp) store.setKv('whatsapp', body.whatsapp);
     if (body.hero) store.setKv('hero', body.hero);
@@ -2066,6 +2171,45 @@ export function createApiV1Router(store: StoreDatabase): Router {
     res.json({ success: true, data: next });
   });
 
+  const analyticsIngestLimit = createRateLimiter({ windowMs: 60_000, max: 180, keyPrefix: 'ga4' });
+  router.post('/analytics/event', analyticsIngestLimit, (req: Request, res: Response) => {
+    const body = req.body as {
+      eventName?: string;
+      pagePath?: string;
+      sessionId?: string;
+      value?: number;
+      measurementId?: string;
+      params?: Record<string, unknown>;
+    };
+    const eventName = String(body?.eventName || '').trim();
+    if (!ALLOWED_GA4_EVENTS.has(eventName)) {
+      res.status(400).json({ success: false, message: 'Unsupported analytics event name.' });
+      return;
+    }
+    const pagePath = String(body?.pagePath || '/home').replace(/[^a-zA-Z0-9/_?#=-]/g, '').slice(0, 120) || '/home';
+    const sessionId = String(body?.sessionId || 'anon').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48) || 'anon';
+    const value = typeof body?.value === 'number' && Number.isFinite(body.value) ? Math.max(0, body.value) : 0;
+    const measurementId = sanitizeGa4IdServer(body?.measurementId);
+    const rawParams = body?.params && typeof body.params === 'object' && !Array.isArray(body.params) ? body.params : {};
+    const safeParams = Object.fromEntries(
+      Object.entries(rawParams)
+        .slice(0, 12)
+        .map(([k, v]) => [String(k).slice(0, 40), typeof v === 'string' ? v.slice(0, 140) : v])
+    );
+
+    store.recordAnalyticsEvent({
+      id: `ga4-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+      eventName,
+      pagePath,
+      sessionId,
+      value,
+      measurementId,
+      params: safeParams,
+      createdAt: new Date().toISOString(),
+    });
+    res.status(202).json({ success: true });
+  });
+
   router.get('/admin/analytics', staffGuard, (req: Request, res: Response) => {
     const range = String(req.query.range || '30d');
     const customFrom = req.query.from ? new Date(String(req.query.from)).getTime() : null;
@@ -2124,6 +2268,16 @@ export function createApiV1Router(store: StoreDatabase): Router {
 
     const topProducts = [...skuSales.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 6);
     const lowStockProducts = store.getProducts().filter((p) => p.stock <= (p.lowStockThreshold ?? 5));
+    const studioSettings = store.getKv<StudioSettings>('studio_settings', INITIAL_SETTINGS);
+    const ga4MeasurementId =
+      sanitizeGa4IdServer(studioSettings.ga4MeasurementId) || sanitizeGa4IdServer(process.env.GA4_MEASUREMENT_ID);
+    const ga4Summary = store.getGa4AnalyticsSummary(
+      new Date(startMs).toISOString(),
+      new Date(endMs).toISOString(),
+      ga4MeasurementId,
+      studioSettings.ga4Enabled !== false,
+      studioSettings.ga4EnhancedEcommerce !== false
+    );
 
     res.json({
       success: true,
@@ -2148,6 +2302,7 @@ export function createApiV1Router(store: StoreDatabase): Router {
           freeShippingOrders: nonCancelled.filter((o) => o.shippingFee === 0).length,
           shippedCount: ordersInRange.filter((o) => ['Shipped', 'Out for Delivery', 'Delivered'].includes(o.status)).length,
         },
+        ga4: ga4Summary,
       },
     });
   });

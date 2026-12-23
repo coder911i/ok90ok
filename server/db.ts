@@ -40,6 +40,7 @@ import type {
   ContactSubmission,
   CustomerRecord,
   FaqItem,
+  Ga4AnalyticsSummary,
   HeroConfig,
   InHouseSale,
   InventoryLedgerEntry,
@@ -259,6 +260,17 @@ const SCHEMA_SQL = `
     data_json TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS analytics_events (
+    id TEXT PRIMARY KEY,
+    event_name TEXT NOT NULL,
+    page_path TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+    value REAL NOT NULL DEFAULT 0,
+    measurement_id TEXT NOT NULL DEFAULT '',
+    params_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS schema_migrations (
     version TEXT PRIMARY KEY,
     description TEXT NOT NULL,
@@ -277,6 +289,7 @@ const SCHEMA_SQL = `
   CREATE INDEX IF NOT EXISTS idx_otp_challenges_target ON otp_challenges(target);
   CREATE INDEX IF NOT EXISTS idx_outsourced_sales_partner ON outsourced_sales(partner_id);
   CREATE INDEX IF NOT EXISTS idx_partner_payouts_partner ON partner_payouts(partner_id);
+  CREATE INDEX IF NOT EXISTS idx_analytics_events_created ON analytics_events(created_at, event_name);
 `;
 
 export interface StoreSnapshot {
@@ -1509,5 +1522,129 @@ export class StoreDatabase {
 
   public deleteArticle(id: string): void {
     this.db.prepare('DELETE FROM articles WHERE id = ?').run(id);
+  }
+
+  public recordAnalyticsEvent(entry: {
+    id: string;
+    eventName: string;
+    pagePath: string;
+    sessionId: string;
+    value: number;
+    measurementId: string;
+    params: Record<string, unknown>;
+    createdAt: string;
+  }): void {
+    this.db
+      .prepare(
+        `INSERT INTO analytics_events (id, event_name, page_path, session_id, value, measurement_id, params_json, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        entry.id,
+        entry.eventName,
+        entry.pagePath,
+        entry.sessionId,
+        Number.isFinite(entry.value) ? entry.value : 0,
+        entry.measurementId,
+        JSON.stringify(entry.params),
+        entry.createdAt
+      );
+  }
+
+  public getGa4AnalyticsSummary(
+    startIso: string,
+    endIso: string,
+    measurementId: string,
+    enabled: boolean,
+    enhancedEcommerce: boolean
+  ): Ga4AnalyticsSummary {
+    const rows = this.db
+      .prepare(
+        `SELECT id, event_name, page_path, session_id, value, created_at
+         FROM analytics_events
+         WHERE created_at >= ? AND created_at <= ?
+         ORDER BY created_at DESC`
+      )
+      .all(startIso, endIso) as Array<{
+      id: string;
+      event_name: string;
+      page_path: string;
+      session_id: string;
+      value: number;
+      created_at: string;
+    }>;
+
+    const sessions = new Set<string>();
+    const pageCounts = new Map<string, number>();
+    const breakdownMap = new Map<string, { eventName: string; count: number; totalValue: number }>();
+
+    let pageViews = 0;
+    let productViews = 0;
+    let addToCartCount = 0;
+    let beginCheckoutCount = 0;
+    let purchaseCount = 0;
+    let consultationCount = 0;
+    let loginCount = 0;
+
+    for (const r of rows) {
+      if (r.session_id) sessions.add(r.session_id);
+      if (r.event_name === 'page_view') {
+        pageViews += 1;
+        const p = r.page_path || '/home';
+        pageCounts.set(p, (pageCounts.get(p) ?? 0) + 1);
+      } else if (r.event_name === 'view_item') {
+        productViews += 1;
+      } else if (r.event_name === 'add_to_cart') {
+        addToCartCount += 1;
+      } else if (r.event_name === 'begin_checkout') {
+        beginCheckoutCount += 1;
+      } else if (r.event_name === 'purchase') {
+        purchaseCount += 1;
+      } else if (r.event_name === 'book_consultation') {
+        consultationCount += 1;
+      } else if (r.event_name === 'login') {
+        loginCount += 1;
+      }
+
+      const b = breakdownMap.get(r.event_name) || { eventName: r.event_name, count: 0, totalValue: 0 };
+      b.count += 1;
+      b.totalValue += Number(r.value) || 0;
+      breakdownMap.set(r.event_name, b);
+    }
+
+    const conversionRate =
+      sessions.size > 0 ? Number(((purchaseCount / sessions.size) * 100).toFixed(2)) : 0;
+
+    const topPages = [...pageCounts.entries()]
+      .map(([pagePath, views]) => ({ pagePath, views }))
+      .sort((a, b) => b.views - a.views)
+      .slice(0, 6);
+
+    const eventBreakdown = [...breakdownMap.values()].sort((a, b) => b.count - a.count);
+
+    return {
+      measurementId,
+      enabled,
+      enhancedEcommerce,
+      totalEvents: rows.length,
+      pageViews,
+      uniqueSessions: sessions.size,
+      productViews,
+      addToCartCount,
+      beginCheckoutCount,
+      purchaseCount,
+      consultationCount,
+      loginCount,
+      conversionRate,
+      topPages,
+      eventBreakdown,
+      recentEvents: rows.slice(0, 12).map((r) => ({
+        id: r.id,
+        eventName: r.event_name,
+        pagePath: r.page_path,
+        value: r.value,
+        createdAt: r.created_at,
+      })),
+    };
   }
 }

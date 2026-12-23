@@ -74,8 +74,10 @@ import {
   buildBreadcrumbSchema,
   buildOrganizationSchema,
   buildProductSchema,
+  initGa4Tag,
   trackAnalyticsEvent,
 } from '../services/analytics';
+import { signInWithGooglePopup, signOutFirebase } from '../firebase';
 import {
   apiClient,
   BootstrapPayload,
@@ -353,7 +355,7 @@ interface StoreContextValue extends PersistedState {
   requestReturnOrReplacement: (orderId: string, req: Omit<ReturnReplacementRequest, 'requestedAt' | 'adminStatus'>) => Promise<void>;
   downloadOrderInvoice: (orderId: string) => Promise<{ ok: boolean; message?: string }>;
   // Auth & Profile
-  signInWithGoogle: () => Promise<void>;
+  signInWithGoogle: () => Promise<{ ok: boolean; message?: string }>;
   signInWithOtp: (phone: string, name?: string) => void;
   signOutCustomer: () => void;
   logoutAllDevices: () => void;
@@ -691,6 +693,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     trackAnalyticsEvent('page_view', { page_path: route });
   }, [route, selectedProductId, selectedArticleSlug, state.products, state.articles, state.reviews, state.seoConfigs, state.settings.dispatchAddress, state.settings.supportEmail]);
 
+  useEffect(() => {
+    initGa4Tag(state.settings.ga4MeasurementId, state.settings.ga4Enabled !== false);
+  }, [state.settings.ga4MeasurementId, state.settings.ga4Enabled]);
+
   const appendAudit = (prev: PersistedState, actor: string, action: string): AuditLogEntry[] => {
     const now = new Date();
     const hh = String(now.getHours()).padStart(2, '0');
@@ -1006,29 +1012,44 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const downloadOrderInvoice = async (orderId: string) => apiClient.downloadOrderInvoicePdf(orderId, getOrderKey(orderId));
 
-  const signInWithGoogle = async () => {
-    const res = await apiClient.googleSignIn({
-      email: state.profile.email || 'guest@astrologicalsolutions.in',
-      name: state.profile.fullName || 'Devotee',
-    });
-    if (res.ok && res.data) {
-      setInMemoryAuthToken(res.data.token);
-      setState((prev) => ({
-        ...prev,
-        profile: {
-          ...prev.profile,
-          isSignedIn: true,
-          authProvider: 'Google OAuth',
-          email: res.data!.email || prev.profile.email,
-          fullName: res.data!.fullName || prev.profile.fullName,
-          googleFirstDiscountEligible: res.data!.firstSignInDiscountEligible,
-          sessions: [
-            { id: `sess-${Date.now()}`, device: 'Google OAuth · Web Browser', location: 'India', lastActive: 'Just now', current: true },
-            ...prev.profile.sessions.map((s) => ({ ...s, current: false })),
-          ],
-        },
-      }));
+  const signInWithGoogle = async (): Promise<{ ok: boolean; message?: string }> => {
+    const popup = await signInWithGooglePopup();
+    if (!popup.ok || !popup.idToken) {
+      return {
+        ok: false,
+        message: popup.message || 'Unable to complete Google Sign-In.',
+      };
     }
+    const res = await apiClient.googleSignIn({
+      idToken: popup.idToken,
+      email: popup.email,
+      name: popup.name,
+    });
+    if (!res.ok || !res.data) {
+      return {
+        ok: false,
+        message: res.message || 'Backend could not verify your Google Sign-In session.',
+      };
+    }
+    setInMemoryAuthToken(res.data.token);
+    setState((prev) => ({
+      ...prev,
+      profile: {
+        ...prev.profile,
+        isSignedIn: true,
+        authProvider: 'Google OAuth',
+        email: res.data!.email || popup.email || prev.profile.email,
+        fullName: res.data!.fullName || popup.name || prev.profile.fullName,
+        googleFirstDiscountEligible: res.data!.firstSignInDiscountEligible,
+        sessions: [
+          { id: `sess-${Date.now()}`, device: 'Google Sign-In · Web Browser', location: 'India', lastActive: 'Just now', current: true },
+          ...prev.profile.sessions.map((s) => ({ ...s, current: false })),
+        ],
+      },
+    }));
+    trackAnalyticsEvent('login', { method: 'google' });
+    await hydrateFromBackend();
+    return { ok: true };
   };
 
   const signInWithOtp = (phone: string, name?: string) => {
@@ -1050,6 +1071,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const signOutCustomer = () => {
     setInMemoryAuthToken(null);
+    void signOutFirebase();
     void apiClient.logout();
     setState((prev) => ({
       ...prev,
@@ -1059,6 +1081,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const logoutAllDevices = () => {
     setInMemoryAuthToken(null);
+    void signOutFirebase();
     void apiClient.logout();
     setState((prev) => ({
       ...prev,

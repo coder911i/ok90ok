@@ -189,7 +189,11 @@ export const ProfilePage: React.FC = () => {
                   variant="primary"
                   size="sm"
                   onClick={async () => {
-                    await signInWithGoogle();
+                    const res = await signInWithGoogle();
+                    if (!res.ok) {
+                      setAuthMsg(res.message || 'Google Sign-In was not completed.');
+                      return;
+                    }
                     setAuthMsg('Signed in with Google OAuth. 5% first-order discount unlocked in checkout.');
                   }}
                 >

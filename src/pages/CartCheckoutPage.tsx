@@ -711,7 +711,16 @@ export const CartCheckoutPage: React.FC = () => {
                     <h2 className="font-headline text-headline-md text-light-on-surface">Customer Details &amp; OTP</h2>
                   </div>
                   {profile.authProvider !== 'Google OAuth' ? (
-                    <GlassButton variant="outline" size="sm" onClick={signInWithGoogle}>
+                    <GlassButton
+                      variant="outline"
+                      size="sm"
+                      onClick={async () => {
+                        const res = await signInWithGoogle();
+                        if (!res.ok && res.message) {
+                          setCheckoutError(res.message);
+                        }
+                      }}
+                    >
                       Sign in with Google · 5% First Offer
                     </GlassButton>
                   ) : (

@@ -2413,6 +2413,10 @@ export const INITIAL_SETTINGS: StudioSettings = {
   supportPhone: '+91 98100 44210',
   shippingSla: 'Insured Dispatch within 2–4 Business Days',
   dispatchAddress: 'Shiva Aangan, Bachan Singh Colony, Lane No. 9, Muzaffarnagar, UP 251001',
+  ga4MeasurementId: '',
+  ga4Enabled: true,
+  ga4EnhancedEcommerce: true,
+  ga4StreamName: 'AstroLogical Solutions Web',
   notificationTemplates: {
     orderConfirmSms: 'Namaste {name}, your AstroLogical Solutions order {orderId} ({amount}) is confirmed. Track via Shiprocket once QC finishes.',
     whatsappDispatch: 'Your certified parcel {orderId} has shipped via {courier} (AWB: {awb}).',

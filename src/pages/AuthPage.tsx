@@ -333,8 +333,13 @@ export const AuthPage: React.FC = () => {
                     loading={submitting}
                     onClick={async () => {
                       setSubmitting(true);
-                      await signInWithGoogle();
+                      setError('');
+                      const result = await signInWithGoogle();
                       setSubmitting(false);
+                      if (!result.ok) {
+                        setError(result.message || 'Unable to sign in with Google.');
+                        return;
+                      }
                       navigate('cart');
                     }}
                   >

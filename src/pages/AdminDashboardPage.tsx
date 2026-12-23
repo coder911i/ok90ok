@@ -294,6 +294,114 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       </section>
 
+      {/* Merged Google Analytics 4 (GA4) Telemetry & E-Commerce Funnel */}
+      <section className="glass-card rounded-2xl p-5 sm:p-6 flex flex-col gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-light-outline-variant/60 pb-3.5">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="font-title text-title-lg text-light-on-surface">
+                Google Analytics 4 (GA4) Live Funnel
+              </h2>
+              <span
+                className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] border ${
+                  analytics?.ga4?.measurementId && analytics.ga4.enabled
+                    ? 'bg-success/15 border-success/30 text-success'
+                    : 'bg-light-primary-container/70 border-light-outline-variant text-light-primary'
+                }`}
+              >
+                {analytics?.ga4?.measurementId && analytics.ga4.enabled
+                  ? `Connected · ${analytics.ga4.measurementId}`
+                  : 'First-Party Stream Active'}
+              </span>
+            </div>
+            <p className="font-body text-body-sm text-light-on-surface-variant mt-0.5">
+              Real-time GA4 storefront events (`page_view`, `view_item`, `add_to_cart`, `begin_checkout`, `purchase`, `login`) in the {range.toUpperCase()} window.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <GlassButton type="button" size="xs" variant="outline" onClick={() => navigate('admin-reports')}>
+              GA4 Reports &amp; Export
+            </GlassButton>
+            <GlassButton type="button" size="xs" variant="secondary" onClick={() => navigate('admin-settings')}>
+              {analytics?.ga4?.measurementId ? 'GA4 Tag Settings' : 'Connect GA4 G-ID'}
+            </GlassButton>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {[
+            { label: 'Page Views', val: analytics?.ga4?.pageViews ?? 0, sub: `${analytics?.ga4?.uniqueSessions ?? 0} sessions` },
+            { label: 'Item Views', val: analytics?.ga4?.productViews ?? 0, sub: 'view_item' },
+            { label: 'Add to Cart', val: analytics?.ga4?.addToCartCount ?? 0, sub: 'add_to_cart' },
+            { label: 'Checkout Starts', val: analytics?.ga4?.beginCheckoutCount ?? 0, sub: 'begin_checkout' },
+            { label: 'Purchases & Logins', val: analytics?.ga4?.purchaseCount ?? 0, sub: `${analytics?.ga4?.loginCount ?? 0} Google logins` },
+            { label: 'Session Conv.', val: `${analytics?.ga4?.conversionRate ?? 0}%`, sub: `${analytics?.ga4?.totalEvents ?? 0} total events` },
+          ].map((kpi) => (
+            <div key={kpi.label} className="glass-subtle rounded-xl p-3.5 flex flex-col gap-1">
+              <span className="font-label text-[11px] text-light-on-surface-variant">{kpi.label}</span>
+              <span className="font-display text-title-lg text-light-on-surface tabular-nums">{kpi.val}</span>
+              <span className="font-mono text-[11px] text-light-primary tabular-nums">{kpi.sub}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-6 glass-subtle rounded-xl p-4 flex flex-col gap-3">
+            <h3 className="font-title text-title-md text-light-on-surface">Top Storefront Routes (`page_view`)</h3>
+            {(analytics?.ga4?.topPages ?? []).length === 0 ? (
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Route pageviews appear automatically as shoppers browse the storefront.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-2.5">
+                {analytics!.ga4!.topPages.map((pg) => {
+                  const maxViews = Math.max(1, analytics!.ga4!.topPages[0]?.views ?? 1);
+                  const pct = Math.max(10, Math.round((pg.views / maxViews) * 100));
+                  return (
+                    <div key={pg.pagePath} className="flex flex-col gap-1">
+                      <div className="flex items-center justify-between font-mono text-xs">
+                        <span className="text-light-on-surface truncate">/{pg.pagePath.replace(/^\/+/, '')}</span>
+                        <span className="text-light-primary tabular-nums">{pg.views} views</span>
+                      </div>
+                      <div className="h-2 rounded-full bg-white/70 overflow-hidden">
+                        <div className="h-full rounded-full bg-gradient-to-r from-[#008F9E] to-[#C8A24A]" style={{ width: `${pct}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-6 glass-subtle rounded-xl p-4 flex flex-col gap-3">
+            <h3 className="font-title text-title-md text-light-on-surface">GA4 Event Stream Breakdown</h3>
+            {(analytics?.ga4?.eventBreakdown ?? []).length === 0 ? (
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Events populate as visitors view products, sign in with Google, add to bag, or complete checkout.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {analytics!.ga4!.eventBreakdown.slice(0, 8).map((ev) => (
+                  <div key={ev.eventName} className="rounded-xl bg-white/70 border border-white/80 px-3 py-2 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="font-mono text-xs font-semibold text-light-on-surface block truncate">{ev.eventName}</span>
+                      {ev.totalValue > 0 && (
+                        <span className="font-mono text-[11px] text-light-on-surface-variant tabular-nums">
+                          {formatINR(ev.totalValue)}
+                        </span>
+                      )}
+                    </div>
+                    <span className="font-mono text-xs font-semibold text-light-primary tabular-nums shrink-0">
+                      {ev.count}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
       {/* Pending Action Shortcuts */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <button

@@ -305,7 +305,14 @@ test('Production mode blocks devOtp, dev2faCode, and unverified Google sign-in',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: 'spoof@example.com', name: 'Spoofer' }),
     });
-    assert.equal(googleRes.status, 503);
+    assert.ok([400, 401, 503].includes(googleRes.status));
+
+    const forgedGoogleRes = await fetch(`${baseUrl}/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken: 'forged.jwt.token', email: 'spoof@example.com', name: 'Spoofer' }),
+    });
+    assert.ok([401, 503].includes(forgedGoogleRes.status));
 
     const admRes = await fetch(`${baseUrl}/auth/admin/login`, {
       method: 'POST',
@@ -328,4 +335,38 @@ test('POST /api/v1/gemini-chat rejects empty or invalid message arrays', async (
   });
   assert.equal(bad.status, 400);
 });
+
+test('GA4 telemetry records allowed events, rejects unsafe event names/G-IDs, and merges into admin analytics', async () => {
+  const badEvt = await fetch(`${baseUrl}/analytics/event`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eventName: 'arbitrary_untrusted_event', pagePath: '/shop' }),
+  });
+  assert.equal(badEvt.status, 400);
+
+  const okEvt = await fetch(`${baseUrl}/analytics/event`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ eventName: 'page_view', pagePath: '/shop', sessionId: 'sess-test-1234', value: 0 }),
+  });
+  assert.equal(okEvt.status, 202);
+
+  const badSettings = await fetch(`${baseUrl}/settings`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
+    body: JSON.stringify({ studioSettings: { ga4MeasurementId: '<script>alert(1)</script>' } }),
+  });
+  assert.equal(badSettings.status, 400);
+
+  const analyticsRes = await fetch(`${baseUrl}/admin/analytics?range=30d`, {
+    headers: { Authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(analyticsRes.status, 200);
+  const analyticsJson = (await analyticsRes.json()) as {
+    data: { ga4?: { pageViews: number; totalEvents: number } };
+  };
+  assert.ok(analyticsJson.data.ga4);
+  assert.ok(analyticsJson.data.ga4!.pageViews >= 1);
+});
+
 
