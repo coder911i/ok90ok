@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { HoroscopeWheel3D } from '../components/HoroscopeWheel3D';
 import { StorefrontLayout } from '../components/StorefrontLayout';
+import { AstroDatePicker } from '../components/ui/AstroDatePicker';
 import { GlassButton } from '../components/ui/GlassButton';
 import { GlassInput, GlassSelect } from '../components/ui/GlassInput';
 import { useStore } from '../context/StoreContext';
@@ -546,7 +547,7 @@ export const KundaliPage: React.FC = () => {
           {/* Birth Details Form */}
           <form
             onSubmit={handleGenerate}
-            className="lg:col-span-5 glass-card rounded-2xl p-5 sm:p-6 flex flex-col gap-4"
+            className="lg:col-span-5 glass-card rounded-2xl p-5 sm:p-6 flex flex-col gap-4 relative z-20"
           >
             <h2 className="font-headline text-headline-md text-light-on-surface">Enter Birth Details</h2>
 
@@ -568,13 +569,11 @@ export const KundaliPage: React.FC = () => {
                 <option value="Female">Female</option>
                 <option value="Other">Other</option>
               </GlassSelect>
-              <GlassInput
+              <AstroDatePicker
                 label="Date of Birth"
-                type="date"
                 value={dob}
-                onChange={(e) => setDob(e.target.value)}
+                onChange={setDob}
                 required
-                className="tabular-nums"
               />
             </div>
 
