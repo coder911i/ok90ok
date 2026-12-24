@@ -869,7 +869,6 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
         ))}
       </nav>
 
-
       {/* Gemini AI Chatbot Widget */}
       <GeminiChatWidget />
 

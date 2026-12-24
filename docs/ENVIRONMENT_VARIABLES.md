@@ -78,6 +78,12 @@ The application includes fully functional client and server code for all of the 
 | `GOOGLE_CLIENT_ID` | Google Cloud Console | Client ID for Google Identity Services 1-tap and OAuth sign-in. |
 | `VITE_GA4_MEASUREMENT_ID` | Google Analytics 4 | GA4 measurement tag (format: `G-XXXXXXXXXX`). |
 
+### 3.7 AstroBot AI Assistant (Server-Side Gemini API)
+| Variable Name | Provider | Description |
+| :--- | :--- | :--- |
+| `GEMINI_API_KEY` | Google AI Studio | Server-side API key for `@google/genai` SDK (`ai.interactions.create`). Never exposed to client code. |
+
+
 ---
 
 ## 4. Security Rules for Credentials

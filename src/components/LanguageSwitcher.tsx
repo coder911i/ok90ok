@@ -54,11 +54,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ compact = fa
         >
           translate
         </span>
-        {compact ? (
-          <span>{compactCode}</span>
-        ) : (
-          <span className="max-w-[78px] truncate">{currentLanguage.native}</span>
-        )}
+        <span>{compactCode}</span>
         <span
           className={`material-symbols-outlined ${compact ? 'text-[12px] text-[#5E6A70] hidden sm:inline-block' : 'text-[15px] opacity-70'}`}
           aria-hidden="true"

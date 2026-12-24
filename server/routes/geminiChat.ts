@@ -1,125 +1,77 @@
-import type { Request, Response } from 'express';
 import { GoogleGenAI } from '@google/genai';
+import type { Request, Response } from 'express';
 import { isRealEnvValue } from '../utils/env.ts';
-import { logEvent } from '../utils/logger.ts';
 
-interface ChatMessageInput {
-  role: 'user' | 'assistant';
-  content: string;
-}
+const systemPrompt = `You are AstroBot, the professional AI customer support and spiritual guide for AstroLogical Solutions (Muzaffarnagar, UP).
+You assist customers with authentic Rudraksha (1–24 Mukhi), gemstones (Ceylon Pukhraj, Neelam, etc.), malas, puja essentials, Vastu products, and Vaidik Vidhya consultations.
 
-const MAX_MESSAGES = 16;
-const MAX_MESSAGE_CHARS = 2000;
+Response Formatting Rules (Strict):
+- Be professional, clean, conversational, compact, and easy to understand.
+- Use short paragraphs and proper bullet points.
+- Bold important terms, prices, dates, and order/fulfillment statuses (e.g., **₹2,100**, **Shipped**, **7 days**).
+- Never expose raw JSON, API metadata, or internal identifiers.
+- Structure answers cleanly using this preferred format where applicable:
 
-const SYSTEM_INSTRUCTION =
-  'You are AstroBot, the spiritual and shopping guide for AstroLogical Solutions. Give helpful, concise, accurate guidance on natural gemstones (Pukhraj, Neelam, Manik, etc.), Rudraksha beads, malas, traditional puja and Vastu essentials, Numerology, Vedic astrology consultations, and order/shipping support. Never invent order statuses, fake lab numbers, or fake certifications; for live order tracking or billing help, direct the user to the Orders page, Contact page, or WhatsApp Desk.';
+**Direct answer:** [Concise answer to the customer's question]
 
-let cachedClient: { apiKey: string; client: GoogleGenAI } | null = null;
+**Important details:**
+- [First relevant point]
+- [Second relevant point]
+- [Third relevant point]
 
-function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY?.trim() || '';
-  if (!isRealEnvValue(apiKey)) return null;
-  if (!cachedClient || cachedClient.apiKey !== apiKey) {
-    cachedClient = {
-      apiKey,
-      client: new GoogleGenAI({
-        apiKey,
-        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-      }),
-    };
-  }
-  return cachedClient.client;
-}
+**Next step:** [One short actionable instruction or question, only when useful]
 
-export async function handleGeminiChat(req: Request, res: Response) {
+Keep responses around 40–100 words unless more policy detail is necessary.`;
+
+export async function handleGeminiChat(req: Request, res: Response): Promise<void> {
   try {
-    const rawMessages = req.body?.messages;
-    if (!Array.isArray(rawMessages) || rawMessages.length === 0) {
-      res.status(400).json({ success: false, error: 'A non-empty messages array is required.' });
-      return;
-    }
-
-    // Sanitize, validate roles/lengths, and cap conversation window
-    const sanitized: ChatMessageInput[] = [];
-    for (const item of rawMessages) {
-      if (!item || typeof item !== 'object') continue;
-      const role = item.role === 'user' || item.role === 'assistant' ? item.role : null;
-      const content = typeof item.content === 'string' ? item.content.trim() : '';
-      if (!role || !content) continue;
-      sanitized.push({
-        role,
-        content: content.slice(0, MAX_MESSAGE_CHARS),
-      });
-    }
-
-    // Strip any leading assistant greeting so the turn history always begins with user_input
-    while (sanitized.length > 0 && sanitized[0].role !== 'user') {
-      sanitized.shift();
-    }
-
-    const bounded = sanitized.slice(-MAX_MESSAGES);
-    if (bounded.length === 0 || bounded[bounded.length - 1].role !== 'user') {
-      res.status(400).json({ success: false, error: 'Latest message must be a non-empty user message.' });
-      return;
-    }
-
-    const ai = getGeminiClient();
-    if (!ai) {
-      res.status(503).json({
+    const { messages } = req.body as { messages?: Array<{ role: string; content: string }> };
+    if (!Array.isArray(messages) || messages.length === 0) {
+      res.status(400).json({
         success: false,
-        error: 'Assistant is temporarily unavailable. Please use WhatsApp Help or raise a support ticket.',
+        message: 'Invalid request: messages array is required and must not be empty.',
       });
       return;
     }
 
-    const inputHistory = bounded.map((m) => ({
-      type: m.role === 'user' ? ('user_input' as const) : ('model_output' as const),
-      content: [{ type: 'text' as const, text: m.content }],
-    }));
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!isRealEnvValue(apiKey)) {
+      res.json({
+        success: true,
+        reply: `**Direct answer:** Welcome to AstroLogical Solutions! Our AI assistant is currently running in offline fallback mode.\n\n**Important details:**\n- Browse our certified Rudraksha, gemstones, and consultations.\n- Enjoy insured pan-India delivery with real-time Shiprocket tracking.\n\n**Next step:** How can we assist you with your order or spiritual inquiry today?`,
+      });
+      return;
+    }
+
+    const ai = new GoogleGenAI({
+      apiKey: String(apiKey).trim(),
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+
+    const formattedInput = messages
+      .map((m) => `${m.role === 'user' ? 'Customer' : 'Assistant'}: ${m.content}`)
+      .join('\n');
 
     const interaction = await ai.interactions.create({
       model: 'gemini-helium',
-      input: inputHistory,
-      system_instruction: SYSTEM_INSTRUCTION,
+      input: formattedInput,
+      system_instruction: systemPrompt,
+      generation_config: {
+        thinking_level: 'low',
+      },
       store: false,
     });
 
-    const reply = interaction.output_text?.trim();
-    if (!reply) {
-      res.status(502).json({
-        success: false,
-        error: 'Received an empty response. Please try asking again.',
-      });
-      return;
-    }
+    const replyText = interaction.output_text?.trim() || 'Namaste! How may I assist you with AstroLogical Solutions today?';
 
-    res.json({ success: true, reply });
-  } catch (err) {
-    const error = err as { status?: number; code?: number; message?: string };
-    const statusCode = Number(error?.status || error?.code || 500);
-    logEvent('error', 'gemini_chat_failed', {
-      status: statusCode,
-      message: error?.message || 'Unknown error',
+    res.json({
+      success: true,
+      reply: replyText,
     });
-
-    if (statusCode === 429) {
-      res.status(429).json({
-        success: false,
-        error: 'Too many requests right now. Please wait a moment and try again.',
-      });
-      return;
-    }
-    if (statusCode === 400 || statusCode === 403) {
-      res.status(502).json({
-        success: false,
-        error: 'Unable to reach the assistant service right now. Please check server configuration or try WhatsApp Help.',
-      });
-      return;
-    }
-
+  } catch (err) {
     res.status(500).json({
       success: false,
-      error: 'Something went wrong while generating a reply. Please try again.',
+      message: err instanceof Error ? err.message : 'Internal chat error.',
     });
   }
 }

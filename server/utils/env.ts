@@ -3,7 +3,7 @@ import path from 'node:path';
 
 /**
  * Distinguishes real configured env values from empty strings and template placeholders
- * such as `<set-payu-merchant-key>`, `rzp_test_placeholderKeyId`, `MY_GEMINI_API_KEY`, etc.
+ * such as `<set-payu-merchant-key>`, `rzp_test_placeholderKeyId`, `MY_API_KEY_PLACEHOLDER`, etc.
  */
 export function isRealEnvValue(value?: string | null): boolean {
   const clean = String(value ?? '').trim();
