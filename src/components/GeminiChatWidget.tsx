@@ -7,6 +7,21 @@ interface Message {
   content: string;
 }
 
+const GeminiSparkIcon: React.FC<{ className?: string }> = ({ className = 'w-6 h-6' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={className}
+    aria-hidden="true"
+  >
+    <path
+      d="M12 1.5C12 7.299 16.701 12 22.5 12C16.701 12 12 16.701 12 22.5C12 16.701 7.299 12 1.5 12C7.299 12 12 7.299 12 1.5Z"
+      fill="currentColor"
+    />
+  </svg>
+);
+
 export const GeminiChatWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
@@ -72,7 +87,7 @@ export const GeminiChatWidget: React.FC = () => {
   };
 
   return (
-    <div className="fixed bottom-20 right-4 sm:bottom-6 sm:right-6 z-40">
+    <div className="fixed bottom-20 right-4 sm:right-6 lg:bottom-6 z-40">
       {!isOpen ? (
         <button
           type="button"
@@ -80,9 +95,7 @@ export const GeminiChatWidget: React.FC = () => {
           aria-label="Open AstroBot AI Assistant"
           className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#006874] hover:bg-[#005560] text-white shadow-[0_8px_24px_rgba(0,104,116,0.35)] flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
         >
-          <span className="material-symbols-outlined text-[24px]" aria-hidden="true">
-            smart_toy
-          </span>
+          <GeminiSparkIcon className="w-6 h-6 sm:w-7 sm:h-7" />
         </button>
       ) : (
         <div className="w-[92vw] sm:w-[380px] h-[500px] max-h-[80vh] bg-white rounded-2xl border border-[#E5E2DA] shadow-[0_20px_50px_rgba(23,33,38,0.2)] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
@@ -90,7 +103,7 @@ export const GeminiChatWidget: React.FC = () => {
           <div className="bg-[#172126] text-white px-4 py-3.5 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-full bg-[#006874] flex items-center justify-center text-white">
-                <span className="material-symbols-outlined text-[18px]">auto_awesome</span>
+                <GeminiSparkIcon className="w-4 h-4" />
               </div>
               <div>
                 <h3 className="font-title text-sm font-semibold">AstroBot AI Assistant</h3>
