@@ -48,6 +48,7 @@ export const HomePage: React.FC = () => {
     shippingRules,
     wishlist,
     heroConfig,
+    banners,
     whyChooseUs,
     settings,
     subscribeNewsletter,
@@ -74,6 +75,16 @@ export const HomePage: React.FC = () => {
   );
 
   const activeCoupons = useMemo(() => getActiveCoupons(coupons), [coupons]);
+
+  const activeBanners = useMemo(() => {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    return (banners ?? []).filter(
+      (b) =>
+        b.active &&
+        (!b.startDate || todayIso >= b.startDate) &&
+        (!b.endDate || todayIso <= b.endDate)
+    );
+  }, [banners]);
 
   const getCouponHintForProduct = (prod: Product): string | undefined => {
     const eligible = activeCoupons.find((c) => prod.price >= c.minOrderValue);
@@ -254,9 +265,9 @@ export const HomePage: React.FC = () => {
                 <h1 className="font-headline text-[36px] sm:text-[48px] lg:text-[56px] leading-[1.03] font-medium text-[#221C18] tracking-[-0.015em] text-center">
                   {heroConfig.headline || (
                     <>
-                      Sacred craft
+                      Vedic astrology, guidance
                       <br />
-                      <em className="italic font-normal text-[#8B4726]">for every home.</em>
+                      <em className="italic font-normal text-[#8B4726]">&amp; sacred solutions.</em>
                     </>
                   )}
                 </h1>
@@ -266,17 +277,17 @@ export const HomePage: React.FC = () => {
                 <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 pt-2">
                   <button
                     type="button"
-                    onClick={() => navigate('shop')}
-                    className="rounded-full bg-white hover:bg-[#8B4726] text-[#221C18] hover:text-white border border-[#DED4C3] hover:border-[#8B4726] px-6 py-3 font-label text-[11.5px] font-semibold uppercase tracking-[0.07em] shadow-[0_4px_16px_-6px_rgba(34,28,24,0.2)] transition-colors cursor-pointer"
+                    onClick={() => navigate('astrology', { consultationService: 'Astrology' })}
+                    className="rounded-full bg-[#221C18]/90 hover:bg-[#8B4726] text-white px-6 py-3 font-label text-[11.5px] font-semibold uppercase tracking-[0.07em] shadow-[0_4px_16px_-6px_rgba(34,28,24,0.25)] transition-colors cursor-pointer"
                   >
-                    {heroConfig.primaryCtaLabel || 'SHOP ALL COLLECTIONS'} →
+                    {heroConfig.primaryCtaLabel || 'EXPLORE CONSULTATIONS'} →
                   </button>
                   <button
                     type="button"
-                    onClick={() => navigate('astrology', { consultationService: 'Astrology' })}
-                    className="rounded-full bg-[#221C18]/90 hover:bg-[#8B4726] text-white px-5 py-3 font-label text-[11.5px] font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer"
+                    onClick={() => navigate('shop')}
+                    className="rounded-full bg-white hover:bg-[#8B4726] text-[#221C18] hover:text-white border border-[#DED4C3] hover:border-[#8B4726] px-5 py-3 font-label text-[11.5px] font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer"
                   >
-                    {heroConfig.secondaryCtaLabel || 'BOOK CONSULTATION'}
+                    {heroConfig.secondaryCtaLabel || 'SHOP COLLECTIONS'}
                   </button>
                 </div>
               </div>
@@ -287,6 +298,161 @@ export const HomePage: React.FC = () => {
 
       {/* 2. Exact Screenshot 230213 Cream Trust Marquee Strip with ✦ Diamond Stars */}
       <TrustMarqueeStrip />
+
+      {/* 2b. Business-First Astrology Services & Digital Tools Spotlight */}
+      <section className="max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-12 flex flex-col gap-7">
+        <div className="text-center max-w-2xl mx-auto">
+          <span className="font-label text-[10.5px] uppercase tracking-[0.14em] text-[#8B4726] font-semibold block">
+            Astrology Expertise &amp; Guidance
+          </span>
+          <h2 className="font-headline text-[26px] sm:text-[34px] leading-tight font-medium text-[#221C18] mt-1">
+            Personal Consultations, Tools &amp; <em className="italic font-normal text-[#8B4726]">Vedic Wisdom</em>
+          </h2>
+          <p className="font-body text-[13.5px] sm:text-[14.5px] text-[#625B54] mt-2 leading-relaxed">
+            Begin with your birth chart, numerology profile, or Vastu alignment — before choosing any spiritual product.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+          {(
+            [
+              {
+                eyebrow: '1-on-1 Advisory',
+                title: 'Personal Consultations',
+                desc: 'Speak with our Acharya Desk on career, marriage, Dasha timing, and personalized remedies.',
+                cta: 'Book Session',
+                icon: 'self_improvement',
+                action: () => navigate('astrology', { consultationService: 'Astrology' }),
+              },
+              {
+                eyebrow: 'Lahiri Ayanamsa Tool',
+                title: 'Free Kundali Maker',
+                desc: 'Generate your North Indian Lagna chart, Moon sign, Nakshatra, planetary table, and PDF report.',
+                cta: 'Generate Chart',
+                icon: 'auto_awesome',
+                action: () => navigate('kundali'),
+              },
+              {
+                eyebrow: 'Ank Jyotish Tool',
+                title: 'Numerology & Mobile Ank',
+                desc: 'Explore Mulank, Bhagyank, and mobile digit totals paired with practical planetary guidance.',
+                cta: 'Open Calculator',
+                icon: 'pin',
+                action: () => navigate('numerology'),
+              },
+              {
+                eyebrow: 'Spatial Alignment',
+                title: 'Vastu Solutions',
+                desc: 'Directional harmony reviews for homes, offices, and sacred spaces with grounded remedies.',
+                cta: 'Explore Vastu',
+                icon: 'explore',
+                action: () => navigate('vastu'),
+              },
+            ] as const
+          ).map((card) => (
+            <button
+              key={card.title}
+              type="button"
+              onClick={card.action}
+              className="group text-left bg-[#FDFBF5] hover:bg-white border border-[#E8E0D4] hover:border-[#8B4726] rounded-[14px] p-5 sm:p-6 flex flex-col justify-between gap-4 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+            >
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-label text-[10px] uppercase tracking-[0.12em] text-[#8B4726] font-semibold">
+                    {card.eyebrow}
+                  </span>
+                  <span
+                    className="material-symbols-outlined text-[20px] text-[#8B4726]/80 group-hover:text-[#8B4726]"
+                    aria-hidden="true"
+                  >
+                    {card.icon}
+                  </span>
+                </div>
+                <h3 className="font-headline text-[20px] font-medium text-[#221C18] group-hover:text-[#8B4726] transition-colors leading-snug">
+                  {card.title}
+                </h3>
+                <p className="font-body text-[12.5px] text-[#625B54] leading-relaxed">{card.desc}</p>
+              </div>
+              <span className="font-label text-[11.5px] font-semibold text-[#221C18] group-hover:text-[#8B4726] underline underline-offset-4">
+                {card.cta} →
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-1 font-label text-[11.5px] text-[#5E5247]">
+          <button
+            type="button"
+            onClick={() => navigate('navagraha')}
+            className="hover:text-[#8B4726] underline underline-offset-4 cursor-pointer"
+          >
+            Navagraha Guide →
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('solar-system')}
+            className="hover:text-[#8B4726] underline underline-offset-4 cursor-pointer"
+          >
+            Interactive 3D Solar System →
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('journal')}
+            className="hover:text-[#8B4726] underline underline-offset-4 cursor-pointer"
+          >
+            Astrology Knowledge Journal →
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('product-on-demand')}
+            className="hover:text-[#8B4726] underline underline-offset-4 cursor-pointer"
+          >
+            Custom / Product on Demand →
+          </button>
+        </div>
+      </section>
+
+      {/* 2c. Scheduled Promotional Banners Managed Live in Admin CMS */}
+      {activeBanners.length > 0 && (
+        <section className="max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 pb-6 flex flex-col gap-4">
+          <div className={`grid grid-cols-1 ${activeBanners.length > 1 ? 'md:grid-cols-2' : ''} gap-4`}>
+            {activeBanners.map((ban) => (
+              <div
+                key={ban.id}
+                className="relative overflow-hidden rounded-[16px] border border-[#E8E0D4] bg-[#221C18] min-h-[168px] flex items-center"
+              >
+                <SmartImage
+                  imageKey={ban.imageKey}
+                  alt={ban.title}
+                  className="absolute inset-0 w-full h-full object-cover opacity-55"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-r from-[#221C18]/90 via-[#221C18]/65 to-[#221C18]/25"
+                />
+                <div className="relative z-10 p-6 sm:p-7 flex flex-col items-start gap-2 text-white max-w-lg">
+                  <span className="font-label text-[10px] uppercase tracking-[0.12em] text-[#C3A362] font-semibold">
+                    Featured Highlight
+                  </span>
+                  <h3 className="font-headline text-[21px] sm:text-[24px] leading-snug font-medium">
+                    {ban.title}
+                  </h3>
+                  {ban.subtitle && (
+                    <p className="font-body text-[12.5px] text-[#EDE6DA] leading-relaxed">{ban.subtitle}</p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => navigate(ban.ctaRoute)}
+                    className="mt-1 rounded-full bg-white hover:bg-[#8B4726] text-[#221C18] hover:text-white px-4 py-2 font-label text-[11px] font-semibold uppercase tracking-[0.07em] transition-colors cursor-pointer"
+                  >
+                    {ban.ctaLabel} →
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 3. Exact Screenshot 230220 Italic Gold "Our Collections" Circular Gold-Ring Row */}
       <CircularCollectionsRow

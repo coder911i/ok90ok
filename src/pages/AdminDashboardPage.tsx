@@ -11,6 +11,7 @@ export const AdminDashboardPage: React.FC = () => {
   const {
     orders,
     products,
+    categories,
     paymentLog,
     consultations,
     podRequests,
@@ -70,6 +71,13 @@ export const AdminDashboardPage: React.FC = () => {
   const trend = analytics?.revenueTrend ?? [];
   const maxTrendRev = Math.max(1, ...trend.map((t) => t.revenue));
 
+  const liveCategoryNames = Array.from(
+    new Set([
+      ...categories.filter((c) => c.visible).map((c) => c.id),
+      ...products.map((p) => p.category),
+    ])
+  ).filter(Boolean);
+
   const handleDownloadCsv = (type: 'orders' | 'sales-summary') => {
     const rows =
       type === 'orders'
@@ -88,7 +96,7 @@ export const AdminDashboardPage: React.FC = () => {
           ]
         : [
             ['Category', 'SKU Count', 'Total Stock'],
-            ...['Rudraksh', 'Gemstones', 'Crystals', 'Bracelets', 'Pooja Essentials', 'Sacred Devotional Mist'].map((cat) => {
+            ...liveCategoryNames.map((cat) => {
               const list = products.filter((p) => p.category === cat);
               return [cat, String(list.length), String(list.reduce((s, p) => s + p.stock, 0))];
             }),
@@ -238,7 +246,7 @@ export const AdminDashboardPage: React.FC = () => {
                         width={barW}
                         height={barH}
                         rx={5}
-                        fill={pt.revenue > 0 ? '#008F9E' : '#D9E4EB'}
+                        fill={pt.revenue > 0 ? '#8B4726' : '#E8E0D4'}
                       />
                       <text
                         x={x + barW / 2}
@@ -358,7 +366,7 @@ export const AdminDashboardPage: React.FC = () => {
                         <span className="text-light-primary tabular-nums">{pg.views} views</span>
                       </div>
                       <div className="h-2 rounded-full bg-white/70 overflow-hidden">
-                        <div className="h-full rounded-full bg-gradient-to-r from-[#008F9E] to-[#C8A24A]" style={{ width: `${pct}%` }} />
+                        <div className="h-full rounded-full bg-gradient-to-r from-[#8B4726] to-[#C3A362]" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   );
@@ -411,7 +419,7 @@ export const AdminDashboardPage: React.FC = () => {
           onClick={() => navigate('admin-customers')}
           className="glass-card rounded-2xl p-4 text-left hover:border-light-primary/60 transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer"
         >
-          <span className="font-label text-label-sm text-[#008F9E]">Kundali Maker Leads</span>
+          <span className="font-label text-label-sm text-light-primary">Kundali Maker Leads</span>
           <p className="font-title text-title-md mt-1">Horoscopes &amp; PDF Export &rarr;</p>
         </button>
         <button
@@ -463,11 +471,15 @@ export const AdminDashboardPage: React.FC = () => {
             </GlassButton>
           </div>
           <div className="flex flex-col gap-3">
-            {['Rudraksh', 'Gemstones', 'Crystals', 'Bracelets', 'Pooja Essentials', 'Sacred Devotional Mist'].map(
-              (cat) => {
+            {liveCategoryNames.length === 0 ? (
+              <p className="font-body text-body-md text-light-on-surface-variant">
+                No product categories configured yet.
+              </p>
+            ) : (
+              liveCategoryNames.map((cat) => {
                 const catProducts = products.filter((p) => p.category === cat);
                 const catStock = catProducts.reduce((s, p) => s + p.stock, 0);
-                const pct = Math.min(100, Math.max(12, Math.round((catStock / 60) * 100)));
+                const pct = catStock > 0 ? Math.min(100, Math.max(8, Math.round((catStock / 60) * 100))) : 0;
                 return (
                   <div key={cat} className="flex flex-col gap-1">
                     <div className="flex justify-between font-label text-label-sm">
@@ -476,12 +488,12 @@ export const AdminDashboardPage: React.FC = () => {
                       </span>
                       <span className="font-mono tabular-nums">{catStock} units on hand</span>
                     </div>
-                    <div className="h-2.5 rounded-full bg-light-surface-container-low/90 overflow-hidden">
-                      <div className="h-full rounded-full bg-gradient-to-r from-light-primary to-aqua" style={{ width: `${pct}%` }} />
+                    <div className="h-2.5 rounded-full bg-[#EFE8DC] overflow-hidden">
+                      <div className="h-full rounded-full bg-gradient-to-r from-[#8B4726] to-[#C3A362]" style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );
-              }
+              })
             )}
           </div>
         </div>

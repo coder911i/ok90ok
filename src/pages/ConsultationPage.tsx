@@ -39,7 +39,7 @@ export const ConsultationPage: React.FC = () => {
     }
   }, [activeService, matchingConsultants, consultantId]);
 
-  const [selectedDate, setSelectedDate] = useState<string>('2026-12-26');
+  const [selectedDate, setSelectedDate] = useState<string>('');
   const [slotLabel, setSlotLabel] = useState<string>(consultationSlots[0]?.timeLabel ?? '10:30 AM – 11:15 AM');
   const [mode, setMode] = useState<ConsultationMode>(serviceObj?.modes[0] ?? 'Video');
   const [paymentMode, setPaymentMode] = useState<'Online Gateway' | 'Enquiry Only'>('Online Gateway');
@@ -57,13 +57,17 @@ export const ConsultationPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmedBooking, setConfirmedBooking] = useState<ConsultationBooking | null>(null);
 
-  const isDateBlocked = blockedDates.includes(selectedDate);
+  const isDateBlocked = selectedDate ? blockedDates.includes(selectedDate) : false;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     if (!customerName.trim() || !customerPhone.trim() || !customerEmail.trim()) {
       setErrorMsg('Please enter your name, mobile number, and email for appointment confirmation & reminders.');
+      return;
+    }
+    if (!selectedDate) {
+      setErrorMsg('Please choose your preferred consultation date.');
       return;
     }
     if (isDateBlocked) {

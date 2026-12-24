@@ -196,6 +196,64 @@ export async function createApp(options?: {
   app.use('/api/v1', createApiV1Router(store));
   app.post('/api/v1/gemini-chat', chatRateLimit, handleGeminiChat);
 
+  // Dynamic XML Sitemap reflecting live published products & live journal articles
+  app.get('/sitemap.xml', (req, res) => {
+    const xmlEscape = (str: string) =>
+      str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+
+    const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+    const proto = forwardedProto || (req.secure ? 'https' : 'http');
+    const host = req.get('host') || 'astrologicalsolutions.in';
+    const configuredBase = (process.env.FRONTEND_URL || '').split(',')[0].trim().replace(/\/+$/, '');
+    const baseUrl = configuredBase && /^https?:\/\//i.test(configuredBase) ? configuredBase : `${proto}://${host}`;
+    const today = new Date().toISOString().slice(0, 10);
+
+    const staticRoutes = [
+      { path: '/#/home', priority: '1.0', changefreq: 'daily' },
+      { path: '/#/astrology', priority: '0.9', changefreq: 'weekly' },
+      { path: '/#/kundali', priority: '0.9', changefreq: 'weekly' },
+      { path: '/#/numerology', priority: '0.8', changefreq: 'weekly' },
+      { path: '/#/vastu', priority: '0.8', changefreq: 'weekly' },
+      { path: '/#/navagraha', priority: '0.7', changefreq: 'monthly' },
+      { path: '/#/solar-system', priority: '0.7', changefreq: 'monthly' },
+      { path: '/#/journal', priority: '0.8', changefreq: 'weekly' },
+      { path: '/#/shop', priority: '0.9', changefreq: 'daily' },
+      { path: '/#/product-on-demand', priority: '0.7', changefreq: 'monthly' },
+      { path: '/#/about', priority: '0.6', changefreq: 'monthly' },
+      { path: '/#/contact', priority: '0.6', changefreq: 'monthly' },
+      { path: '/#/faq', priority: '0.6', changefreq: 'monthly' },
+    ];
+
+    const snap = store.getFullSnapshot();
+    const liveProducts = store.getPublicProducts();
+    const liveArticles = snap.articles.filter((a) => a.status === 'Live');
+
+    const urls: string[] = [
+      ...staticRoutes.map(
+        (r) =>
+          `  <url><loc>${xmlEscape(baseUrl + r.path)}</loc><lastmod>${today}</lastmod><changefreq>${r.changefreq}</changefreq><priority>${r.priority}</priority></url>`
+      ),
+      ...liveProducts.map((p) => {
+        const slugOrId = encodeURIComponent(p.slug || p.id);
+        return `  <url><loc>${xmlEscape(`${baseUrl}/#/product/${slugOrId}`)}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>`;
+      }),
+      ...liveArticles.map((a) => {
+        const slug = encodeURIComponent(a.slug);
+        return `  <url><loc>${xmlEscape(`${baseUrl}/#/article/${slug}`)}</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>`;
+      }),
+    ];
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=1800');
+    res.send(xml);
+  });
+
   let viteServer: { close: () => Promise<void> } | null = null;
   const useVite = options?.attachVite ?? process.env.NODE_ENV !== 'production';
   if (useVite) {

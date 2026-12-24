@@ -65,7 +65,7 @@ export const ProductDetailPage: React.FC = () => {
   const [view3D, setView3D] = useState<boolean>(false);
 
   // Feature 11: Delivery PIN check
-  const [pinInput, setPinInput] = useState<string>('110054');
+  const [pinInput, setPinInput] = useState<string>('');
   const [pinResult, setPinResult] = useState<PinServiceabilityResult | null>(null);
   const [pinChecking, setPinChecking] = useState<boolean>(false);
 
@@ -91,11 +91,16 @@ export const ProductDetailPage: React.FC = () => {
     setZoomOrigin({ x: 50, y: 50 });
     setView3D(false);
     const unitVal = initialVariant?.price ?? product.price;
-    setPinResult(verifyPinCode(pinInput, unitVal));
+    const trimmedPin = pinInput.trim();
     let cancelled = false;
-    void verifyPinCodeRemote(pinInput, unitVal).then((remoteRes) => {
-      if (!cancelled) setPinResult(remoteRes);
-    });
+    if (/^\d{6}$/.test(trimmedPin)) {
+      setPinResult(verifyPinCode(trimmedPin, unitVal));
+      void verifyPinCodeRemote(trimmedPin, unitVal).then((remoteRes) => {
+        if (!cancelled) setPinResult(remoteRes);
+      });
+    } else {
+      setPinResult(null);
+    }
     trackAnalyticsEvent('view_item', {
       item_id: initialVariant?.sku ?? product.sku,
       item_name: product.name,

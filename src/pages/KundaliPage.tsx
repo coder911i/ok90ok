@@ -353,11 +353,12 @@ export const KundaliPage: React.FC = () => {
 
   const [name, setName] = useState(profile.fullName && profile.fullName !== 'Guest' ? profile.fullName : '');
   const [gender, setGender] = useState<'Male' | 'Female' | 'Other'>('Male');
-  const [dob, setDob] = useState('1996-08-15');
-  const [tob, setTob] = useState('08:30');
-  const [cityName, setCityName] = useState('New Delhi');
-  const [customLat, setCustomLat] = useState('28.6139');
-  const [customLon, setCustomLon] = useState('77.209');
+  const [dob, setDob] = useState('');
+  const [tob, setTob] = useState('');
+  const [cityName, setCityName] = useState('');
+  const [customLat, setCustomLat] = useState('');
+  const [customLon, setCustomLon] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
   const [scriptMode, setScriptMode] = useState<'hi' | 'en'>('en');
   const [pdfLoading, setPdfLoading] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
@@ -370,21 +371,7 @@ export const KundaliPage: React.FC = () => {
     lat: number;
     lon: number;
     result: KundaliResult;
-  } | null>(() => {
-    const initial = computeKundali('1996-08-15', '08:30', 28.6139, 77.209);
-    return initial
-      ? {
-          name: '',
-          gender: 'Male',
-          dob: '1996-08-15',
-          tob: '08:30',
-          place: 'New Delhi',
-          lat: 28.6139,
-          lon: 77.209,
-          result: initial,
-        }
-      : null;
-  });
+  } | null>(null);
 
   // Consultation booking state wired directly to backend POST /api/v1/consultations
   const [bookPhone, setBookPhone] = useState(profile.phone || '');
@@ -405,18 +392,29 @@ export const KundaliPage: React.FC = () => {
 
   const handleGenerate = (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
+    if (!dob || !tob) {
+      setFormError('Please enter your date and time of birth.');
+      return;
+    }
     const lat = Number(customLat);
     const lon = Number(customLon);
-    if (Number.isNaN(lat) || Number.isNaN(lon)) return;
+    if (!customLat.trim() || !customLon.trim() || Number.isNaN(lat) || Number.isNaN(lon)) {
+      setFormError('Please select a city or enter valid latitude and longitude.');
+      return;
+    }
     const result = computeKundali(dob, tob, lat, lon);
-    if (!result) return;
+    if (!result) {
+      setFormError('Unable to compute chart for the provided birth details.');
+      return;
+    }
     const chartName = name.trim() || 'Jatak';
     setSubmittedChart({
       name: chartName,
       gender,
       dob,
       tob,
-      place: cityName,
+      place: cityName || 'Custom Coordinates',
       lat,
       lon,
       result,
@@ -590,7 +588,7 @@ export const KundaliPage: React.FC = () => {
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Aarav Sharma"
+              placeholder="Enter full name"
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -625,6 +623,7 @@ export const KundaliPage: React.FC = () => {
                 value={cityName}
                 onChange={(e) => handleCityChange(e.target.value)}
               >
+                <option value="">Select birth city</option>
                 {INDIAN_CITIES.map((c) => (
                   <option key={c.name} value={c.name}>
                     {c.label}
@@ -655,6 +654,7 @@ export const KundaliPage: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap justify-center gap-3 pt-2">
+              {formError && <p className="font-mono text-xs text-error text-center w-full">{formError}</p>}
               <GlassButton type="submit" variant="primary" size="lg" rounded="xl" fullWidth>
                 Generate Kundali
               </GlassButton>
@@ -676,6 +676,20 @@ export const KundaliPage: React.FC = () => {
           </form>
 
           {/* Chart & Core Summary */}
+          {!submittedChart && (
+            <div className="lg:col-span-7 glass-card rounded-2xl p-8 sm:p-10 flex flex-col items-center justify-center text-center gap-3 min-h-[340px]">
+              <span className="material-symbols-outlined text-[36px] text-light-primary" aria-hidden="true">
+                auto_awesome
+              </span>
+              <h2 className="font-headline text-headline-md text-light-on-surface">
+                Your Vedic Birth Chart Awaits
+              </h2>
+              <p className="font-body text-body-md text-light-on-surface-variant max-w-md">
+                Enter your date, time, and city of birth to generate your North Indian Lagna Kundali, Moon sign,
+                Nakshatra, Mulank, planetary table, and interactive 3D horoscope wheel.
+              </p>
+            </div>
+          )}
           {submittedChart && (
             <div className="lg:col-span-7 flex flex-col gap-5">
               <div className="glass-card rounded-2xl p-5 sm:p-6 flex flex-col gap-5">
@@ -885,7 +899,7 @@ export const KundaliPage: React.FC = () => {
                   type="email"
                   value={bookEmail}
                   onChange={(e) => setBookEmail(e.target.value)}
-                  placeholder="name@example.com"
+                  placeholder="Enter your email address"
                   required
                 />
               </div>

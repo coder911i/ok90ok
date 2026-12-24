@@ -35,7 +35,7 @@ export const OrdersPage: React.FC = () => {
   const [newAddressText, setNewAddressText] = useState('');
   const [newPincode, setNewPincode] = useState('');
   const [rescheduleOrderId, setRescheduleOrderId] = useState<string | null>(null);
-  const [rescheduleDate, setRescheduleDate] = useState('2026-12-26');
+  const [rescheduleDate, setRescheduleDate] = useState('');
 
   const [reqType, setReqType] = useState<ReturnReplacementRequest['type']>('Return');
   const [reqReason, setReqReason] = useState('Bead / size mismatch or seal damaged in transit');

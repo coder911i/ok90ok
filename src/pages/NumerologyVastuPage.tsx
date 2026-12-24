@@ -10,7 +10,7 @@ export const NumerologyVastuPage: React.FC = () => {
   const { navigate, route } = useStore();
   const [selectedNum, setSelectedNum] = useState<string>('1');
   const [birthDay, setBirthDay] = useState<string>('');
-  const [mobileInput, setMobileInput] = useState<string>('9876543210');
+  const [mobileInput, setMobileInput] = useState<string>('');
 
   const info = MULANK_DATA[selectedNum] ?? MULANK_DATA['1'];
 

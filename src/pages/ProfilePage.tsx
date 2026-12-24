@@ -54,7 +54,7 @@ export const ProfilePage: React.FC = () => {
   const [addrDefault, setAddrDefault] = useState(false);
 
   const [rescheduleId, setRescheduleId] = useState<string | null>(null);
-  const [newConsultDate, setNewConsultDate] = useState('2026-12-28');
+  const [newConsultDate, setNewConsultDate] = useState('');
   const [newConsultSlot, setNewConsultSlot] = useState(consultationSlots[0]?.timeLabel ?? '10:30 AM – 11:15 AM');
 
   const [feedbackBookingId, setFeedbackBookingId] = useState<string | null>(null);

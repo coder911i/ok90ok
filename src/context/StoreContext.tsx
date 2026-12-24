@@ -682,13 +682,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (route === 'faq' && state.faqItems.length > 0) {
         schemas.push(buildFaqSchema(state.faqItems));
       }
+      const privateRoute =
+        route.startsWith('admin-') ||
+        ['auth', 'cart', 'orders', 'profile', 'wishlist', 'payment-status'].includes(route);
       applySeoHead(
         {
-          title: seoMatch?.metaTitle ?? 'AstroLogical Solutions — Astrology, Gemstones & Spiritual Products',
+          title: seoMatch?.metaTitle ?? 'AstroLogical Solutions — Vedic Astrology, Consultations & Spiritual Products',
           description:
             seoMatch?.metaDescription ??
-            'Shop authentic gemstones, Rudraksha, malas, puja essentials, Vastu items, and explore astrology consultations at AstroLogical Solutions.',
-          canonicalPath: seoMatch?.canonicalSlug ?? route,
+            'Vedic astrology consultations, free Kundali maker, numerology, Vastu guidance, and authentic spiritual products at AstroLogical Solutions.',
+          canonicalPath: privateRoute ? route : (seoMatch?.canonicalSlug ?? route),
+          noindex: privateRoute,
         },
         schemas
       );

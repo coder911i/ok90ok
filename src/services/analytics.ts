@@ -140,7 +140,18 @@ export interface PageSeoMeta {
   description: string;
   canonicalPath: string;
   ogImage?: string;
+  noindex?: boolean;
 }
+
+const NOINDEX_PREFIXES = [
+  'admin-',
+  'auth',
+  'cart',
+  'orders',
+  'profile',
+  'wishlist',
+  'payment-status',
+];
 
 function upsertMeta(attr: 'name' | 'property', key: string, content: string): void {
   let el = document.querySelector(`meta[${attr}="${key}"]`);
@@ -154,10 +165,18 @@ function upsertMeta(attr: 'name' | 'property', key: string, content: string): vo
 
 export function applySeoHead(meta: PageSeoMeta, schemas: Record<string, unknown>[]): void {
   if (typeof document === 'undefined') return;
+  const cleanPath = meta.canonicalPath.replace(/^\/+/, '');
+  const shouldNoindex =
+    Boolean(meta.noindex) ||
+    NOINDEX_PREFIXES.some((prefix) => cleanPath === prefix || cleanPath.startsWith(prefix));
+  const canonicalUrl = `${window.location.origin}/#/${cleanPath}`;
+
   document.title = meta.title;
   upsertMeta('name', 'description', meta.description);
+  upsertMeta('name', 'robots', shouldNoindex ? 'noindex, nofollow' : 'index, follow');
   upsertMeta('property', 'og:title', meta.title);
   upsertMeta('property', 'og:description', meta.description);
+  upsertMeta('property', 'og:url', canonicalUrl);
   upsertMeta('property', 'og:type', 'website');
   upsertMeta('property', 'og:site_name', 'AstroLogical Solutions');
   upsertMeta('property', 'og:locale', 'hi_IN');
@@ -176,7 +195,7 @@ export function applySeoHead(meta: PageSeoMeta, schemas: Record<string, unknown>
     linkCanonical.rel = 'canonical';
     document.head.appendChild(linkCanonical);
   }
-  linkCanonical.href = `${window.location.origin}/#/${meta.canonicalPath.replace(/^\/+/, '')}`;
+  linkCanonical.href = canonicalUrl;
 
   let scriptEl = document.getElementById('astro-structured-data') as HTMLScriptElement | null;
   if (!scriptEl) {

@@ -44,7 +44,7 @@ export const AdminCustomersPage: React.FC = () => {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [inspectLead, setInspectLead] = useState<KundaliLead | null>(null);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
-  const [newBlockedDate, setNewBlockedDate] = useState('2026-12-31');
+  const [newBlockedDate, setNewBlockedDate] = useState('');
   const [consultFilter, setConsultFilter] = useState<'all' | 'custom'>('all');
   const [newConsName, setNewConsName] = useState('');
   const [newConsLangs, setNewConsLangs] = useState('Hindi, English');
