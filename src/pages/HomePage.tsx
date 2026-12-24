@@ -718,7 +718,7 @@ export const HomePage: React.FC = () => {
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <GlassButton
                 variant="primary"
                 size="md"
@@ -742,13 +742,14 @@ export const HomePage: React.FC = () => {
 
       {/* 7. Why Choose Us + Brand Introduction */}
       <section className="max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-14 flex flex-col gap-10">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#E5E2DA] pb-4">
+        <div className="flex flex-col items-center text-center gap-4 border-b border-[#E5E2DA] pb-6">
           <div>
             <span className="font-label text-[11px] uppercase tracking-[0.14em] text-[#006874] font-semibold">
               Our Standards
             </span>
             <h2 className="font-headline text-[28px] sm:text-[34px] leading-tight text-[#172126] mt-1">
-              Why Choose AstroLogical Solutions
+              Why Choose<br />
+              AstroLogical Solutions™
             </h2>
           </div>
           <ConfiguredCouriersRow label="Delivery Partners" />
@@ -777,18 +778,18 @@ export const HomePage: React.FC = () => {
         <div className="bg-white rounded-xl border border-[#E5E2DA] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="max-w-2xl flex flex-col gap-2">
             <span className="font-label text-[11px] uppercase tracking-[0.14em] text-[#006874] font-semibold">
-              About AstroLogical Solutions
+              About AstroLogical Solutions™
             </span>
             <h3 className="font-headline text-[24px] sm:text-[26px] text-[#172126] leading-snug">
               Rooted in Tradition, Presented with Clarity
             </h3>
             <p className="font-body text-sm text-[#4F5A60] leading-relaxed">
-              Founded by Maniesh RK Sharma in Muzaffarnagar, Uttar Pradesh, AstroLogical Solutions brings together
+              Founded by Maniesh RK Sharma in Muzaffarnagar, Uttar Pradesh, AstroLogical Solutions™ brings together
               traditional Vedic guidance and honestly described spiritual products — with transparent MRP, GST billing,
               and pan-India delivery.
             </p>
           </div>
-          <div className="flex flex-wrap gap-3 shrink-0">
+          <div className="flex flex-wrap items-center justify-center gap-3 shrink-0">
             <GlassButton variant="outline" size="md" rounded="lg" onClick={() => navigate('about')}>
               Learn About Us
             </GlassButton>

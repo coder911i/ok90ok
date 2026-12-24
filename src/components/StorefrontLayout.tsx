@@ -260,7 +260,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
                 AstroLogical
               </span>
               <span className="font-headline text-[13px] sm:text-[18px] xl:text-[20px] font-semibold tracking-[-0.01em] text-[#172126] whitespace-nowrap">
-                Solutions
+                Solutions™
               </span>
             </span>
           </button>
@@ -884,7 +884,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
                   height="40"
                   className="w-10 h-10 object-contain shrink-0"
                 />
-                <span className="font-headline text-[24px] font-semibold text-[#172126]">AstroLogical Solutions</span>
+                <span className="font-headline text-[24px] font-semibold text-[#172126]">AstroLogical Solutions™</span>
               </div>
               <p className="font-body text-sm text-[#4F5A60] leading-relaxed max-w-sm">
                 Integrated astrology solutions and curated spiritual products — gemstones, Rudraksha, malas, puja and Vastu essentials with insured pan-India delivery.
@@ -993,7 +993,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
 
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-4">
             <p className="font-body text-xs text-[#5E6A70]">
-              © 2026 AstroLogical Solutions. All rights reserved.
+              © 2026 AstroLogical Solutions™. All rights reserved.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4 font-body text-xs text-[#4F5A60]">
               <button type="button" onClick={() => navigate('legal', { legalDoc: 'privacy' })} className="hover:text-[#006874] cursor-pointer">
