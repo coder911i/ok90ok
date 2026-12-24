@@ -1,17 +1,20 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { QuickViewModal } from '../components/QuickViewModal';
 import { StorefrontLayout } from '../components/StorefrontLayout';
+import { CouponBadgeStrip, formatCouponBenefit, getActiveCoupons } from '../components/ui/CouponBadgeStrip';
 import { GlassButton } from '../components/ui/GlassButton';
 import { GlassInput, GlassSelect } from '../components/ui/GlassInput';
 import { ProductCard } from '../components/ui/ProductCard';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/seedData';
-import { ProductCategory } from '../types/store';
+import { Product, ProductCategory } from '../types/store';
 
 export const ShopPage: React.FC = () => {
   const {
     products,
     categories,
     reviews,
+    coupons,
     wishlist,
     toggleWishlist,
     addToCart,
@@ -34,11 +37,19 @@ export const ShopPage: React.FC = () => {
   const [minRating, setMinRating] = useState<number>(0);
   const [sortOrder, setSortOrder] = useState<'featured' | 'price-asc' | 'price-desc' | 'newest'>('featured');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState<boolean>(false);
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
   const visibleCategories = categories.filter((c) => c.visible).sort((a, b) => a.order - b.order);
   const categoryOptions: ('All' | ProductCategory)[] = ['All', ...visibleCategories.map((c) => c.id)];
-
   const activeCategoryConfig = visibleCategories.find((c) => c.id === selectedCategoryFilter);
+
+  const activeCoupons = useMemo(() => getActiveCoupons(coupons), [coupons]);
+
+  const getCouponHint = (price: number): string | undefined => {
+    const eligible = activeCoupons.find((c) => price >= (c.minOrderValue || 0));
+    if (!eligible) return undefined;
+    return `${formatCouponBenefit(eligible)} · Code ${eligible.code}`;
+  };
 
   const getProductAvgRating = (productId: string) => {
     const revs = reviews.filter((r) => r.productId === productId && r.status === 'Approved');
@@ -59,7 +70,8 @@ export const ShopPage: React.FC = () => {
       if (availabilityOnly && (p.stock <= 0 || p.stockStatus === 'out_of_stock')) return false;
 
       if (selectedMukhi !== 'All') {
-        const hasMukhi = p.variants.some((v) => v.mukhi === selectedMukhi) || p.name.includes(`${selectedMukhi} Mukhi`);
+        const hasMukhi =
+          p.variants.some((v) => v.mukhi === selectedMukhi) || p.name.includes(`${selectedMukhi} Mukhi`);
         if (!hasMukhi) return false;
       }
 
@@ -97,6 +109,16 @@ export const ShopPage: React.FC = () => {
       return Number(Boolean(b.isBestSeller)) - Number(Boolean(a.isBestSeller));
     });
 
+  const activeFilterCount = [
+    priceCap < 60000,
+    selectedMukhi !== 'All',
+    selectedBeadMm !== 'All',
+    selectedMaterial !== 'All',
+    availabilityOnly,
+    minRating > 0,
+    Boolean(selectedFeaturedGroup),
+  ].filter(Boolean).length;
+
   const resetAllFilters = () => {
     setSelectedCategoryFilter('All');
     setSelectedSubcategoryFilter('');
@@ -110,106 +132,175 @@ export const ShopPage: React.FC = () => {
     setMinRating(0);
   };
 
+  const collectionHeading = selectedFeaturedGroup
+    ? selectedFeaturedGroup
+    : selectedSubcategoryFilter
+    ? selectedSubcategoryFilter
+    : selectedCategoryFilter !== 'All'
+    ? activeCategoryConfig?.label || selectedCategoryFilter
+    : 'All Spiritual Collections';
+
   return (
     <StorefrontLayout>
-      <main className="flex-1 max-w-[1280px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-8 md:py-10 flex flex-col gap-6">
-        <div className="glass-card rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <span className="font-label text-label-sm text-light-primary uppercase">
-              {selectedFeaturedGroup || selectedCategoryFilter} · Collection
-            </span>
-            <h1 className="font-display text-display-md-mobile md:text-display-md text-light-on-surface mt-1">
-              Gemstones, Rudraksha &amp; Spiritual Products
-            </h1>
-          </div>
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
-            <div className="flex-1 md:w-64 min-w-0">
-              <GlassInput
-                type="search"
-                leadingIcon="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search 5 Mukhi, 8mm, Pukhraj, SKU..."
-              />
-            </div>
-            <GlassSelect
-              aria-label="Sort products"
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value as typeof sortOrder)}
+      {/* Clean Editorial Collection Banner */}
+      <section className="w-full bg-[#FDFBF5] border-b border-[#E8E0D4]">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-4">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-label text-[#625B54]">
+            <button type="button" onClick={() => navigate('home')} className="hover:text-[#221C18] cursor-pointer">
+              Home
+            </button>
+            <span aria-hidden="true">/</span>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedCategoryFilter('All');
+                setSelectedSubcategoryFilter('');
+                setSelectedFeaturedGroup('');
+              }}
+              className="hover:text-[#221C18] cursor-pointer"
             >
-              <option value="featured">Sort: Featured</option>
-              <option value="newest">Sort: New Arrivals</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-            </GlassSelect>
+              Shop
+            </button>
+            {selectedCategoryFilter !== 'All' && (
+              <>
+                <span aria-hidden="true">/</span>
+                <span className="text-[#221C18] font-semibold">
+                  {activeCategoryConfig?.label || selectedCategoryFilter}
+                </span>
+              </>
+            )}
+          </nav>
+
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <h1 className="font-display text-[28px] sm:text-[34px] leading-tight text-[#221C18] font-semibold tracking-[-0.015em]">
+                {collectionHeading}
+              </h1>
+              <p className="font-body text-[13px] text-[#625B54] mt-1 tabular-nums">
+                Showing {filtered.length} {filtered.length === 1 ? 'item' : 'items'}
+                {searchQuery.trim() ? ` matching “${searchQuery.trim()}”` : ''} · Inclusive of GST &amp; transparent provenance
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full md:w-auto">
+              <div className="flex-1 md:w-64 min-w-0">
+                <GlassInput
+                  type="search"
+                  leadingIcon="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search 5 Mukhi, Pukhraj, SKU..."
+                />
+              </div>
+              <GlassSelect
+                aria-label="Sort products"
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value as typeof sortOrder)}
+                containerClassName="sm:w-48"
+              >
+                <option value="featured">Sort: Featured</option>
+                <option value="newest">Sort: New Arrivals</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+              </GlassSelect>
+            </div>
           </div>
         </div>
+      </section>
 
-        {/* All Preserved Catalogue Category Chips */}
-        <div className="flex flex-wrap items-center gap-2">
-          {categoryOptions.map((cat) => {
-            const active = selectedCategoryFilter === cat;
-            return (
-              <GlassButton
-                key={cat}
-                variant={active ? 'primary' : 'secondary'}
-                size="xs"
-                onClick={() => {
-                  setSelectedCategoryFilter(cat);
-                  setSelectedSubcategoryFilter('');
-                  setSelectedFeaturedGroup('');
-                }}
-              >
-                {cat}
-              </GlassButton>
-            );
-          })}
-          {selectedFeaturedGroup && (
-            <GlassButton variant="outline" size="xs" onClick={() => setSelectedFeaturedGroup('')}>
-              {selectedFeaturedGroup} ×
-            </GlassButton>
+      {/* Active Real Coupon Strip */}
+      <CouponBadgeStrip coupons={coupons} variant="banner" title="Available Offers" />
+
+      <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col gap-6">
+        {/* Clean Horizontal Underline Category Bar */}
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-5 overflow-x-auto border-b border-[#E8E0D4] pb-0 scrollbar-none">
+            {categoryOptions.map((cat) => {
+              const active = selectedCategoryFilter === cat;
+              const label =
+                cat === 'All' ? 'All Products' : visibleCategories.find((c) => c.id === cat)?.label || cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategoryFilter(cat);
+                    setSelectedSubcategoryFilter('');
+                    setSelectedFeaturedGroup('');
+                  }}
+                  className={`pb-3 text-[12.5px] font-label whitespace-nowrap border-b-2 transition-colors cursor-pointer shrink-0 ${
+                    active
+                      ? 'border-[#221C18] text-[#221C18] font-semibold'
+                      : 'border-transparent text-[#625B54] hover:text-[#221C18]'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Subcategory & Active Group Filter Row */}
+          {((activeCategoryConfig && activeCategoryConfig.subcategories.length > 0) || selectedFeaturedGroup) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedFeaturedGroup && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedFeaturedGroup('')}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#221C18] text-white text-[11px] font-label rounded-[3px] cursor-pointer"
+                >
+                  <span>Collection: {selectedFeaturedGroup}</span>
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
+              {activeCategoryConfig && activeCategoryConfig.subcategories.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSubcategoryFilter('')}
+                    className={`px-3 py-1 text-[11.5px] font-label border rounded-[3px] transition-colors cursor-pointer ${
+                      !selectedSubcategoryFilter
+                        ? 'bg-[#221C18] text-white border-[#221C18]'
+                        : 'bg-white text-[#4A443E] border-[#D5CEC2] hover:border-[#221C18]'
+                    }`}
+                  >
+                    All {activeCategoryConfig.label}
+                  </button>
+                  {activeCategoryConfig.subcategories.map((sub) => (
+                    <button
+                      key={sub}
+                      type="button"
+                      onClick={() => setSelectedSubcategoryFilter(sub)}
+                      className={`px-3 py-1 text-[11.5px] font-label border rounded-[3px] transition-colors cursor-pointer ${
+                        selectedSubcategoryFilter === sub
+                          ? 'bg-[#221C18] text-white border-[#221C18]'
+                          : 'bg-white text-[#4A443E] border-[#D5CEC2] hover:border-[#221C18]'
+                      }`}
+                    >
+                      {sub}
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
           )}
         </div>
 
-        {/* Subcategory bar when a category is selected */}
-        {activeCategoryConfig && activeCategoryConfig.subcategories.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-label text-label-sm text-light-on-surface-variant mr-1">Subcategory:</span>
-            <GlassButton
-              variant={!selectedSubcategoryFilter ? 'primary' : 'secondary'}
-              size="xs"
-              rounded="lg"
-              onClick={() => setSelectedSubcategoryFilter('')}
-            >
-              All {activeCategoryConfig.label}
-            </GlassButton>
-            {activeCategoryConfig.subcategories.map((sub) => (
-              <GlassButton
-                key={sub}
-                variant={selectedSubcategoryFilter === sub ? 'primary' : 'secondary'}
-                size="xs"
-                rounded="lg"
-                onClick={() => setSelectedSubcategoryFilter(sub)}
-              >
-                {sub}
-              </GlassButton>
-            ))}
-          </div>
-        )}
-
         {/* Mobile Filter Toggle */}
-        <div className="lg:hidden flex items-center justify-between gap-3">
-          <GlassButton
-            variant="secondary"
-            size="sm"
+        <div className="lg:hidden flex items-center justify-between gap-3 py-2 border-y border-[#E8E0D4]">
+          <button
+            type="button"
             onClick={() => setMobileFiltersOpen((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-label font-semibold text-[#221C18] cursor-pointer"
           >
             <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
               tune
             </span>
-            <span>{mobileFiltersOpen ? 'Hide Filters' : 'Filter by Price, Mukhi & Size'}</span>
-          </GlassButton>
-          <span className="font-mono text-xs text-light-on-surface-variant tabular-nums">
+            <span>
+              {mobileFiltersOpen ? 'Hide Filters' : `Filters${activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}`}
+            </span>
+          </button>
+          <span className="font-mono text-[11.5px] text-[#625B54] tabular-nums">
             {filtered.length} {filtered.length === 1 ? 'item' : 'items'}
           </span>
         </div>
@@ -219,23 +310,25 @@ export const ShopPage: React.FC = () => {
           <aside
             className={`${
               mobileFiltersOpen ? 'flex' : 'hidden'
-            } lg:flex lg:col-span-3 glass-card rounded-2xl p-5 flex-col gap-5`}
+            } lg:flex lg:col-span-3 lg:sticky lg:top-24 bg-white border border-[#E8E0D4] p-5 flex-col gap-5`}
           >
-            <div className="flex items-center justify-between">
-              <h2 className="font-title text-title-md text-light-on-surface">Refine Catalogue</h2>
+            <div className="flex items-center justify-between pb-3 border-b border-[#EAE4DA]">
+              <h2 className="font-label text-[12.5px] font-semibold uppercase tracking-[0.06em] text-[#221C18]">
+                Refine Results
+              </h2>
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="font-label text-label-sm text-light-primary hover:underline cursor-pointer"
+                className="font-label text-[11.5px] text-[#8B4726] hover:text-[#221C18] underline underline-offset-2 cursor-pointer"
               >
-                Reset
+                Clear All
               </button>
             </div>
 
-            <label className="flex flex-col gap-1.5">
-              <div className="flex justify-between font-label text-label-sm">
-                <span>Max Price</span>
-                <span className="font-mono tabular-nums">{formatINR(priceCap)}</span>
+            <label className="flex flex-col gap-2">
+              <div className="flex justify-between font-label text-[12px] text-[#221C18]">
+                <span className="font-semibold">Max Price</span>
+                <span className="font-mono tabular-nums text-[#8B4726] font-semibold">{formatINR(priceCap)}</span>
               </div>
               <input
                 type="range"
@@ -244,23 +337,30 @@ export const ShopPage: React.FC = () => {
                 step={500}
                 value={priceCap}
                 onChange={(e) => setPriceCap(Number(e.target.value))}
-                className="accent-light-primary"
+                className="accent-[#221C18] cursor-pointer"
               />
+              <div className="flex justify-between font-mono text-[10.5px] text-[#7A7168] tabular-nums">
+                <span>₹1,000</span>
+                <span>₹60,000</span>
+              </div>
             </label>
 
-            <div className="flex flex-col gap-2">
-              <span className="font-label text-label-sm">Rudraksh Mukhi (1–24)</span>
+            <div className="flex flex-col gap-2 pt-3 border-t border-[#F0EBE2]">
+              <span className="font-label text-[12px] font-semibold text-[#221C18]">Rudraksh Mukhi (1–24)</span>
               <div className="flex flex-wrap gap-1.5">
                 {(['All', 1, 5, 7] as const).map((m) => (
-                  <GlassButton
+                  <button
                     key={String(m)}
-                    variant={selectedMukhi === m ? 'primary' : 'secondary'}
-                    size="xs"
-                    rounded="lg"
+                    type="button"
                     onClick={() => setSelectedMukhi(m)}
+                    className={`px-2.5 py-1 text-[11px] font-label border rounded-[3px] transition-colors cursor-pointer ${
+                      selectedMukhi === m
+                        ? 'bg-[#221C18] text-white border-[#221C18]'
+                        : 'bg-white text-[#4A443E] border-[#D5CEC2] hover:border-[#221C18]'
+                    }`}
                   >
                     {m === 'All' ? 'Any' : `${m} Mukhi`}
-                  </GlassButton>
+                  </button>
                 ))}
               </div>
               <GlassSelect
@@ -277,60 +377,71 @@ export const ShopPage: React.FC = () => {
               </GlassSelect>
             </div>
 
-            <div className="flex flex-col gap-2">
-              <span className="font-label text-label-sm">Bead Size (mm)</span>
+            <div className="flex flex-col gap-2 pt-3 border-t border-[#F0EBE2]">
+              <span className="font-label text-[12px] font-semibold text-[#221C18]">Bead Size (mm)</span>
               <div className="flex flex-wrap gap-1.5">
                 {(['All', 3, 4, 6, 8, 10, 12, 14] as const).map((mm) => (
-                  <GlassButton
+                  <button
                     key={String(mm)}
-                    variant={selectedBeadMm === mm ? 'primary' : 'secondary'}
-                    size="xs"
-                    rounded="lg"
+                    type="button"
                     onClick={() => setSelectedBeadMm(mm)}
+                    className={`px-2.5 py-1 text-[11px] font-label font-mono border rounded-[3px] transition-colors cursor-pointer ${
+                      selectedBeadMm === mm
+                        ? 'bg-[#221C18] text-white border-[#221C18]'
+                        : 'bg-white text-[#4A443E] border-[#D5CEC2] hover:border-[#221C18]'
+                    }`}
                   >
-                    {mm === 'All' ? 'Any' : `${mm} mm`}
-                  </GlassButton>
+                    {mm === 'All' ? 'Any' : `${mm}mm`}
+                  </button>
                 ))}
               </div>
             </div>
 
-            <GlassSelect
-              label="Material & Authenticity"
-              value={selectedMaterial}
-              onChange={(e) => setSelectedMaterial(e.target.value)}
-            >
-              <option value="All">All Materials</option>
-              <option value="Natural">Natural</option>
-              <option value="Untreated">Untreated</option>
-              <option value="Lab-Grown">Lab-Grown</option>
-              <option value="Treated">Treated</option>
-              <option value="Handcrafted">Handcrafted</option>
-            </GlassSelect>
+            <div className="flex flex-col gap-2 pt-3 border-t border-[#F0EBE2]">
+              <GlassSelect
+                label="Material & Authenticity"
+                value={selectedMaterial}
+                onChange={(e) => setSelectedMaterial(e.target.value)}
+              >
+                <option value="All">All Materials</option>
+                <option value="Natural">Natural</option>
+                <option value="Untreated">Untreated</option>
+                <option value="Lab-Grown">Lab-Grown</option>
+                <option value="Treated">Treated</option>
+                <option value="Handcrafted">Handcrafted</option>
+              </GlassSelect>
+            </div>
 
-            <label className="flex items-center gap-2 font-body text-body-md cursor-pointer">
-              <input
-                type="checkbox"
-                checked={availabilityOnly}
-                onChange={(e) => setAvailabilityOnly(e.target.checked)}
-                className="rounded border-light-outline text-light-primary"
-              />
-              <span>In Stock Only</span>
-            </label>
+            <div className="flex flex-col gap-2 pt-3 border-t border-[#F0EBE2]">
+              <label className="flex items-center gap-2 font-body text-[12.5px] text-[#221C18] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={availabilityOnly}
+                  onChange={(e) => setAvailabilityOnly(e.target.checked)}
+                  className="rounded border-[#C8BEB0] accent-[#221C18]"
+                />
+                <span>In Stock Only</span>
+              </label>
+            </div>
 
-            <GlassSelect
-              label="Minimum Verified Rating"
-              value={minRating}
-              onChange={(e) => setMinRating(Number(e.target.value))}
-            >
-              <option value={0}>Any Rating</option>
-              <option value={4}>4.0 ★ &amp; above</option>
-              <option value={5}>5.0 ★ Only</option>
-            </GlassSelect>
+            <div className="flex flex-col gap-2 pt-3 border-t border-[#F0EBE2]">
+              <GlassSelect
+                label="Minimum Verified Rating"
+                value={minRating}
+                onChange={(e) => setMinRating(Number(e.target.value))}
+              >
+                <option value={0}>Any Rating</option>
+                <option value={4}>4.0 ★ &amp; above</option>
+                <option value={5}>5.0 ★ Only</option>
+              </GlassSelect>
+            </div>
 
-            <div className="border-t border-light-outline-variant/60 pt-4 flex flex-col gap-2.5">
-              <span className="font-label text-label-sm text-light-primary">Custom Sourcing</span>
-              <p className="font-body text-xs text-light-on-surface-variant">
-                Seeking 1–24 Mukhi rarity or bespoke sizing not listed?
+            <div className="border-t border-[#EAE4DA] pt-4 flex flex-col gap-2 bg-[#FDFBF5] -mx-5 -mb-5 p-5">
+              <span className="font-label text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#8B4726]">
+                Custom Sourcing
+              </span>
+              <p className="font-body text-[12px] text-[#625B54] leading-relaxed">
+                Looking for rare 1–24 Mukhi beads or bespoke sizing not listed here?
               </p>
               <GlassButton variant="outline" size="sm" fullWidth onClick={() => navigate('product-on-demand')}>
                 Request Product on Demand
@@ -340,17 +451,20 @@ export const ShopPage: React.FC = () => {
 
           <div className="lg:col-span-9">
             {filtered.length === 0 ? (
-              <div className="glass-card rounded-2xl p-10 sm:p-12 text-center flex flex-col items-center gap-3">
-                <h2 className="font-headline text-headline-md">No Matching Products</h2>
-                <p className="font-body text-body-md text-light-on-surface-variant">
-                  Try widening your price ceiling or clearing Mukhi / bead-size filters.
+              <div className="bg-white border border-[#E8E0D4] p-10 sm:p-14 text-center flex flex-col items-center gap-3">
+                <span className="material-symbols-outlined text-[36px] text-[#9A9086]" aria-hidden="true">
+                  inventory_2
+                </span>
+                <h2 className="font-headline text-[24px] text-[#221C18]">No Matching Products</h2>
+                <p className="font-body text-[13.5px] text-[#625B54] max-w-md">
+                  Try widening your price ceiling or clearing Mukhi, bead-size, or search filters.
                 </p>
                 <GlassButton variant="primary" size="md" onClick={resetAllFilters}>
                   Reset All Filters
                 </GlassButton>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+              <div className="grid grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-5">
                 {filtered.map((prod) => {
                   const { avg, count } = getProductAvgRating(prod.id);
                   return (
@@ -360,9 +474,11 @@ export const ShopPage: React.FC = () => {
                       isWished={wishlist.includes(prod.id)}
                       ratingAvg={avg}
                       ratingCount={count}
+                      couponHint={getCouponHint(prod.price)}
                       onOpen={() => navigate('product', { productId: prod.id })}
                       onToggleWishlist={() => toggleWishlist(prod.id)}
                       onAddToCart={() => addToCart(prod.id)}
+                      onQuickView={() => setQuickViewProduct(prod)}
                     />
                   );
                 })}
@@ -371,6 +487,8 @@ export const ShopPage: React.FC = () => {
           </div>
         </div>
       </main>
+
+      <QuickViewModal product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />
     </StorefrontLayout>
   );
 };

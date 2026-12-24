@@ -16,10 +16,10 @@ export const AboutUsPage: React.FC = () => {
               Our Heritage &amp; Studio
             </span>
             <h1 className="font-display text-display-md-mobile md:text-display-md text-light-on-surface">
-              AstroLogical Solutions
+              AstroLogical Solutions<sup>™</sup>
             </h1>
             <p className="font-body text-body-md text-light-on-surface-variant">
-              Founded by Maniesh RK Sharma in Muzaffarnagar, Uttar Pradesh, AstroLogical Solutions pairs traditional
+              Founded by Maniesh RK Sharma in Muzaffarnagar, Uttar Pradesh, AstroLogical Solutions<sup>™</sup> pairs traditional
               Vaidik Vidhya scholarship with curated gemstones, Rudraksha, malas, puja and Vastu products, transparent
               MRP/GST disclosures, and insured pan-India fulfillment.
             </p>
@@ -39,8 +39,8 @@ export const AboutUsPage: React.FC = () => {
           <div className="lg:col-span-5">
             <SmartImage
               imageKey="editorialGuidance"
-              alt="AstroLogical Solutions Studio"
-              className="w-full h-64 sm:h-72 object-cover rounded-xl border border-white/70"
+              alt="AstroLogical Solutions™ Studio"
+              className="w-full h-64 sm:h-72 object-cover border border-[#E8E0D4]"
             />
           </div>
         </section>

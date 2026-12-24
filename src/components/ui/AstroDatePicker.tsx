@@ -278,7 +278,7 @@ export const AstroDatePicker: React.FC<AstroDatePickerProps> = ({
       {label && (
         <span className="font-label text-label-sm text-light-on-surface">
           {label}
-          {required && <span className="text-[#006874] ml-0.5">*</span>}
+          {required && <span className="text-[#8B4726] ml-0.5">*</span>}
         </span>
       )}
 
@@ -294,16 +294,16 @@ export const AstroDatePicker: React.FC<AstroDatePickerProps> = ({
         aria-expanded={open}
         aria-haspopup="dialog"
         className={`glass-input px-3 py-2 font-body text-body-md flex items-center justify-between gap-2 text-left cursor-pointer tabular-nums ${
-          open ? 'border-[#006874] ring-3 ring-[#00C9D8]/20 bg-white' : ''
+          open ? 'border-[#8B4726] ring-3 ring-[#8B4726]/20 bg-white' : ''
         }`}
       >
         <span className="flex items-center gap-2 min-w-0">
-          <span className="material-symbols-outlined text-[18px] text-[#006874] shrink-0" aria-hidden="true">
+          <span className="material-symbols-outlined text-[18px] text-[#8B4726] shrink-0" aria-hidden="true">
             calendar_month
           </span>
-          <span className="truncate font-medium text-[#172126]">{displayLabel}</span>
+          <span className="truncate font-medium text-[#221C18]">{displayLabel}</span>
         </span>
-        <span className="material-symbols-outlined text-[17px] text-[#5E6A70] shrink-0" aria-hidden="true">
+        <span className="material-symbols-outlined text-[17px] text-[#625B54] shrink-0" aria-hidden="true">
           {open ? 'expand_less' : 'expand_more'}
         </span>
       </button>
@@ -314,7 +314,7 @@ export const AstroDatePicker: React.FC<AstroDatePickerProps> = ({
         <>
           {/* Mobile backdrop for crisp focus */}
           <div
-            className="sm:hidden fixed inset-0 z-40 bg-[#172126]/35"
+            className="sm:hidden fixed inset-0 z-40 bg-[#221C18]/35"
             onClick={() => {
               setOpen(false);
               setViewMode('days');
@@ -328,7 +328,7 @@ export const AstroDatePicker: React.FC<AstroDatePickerProps> = ({
             className="fixed inset-x-3 top-1/2 -translate-y-1/2 sm:translate-y-0 sm:inset-x-auto sm:absolute sm:top-full sm:mt-2 sm:right-0 z-50 sm:w-[356px] max-w-[96vw] rounded-2xl bg-white border border-[#D9E4EB] shadow-[0_24px_60px_-14px_rgba(12,24,36,0.28)] overflow-hidden"
           >
             {/* Top Vedic Header Strip */}
-            <div className="bg-gradient-to-r from-[#172126] via-[#0B3B44] to-[#172126] text-white px-4 py-3 flex items-center justify-between gap-2">
+            <div className="bg-gradient-to-r from-[#221C18] via-[#2B241D] to-[#221C18] text-white px-4 py-3 flex items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="font-label text-[10px] uppercase tracking-[0.14em] text-[#E8C87A] font-semibold">
                   {selectedVara || 'Janma Tithi · Birth Date'}
@@ -355,13 +355,13 @@ export const AstroDatePicker: React.FC<AstroDatePickerProps> = ({
             </div>
 
             {/* Month / Year Navigation Controls */}
-            <div className="px-3.5 py-2.5 bg-[#FAF9F6] border-b border-[#E5E2DA] flex items-center justify-between gap-2">
+            <div className="px-3.5 py-2.5 bg-[#FDFBF5] border-b border-[#E8E0D4] flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={goPrevMonth}
                 aria-label="Previous month"
                 disabled={viewMode !== 'days' || (viewYear === minYear && viewMonth === 1)}
-                className="w-8 h-8 rounded-lg border border-[#E5E2DA] bg-white hover:border-[#006874] hover:text-[#006874] disabled:opacity-35 flex items-center justify-center cursor-pointer transition-colors"
+                className="w-8 h-8 rounded-lg border border-[#E8E0D4] bg-white hover:border-[#8B4726] hover:text-[#8B4726] disabled:opacity-35 flex items-center justify-center cursor-pointer transition-colors"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   chevron_left
@@ -374,8 +374,8 @@ export const AstroDatePicker: React.FC<AstroDatePickerProps> = ({
                   onClick={() => setViewMode((m) => (m === 'months' ? 'days' : 'months'))}
                   className={`px-2.5 py-1 rounded-lg font-title text-[13px] font-semibold transition-colors cursor-pointer inline-flex items-center gap-1 ${
                     viewMode === 'months'
-                      ? 'bg-[#006874] text-white'
-                      : 'bg-white border border-[#E5E2DA] text-[#172126] hover:border-[#006874] hover:text-[#006874]'
+                      ? 'bg-[#8B4726] text-white'
+                      : 'bg-white border border-[#E8E0D4] text-[#221C18] hover:border-[#8B4726] hover:text-[#8B4726]'
                   }`}
                 >
                   <span>{MONTHS_FULL[viewMonth - 1]}</span>
@@ -389,8 +389,8 @@ export const AstroDatePicker: React.FC<AstroDatePickerProps> = ({
                   onClick={() => setViewMode((m) => (m === 'years' ? 'days' : 'years'))}
                   className={`px-2.5 py-1 rounded-lg font-mono text-[13px] font-semibold tabular-nums transition-colors cursor-pointer inline-flex items-center gap-0.5 ${
                     viewMode === 'years'
-                      ? 'bg-[#006874] text-white'
-                      : 'bg-white border border-[#E5E2DA] text-[#172126] hover:border-[#006874] hover:text-[#006874]'
+                      ? 'bg-[#8B4726] text-white'
+                      : 'bg-white border border-[#E8E0D4] text-[#221C18] hover:border-[#8B4726] hover:text-[#8B4726]'
                   }`}
                 >
                   <span>{viewYear}</span>
@@ -405,7 +405,7 @@ export const AstroDatePicker: React.FC<AstroDatePickerProps> = ({
                 onClick={goNextMonth}
                 aria-label="Next month"
                 disabled={viewMode !== 'days' || (viewYear === maxYear && viewMonth === 12)}
-                className="w-8 h-8 rounded-lg border border-[#E5E2DA] bg-white hover:border-[#006874] hover:text-[#006874] disabled:opacity-35 flex items-center justify-center cursor-pointer transition-colors"
+                className="w-8 h-8 rounded-lg border border-[#E8E0D4] bg-white hover:border-[#8B4726] hover:text-[#8B4726] disabled:opacity-35 flex items-center justify-center cursor-pointer transition-colors"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   chevron_right
@@ -422,7 +422,7 @@ export const AstroDatePicker: React.FC<AstroDatePickerProps> = ({
                       <div
                         key={wd}
                         className={`text-center font-label text-[11px] font-semibold py-1 ${
-                          idx === 0 ? 'text-[#9A6B16]' : 'text-[#5E6A70]'
+                          idx === 0 ? 'text-[#9A6B16]' : 'text-[#625B54]'
                         }`}
                       >
                         {wd}
@@ -447,11 +447,11 @@ export const AstroDatePicker: React.FC<AstroDatePickerProps> = ({
                           onClick={() => selectDate(cell.year, cell.month, cell.day)}
                           className={`h-9 rounded-lg font-mono text-[12.5px] tabular-nums flex items-center justify-center transition-all cursor-pointer disabled:opacity-25 disabled:pointer-events-none ${
                             isSelected
-                              ? 'bg-gradient-to-br from-[#007B89] to-[#005B66] text-white font-bold shadow-sm ring-2 ring-[#D8B45B]/60'
+                              ? 'bg-gradient-to-br from-[#8B4726] to-[#6E4D1D] text-white font-bold shadow-sm ring-2 ring-[#C8BEB0]'
                               : isToday
-                              ? 'bg-[#EAFBFC] text-[#006874] font-semibold border border-[#006874]/35'
+                              ? 'bg-[#F2EDE4] text-[#8B4726] font-semibold border border-[#8B4726]/35'
                               : cell.inCurrentMonth
-                              ? 'text-[#172126] hover:bg-[#F3F1EC] hover:text-[#006874] font-medium'
+                              ? 'text-[#221C18] hover:bg-[#F2EDE4] hover:text-[#8B4726] font-medium'
                               : 'text-[#A0AAB0] hover:bg-[#F7F5F0]'
                           }`}
                         >
@@ -478,8 +478,8 @@ export const AstroDatePicker: React.FC<AstroDatePickerProps> = ({
                         }}
                         className={`py-2.5 rounded-xl font-title text-sm font-semibold transition-colors cursor-pointer ${
                           active
-                            ? 'bg-[#006874] text-white shadow-xs'
-                            : 'bg-[#FAF9F6] text-[#172126] border border-[#E5E2DA] hover:border-[#006874] hover:text-[#006874]'
+                            ? 'bg-[#8B4726] text-white shadow-xs'
+                            : 'bg-[#FDFBF5] text-[#221C18] border border-[#E8E0D4] hover:border-[#8B4726] hover:text-[#8B4726]'
                         }`}
                       >
                         {mLabel}
@@ -498,7 +498,7 @@ export const AstroDatePicker: React.FC<AstroDatePickerProps> = ({
                         key={dec}
                         type="button"
                         onClick={() => scrollToDecade(dec)}
-                        className="px-2 py-1 rounded-md bg-[#F3F1EC] hover:bg-[#006874] hover:text-white font-mono text-[11px] font-semibold text-[#4F5A60] shrink-0 transition-colors cursor-pointer"
+                        className="px-2 py-1 rounded-md bg-[#F2EDE4] hover:bg-[#8B4726] hover:text-white font-mono text-[11px] font-semibold text-[#4F5A60] shrink-0 transition-colors cursor-pointer"
                       >
                         {dec}s
                       </button>
@@ -520,8 +520,8 @@ export const AstroDatePicker: React.FC<AstroDatePickerProps> = ({
                           }}
                           className={`py-2 rounded-lg font-mono text-xs font-semibold tabular-nums transition-colors cursor-pointer ${
                             active
-                              ? 'bg-[#006874] text-white shadow-xs'
-                              : 'bg-[#FAF9F6] text-[#172126] border border-[#ECE9E2] hover:border-[#006874] hover:text-[#006874]'
+                              ? 'bg-[#8B4726] text-white shadow-xs'
+                              : 'bg-[#FDFBF5] text-[#221C18] border border-[#ECE9E2] hover:border-[#8B4726] hover:text-[#8B4726]'
                           }`}
                         >
                           {y}
@@ -534,7 +534,7 @@ export const AstroDatePicker: React.FC<AstroDatePickerProps> = ({
             </div>
 
             {/* Footer: Quick DD / MM / YYYY Jump + Today Shortcut */}
-            <div className="px-3.5 py-2.5 bg-[#FAF9F6] border-t border-[#E5E2DA] flex flex-col gap-2">
+            <div className="px-3.5 py-2.5 bg-[#FDFBF5] border-t border-[#E8E0D4] flex flex-col gap-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1">
                   <input
@@ -546,7 +546,7 @@ export const AstroDatePicker: React.FC<AstroDatePickerProps> = ({
                     onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), applyManualDate())}
                     placeholder="DD"
                     aria-label="Day (DD)"
-                    className="w-10 h-8 text-center rounded-lg border border-[#D9E4EB] bg-white font-mono text-xs text-[#172126] focus:outline-none focus:border-[#006874]"
+                    className="w-10 h-8 text-center rounded-lg border border-[#D9E4EB] bg-white font-mono text-xs text-[#221C18] focus:outline-none focus:border-[#8B4726]"
                   />
                   <span className="text-[#7B8488] font-mono text-xs">/</span>
                   <input
@@ -558,7 +558,7 @@ export const AstroDatePicker: React.FC<AstroDatePickerProps> = ({
                     onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), applyManualDate())}
                     placeholder="MM"
                     aria-label="Month (MM)"
-                    className="w-10 h-8 text-center rounded-lg border border-[#D9E4EB] bg-white font-mono text-xs text-[#172126] focus:outline-none focus:border-[#006874]"
+                    className="w-10 h-8 text-center rounded-lg border border-[#D9E4EB] bg-white font-mono text-xs text-[#221C18] focus:outline-none focus:border-[#8B4726]"
                   />
                   <span className="text-[#7B8488] font-mono text-xs">/</span>
                   <input
@@ -570,12 +570,12 @@ export const AstroDatePicker: React.FC<AstroDatePickerProps> = ({
                     onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), applyManualDate())}
                     placeholder="YYYY"
                     aria-label="Year (YYYY)"
-                    className="w-14 h-8 text-center rounded-lg border border-[#D9E4EB] bg-white font-mono text-xs text-[#172126] focus:outline-none focus:border-[#006874]"
+                    className="w-14 h-8 text-center rounded-lg border border-[#D9E4EB] bg-white font-mono text-xs text-[#221C18] focus:outline-none focus:border-[#8B4726]"
                   />
                   <button
                     type="button"
                     onClick={applyManualDate}
-                    className="h-8 px-2.5 rounded-lg bg-[#006874] hover:bg-[#00545E] text-white font-label text-[11px] font-semibold cursor-pointer transition-colors"
+                    className="h-8 px-2.5 rounded-lg bg-[#221C18] hover:bg-[#8B4726] text-white font-label text-[11px] font-semibold cursor-pointer transition-colors"
                   >
                     Set
                   </button>
@@ -584,7 +584,7 @@ export const AstroDatePicker: React.FC<AstroDatePickerProps> = ({
                 <button
                   type="button"
                   onClick={() => selectDate(today.year, today.month, today.day)}
-                  className="h-8 px-2.5 rounded-lg border border-[#D9E4EB] bg-white hover:border-[#006874] text-[#006874] font-label text-[11px] font-semibold cursor-pointer transition-colors shrink-0"
+                  className="h-8 px-2.5 rounded-lg border border-[#D9E4EB] bg-white hover:border-[#8B4726] text-[#8B4726] font-label text-[11px] font-semibold cursor-pointer transition-colors shrink-0"
                 >
                   Today
                 </button>

@@ -49,7 +49,7 @@ export const ContactPage: React.FC = () => {
             </p>
           </div>
           <div className="glass-card rounded-2xl p-5 sm:p-6 flex flex-col gap-3">
-            <h2 className="font-title text-title-md text-light-on-surface">AstroLogical Solutions</h2>
+            <h2 className="font-title text-title-md text-light-on-surface">AstroLogical Solutions<sup>™</sup></h2>
             <p className="font-body text-body-md text-light-on-surface-variant">{settings.supportEmail}</p>
             <p className="font-body text-body-md text-light-on-surface-variant">{settings.dispatchAddress}</p>
             <p className="font-mono text-mono-sm text-light-primary tabular-nums">{settings.supportPhone}</p>

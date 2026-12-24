@@ -302,7 +302,7 @@ const NorthIndianChart: React.FC<{ result: KundaliResult; scriptMode: 'hi' | 'en
                 textAnchor="middle"
                 fontSize="11"
                 fontWeight="700"
-                fill="#006874"
+                fill="#8B4726"
               >
                 {scriptMode === 'hi' ? 'लग्न' : 'ASC'}
               </text>
@@ -313,7 +313,7 @@ const NorthIndianChart: React.FC<{ result: KundaliResult; scriptMode: 'hi' | 'en
               textAnchor="middle"
               fontSize="12.5"
               fontWeight="700"
-              fill="#172126"
+              fill="#221C18"
             >
               {items.slice(0, 2).join(' ')}
             </text>
@@ -324,7 +324,7 @@ const NorthIndianChart: React.FC<{ result: KundaliResult; scriptMode: 'hi' | 'en
                 textAnchor="middle"
                 fontSize="12.5"
                 fontWeight="700"
-                fill="#172126"
+                fill="#221C18"
               >
                 {items.slice(2, 4).join(' ')}
               </text>
@@ -336,7 +336,7 @@ const NorthIndianChart: React.FC<{ result: KundaliResult; scriptMode: 'hi' | 'en
                 textAnchor="middle"
                 fontSize="11.5"
                 fontWeight="700"
-                fill="#172126"
+                fill="#221C18"
               >
                 {items.slice(4).join(' ')}
               </text>

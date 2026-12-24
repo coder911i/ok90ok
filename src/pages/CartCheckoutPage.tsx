@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ConfiguredCouriersRow, CourierLogo, detectCourierKey } from '../components/CourierLogos';
 import { SmartImage } from '../components/SmartImage';
 import { StorefrontLayout } from '../components/StorefrontLayout';
+import { formatCouponBenefit, getActiveCoupons } from '../components/ui/CouponBadgeStrip';
 import { GlassButton } from '../components/ui/GlassButton';
 import { GlassInput, GlassSelect } from '../components/ui/GlassInput';
 import { useStore } from '../context/StoreContext';
@@ -91,6 +92,13 @@ export const CartCheckoutPage: React.FC = () => {
   );
 
   const subtotal = items.reduce((sum, x) => sum + x.item.unitPrice * x.item.quantity, 0);
+  const mrpTotal = items.reduce((sum, x) => sum + Math.max(x.item.unitMrp, x.item.unitPrice) * x.item.quantity, 0);
+  const mrpSavings = Math.max(0, mrpTotal - subtotal);
+  const freeShipThreshold = shippingRules.freeShippingThreshold || 0;
+  const freeShipRemaining = Math.max(0, freeShipThreshold - subtotal);
+  const freeShipProgress =
+    freeShipThreshold > 0 ? Math.min(100, Math.round((subtotal / freeShipThreshold) * 100)) : 100;
+  const availableCoupons = useMemo(() => getActiveCoupons(coupons), [coupons]);
   const defaultAddress = addresses.find((a) => a.isDefault) ?? addresses[0];
 
   // Customer & OTP verification state
@@ -205,9 +213,10 @@ export const CartCheckoutPage: React.FC = () => {
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
   const [showInvoiceModal, setShowInvoiceModal] = useState(false);
 
-  const handleApplyCoupon = async () => {
-    const code = couponInput.trim().toUpperCase();
+  const handleApplyCoupon = async (explicitCode?: string) => {
+    const code = (explicitCode ?? couponInput).trim().toUpperCase();
     if (!code) return;
+    if (explicitCode) setCouponInput(code);
     const remote = await validateCouponRemote(code, subtotal, customerPhone, customerEmail);
     if (!remote.valid) {
       setCouponError(remote.message || 'Invalid or ineligible coupon code.');
@@ -667,6 +676,32 @@ export const CartCheckoutPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
             {/* Left Column: Cart Lines + Guest/OTP + Address + Payment Method */}
             <div className="lg:col-span-8 flex flex-col gap-6 min-w-0">
+              {/* Free Shipping Progress Bar (driven strictly by real DB shippingRules) */}
+              {freeShipThreshold > 0 && (
+                <div className="bg-[#FDFBF5] border border-[#E8E0D4] px-4 py-3 flex flex-col gap-2">
+                  <div className="flex items-center justify-between gap-2 text-[12px] font-label">
+                    <span className="text-[#221C18]">
+                      {freeShipRemaining > 0 ? (
+                        <>
+                          Add <strong className="font-mono text-[#8B4726] tabular-nums">{formatINR(freeShipRemaining)}</strong> more for <strong>Free Insured Shipping</strong>
+                        </>
+                      ) : (
+                        <span className="text-[#5A8759] font-semibold">You have unlocked Free Insured Shipping</span>
+                      )}
+                    </span>
+                    <span className="font-mono text-[11px] text-[#625B54] tabular-nums shrink-0">{freeShipProgress}%</span>
+                  </div>
+                  <div className="w-full h-1.5 bg-[#E8E0D4] overflow-hidden">
+                    <div
+                      className={`h-full transition-all duration-300 ${
+                        freeShipRemaining === 0 ? 'bg-[#5A8759]' : 'bg-[#8B4726]'
+                      }`}
+                      style={{ width: `${freeShipProgress}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
               {/* Line Items */}
               <section className="flex flex-col gap-3">
                 {items.map(({ item, prod }) => {
@@ -1030,35 +1065,78 @@ export const CartCheckoutPage: React.FC = () => {
                   type="text"
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value)}
-                  placeholder="COSMOS10 / RUDRA15"
+                  placeholder="Enter coupon code"
                   containerClassName="flex-1"
                   className="font-mono text-mono-sm uppercase"
                 />
-                <GlassButton variant="outline" size="md" rounded="xl" onClick={handleApplyCoupon}>
+                <GlassButton variant="outline" size="md" rounded="lg" onClick={() => void handleApplyCoupon()}>
                   Apply
                 </GlassButton>
               </div>
-              {couponError && <p className="font-body text-body-md text-error">{couponError}</p>}
+              {availableCoupons.length > 0 && !activeCoupon && (
+                <div className="flex flex-col gap-1.5">
+                  <span className="font-label text-[11px] text-[#625B54] uppercase tracking-[0.05em]">
+                    Available Offers
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {availableCoupons.slice(0, 4).map((c) => {
+                      const eligible = subtotal >= (c.minOrderValue || 0);
+                      return (
+                        <button
+                          key={c.code}
+                          type="button"
+                          onClick={() => void handleApplyCoupon(c.code)}
+                          className={`px-2.5 py-1 text-[11px] font-mono border border-dashed rounded-[3px] transition-colors cursor-pointer ${
+                            eligible
+                              ? 'bg-[#FDFBF5] border-[#8B4726] text-[#221C18] hover:bg-[#221C18] hover:text-white hover:border-[#221C18]'
+                              : 'bg-white border-[#D5CEC2] text-[#7A7168] hover:border-[#221C18]'
+                          }`}
+                          title={
+                            eligible
+                              ? `${formatCouponBenefit(c)} — click to apply`
+                              : `Min order ${formatINR(c.minOrderValue)}`
+                          }
+                        >
+                          <strong className="font-semibold">{c.code}</strong> · {formatCouponBenefit(c)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {couponError && <p className="font-body text-[12px] text-error">{couponError}</p>}
               {activeCoupon && (
-                <div className="flex items-center justify-between font-mono text-mono-sm text-success">
-                  <span>{activeCoupon.code} applied</span>
+                <div className="flex items-center justify-between bg-[#FDFBF5] border border-dashed border-[#5A8759]/40 px-3 py-2 font-mono text-[12px] text-[#5A8759]">
+                  <span>{activeCoupon.code} applied ({formatCouponBenefit(activeCoupon)})</span>
                   <button
                     type="button"
                     onClick={() => setAppliedCode(null)}
-                    className="underline text-light-on-surface-variant cursor-pointer"
+                    className="underline text-[#625B54] hover:text-[#221C18] cursor-pointer"
                   >
                     Remove
                   </button>
                 </div>
               )}
 
-              <div className="border-t border-light-outline-variant/60 pt-4 flex flex-col gap-2 font-body text-body-md">
+              <div className="border-t border-[#E8E0D4] pt-4 flex flex-col gap-2 font-body text-[13.5px]">
+                {mrpSavings > 0 && (
+                  <div className="flex justify-between text-[#625B54]">
+                    <span>Total MRP</span>
+                    <span className="font-mono line-through tabular-nums">{formatINR(mrpTotal)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
-                  <span className="text-light-on-surface-variant">Subtotal ({items.reduce((s, x) => s + x.item.quantity, 0)} items)</span>
+                  <span className="text-[#625B54]">Subtotal ({items.reduce((s, x) => s + x.item.quantity, 0)} items)</span>
                   <span className="font-mono tabular-nums">{formatINR(subtotal)}</span>
                 </div>
+                {mrpSavings > 0 && (
+                  <div className="flex justify-between text-[#5A8759] text-[12.5px]">
+                    <span>Savings on MRP</span>
+                    <span className="font-mono tabular-nums">-{formatINR(mrpSavings)}</span>
+                  </div>
+                )}
                 {couponDiscount > 0 && (
-                  <div className="flex justify-between text-success">
+                  <div className="flex justify-between text-[#5A8759]">
                     <span>Promo ({activeCoupon?.code})</span>
                     <span className="font-mono tabular-nums">-{formatINR(couponDiscount)}</span>
                   </div>

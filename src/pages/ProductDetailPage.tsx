@@ -1,20 +1,23 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ConfiguredCouriersRow } from '../components/CourierLogos';
 import { LazyThreeViewer } from '../components/LazyThreeViewer';
+import { QuickViewModal } from '../components/QuickViewModal';
 import { SmartImage } from '../components/SmartImage';
 import { StorefrontLayout } from '../components/StorefrontLayout';
+import { CouponBadgeStrip, formatCouponBenefit, getActiveCoupons } from '../components/ui/CouponBadgeStrip';
 import { GlassButton } from '../components/ui/GlassButton';
 import { GlassInput, GlassSelect, GlassTextarea } from '../components/ui/GlassInput';
 import { ProductCard } from '../components/ui/ProductCard';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/seedData';
 import { trackAnalyticsEvent } from '../services/analytics';
-import { PinServiceabilityResult } from '../types/store';
+import { PinServiceabilityResult, Product } from '../types/store';
 
 export const ProductDetailPage: React.FC = () => {
   const {
     products,
     reviews,
+    coupons,
     recentlyViewed,
     selectedProductId,
     wishlist,
@@ -36,6 +39,8 @@ export const ProductDetailPage: React.FC = () => {
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
   const [optionError, setOptionError] = useState<string | null>(null);
   const [reportedIds, setReportedIds] = useState<Record<string, string>>({});
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  const activeCoupons = useMemo(() => getActiveCoupons(coupons), [coupons]);
 
   // Default to first available variant
   const initialVariant = useMemo(() => {
@@ -318,29 +323,29 @@ export const ProductDetailPage: React.FC = () => {
 
   return (
     <StorefrontLayout>
-      <main className="flex-1 max-w-[1280px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-6 md:py-10 flex flex-col gap-8 md:gap-10">
+      <main className="flex-1 max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 pb-24 lg:pb-12 flex flex-col gap-8 md:gap-10">
         {/* Breadcrumb */}
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 font-label text-label-sm text-light-on-surface-variant">
-          <button type="button" onClick={() => navigate('home')} className="hover:text-light-primary py-1 cursor-pointer">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 font-label text-[11.5px] text-[#625B54]">
+          <button type="button" onClick={() => navigate('home')} className="hover:text-[#221C18] py-1 cursor-pointer">
             Home
           </button>
           <span aria-hidden="true">/</span>
           <button
             type="button"
             onClick={() => navigate('shop', { categoryFilter: product.category })}
-            className="hover:text-light-primary py-1 cursor-pointer"
+            className="hover:text-[#221C18] py-1 cursor-pointer"
           >
             {product.category}
           </button>
           <span aria-hidden="true">/</span>
-          <span className="text-light-on-surface font-semibold truncate max-w-[240px] sm:max-w-none">{product.name}</span>
+          <span className="text-[#221C18] font-semibold truncate max-w-[240px] sm:max-w-none">{product.name}</span>
         </nav>
 
         {/* Primary PDP Grid */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
           {/* Feature 18: Gallery + Zoom + Thumbnails + 3D View Toggle */}
-          <div className="lg:col-span-6 flex flex-col gap-4 min-w-0">
-            <div className="relative rounded-2xl overflow-hidden border border-white/80 shadow-[0_14px_38px_-14px_rgba(11,16,38,0.16)] bg-midnight-navy">
+          <div className="lg:col-span-6 lg:sticky lg:top-24 flex flex-col gap-3.5 min-w-0">
+            <div className="relative overflow-hidden border border-[#E8E0D4] bg-[#221C18]">
               {view3D ? (
                 /* Solid dark WebGL surface without backdrop-filter over canvas */
                 <LazyThreeViewer
@@ -540,8 +545,8 @@ export const ProductDetailPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Column: Title, MRP & Discount, Stock, Variants (Mukhi/Bead Size/Bracelet Size), Qty, Cart & Buy Now, PIN Check */}
-          <div className="lg:col-span-6 glass-card-elevated rounded-2xl p-5 sm:p-7 flex flex-col gap-5 min-w-0">
+          {/* Right Column: Title, MRP & Discount, Stock, Variants (Mukhi/Bead Size/Bracelet Size), Qty, Cart & Buy Now, Coupons, PIN Check */}
+          <div className="lg:col-span-6 bg-white border border-[#E8E0D4] p-5 sm:p-7 flex flex-col gap-5 min-w-0">
             <div className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -910,13 +915,16 @@ export const ProductDetailPage: React.FC = () => {
               </GlassButton>
             </div>
 
+            {/* Real Active Store Coupon Offers */}
+            <CouponBadgeStrip coupons={coupons} variant="pdp" title="Available Offers" />
+
             {/* Feature 11: 6-digit PIN Code Delivery Date & COD Checker */}
-            <div className="rounded-xl border border-[#DFDBD2] bg-[#FAF9F6] p-4 flex flex-col gap-3">
+            <div className="border border-[#E8E0D4] bg-[#FDFBF5] rounded-[6px] p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-title text-sm font-semibold text-[#172126]">
+                <span className="font-title text-[13px] font-semibold text-[#221C18]">
                   Check Delivery Date
                 </span>
-                <span className="font-mono text-[11px] text-[#5E6A70]">Pan-India Dispatch</span>
+                <span className="font-mono text-[11px] text-[#625B54]">Pan-India Dispatch</span>
               </div>
               <form onSubmit={handleCheckPin} className="flex flex-row gap-2">
                 <GlassInput
@@ -933,8 +941,8 @@ export const ProductDetailPage: React.FC = () => {
                 </GlassButton>
               </form>
               {pinResult && (
-                <div className="text-xs font-body flex flex-col gap-2 pt-1 border-t border-[#E5E2DA]">
-                  <p className={pinResult.serviceable ? 'text-[#0D7A5F] font-semibold' : 'text-error font-semibold'}>
+                <div className="text-xs font-body flex flex-col gap-2 pt-2 border-t border-[#E8E0D4]">
+                  <p className={pinResult.serviceable ? 'text-[#5A8759] font-semibold' : 'text-error font-semibold'}>
                     {pinResult.serviceable
                       ? `Est. Delivery by ${pinResult.estimatedDateLabel} · ${pinResult.city}, ${pinResult.state}`
                       : pinResult.message}
@@ -942,12 +950,12 @@ export const ProductDetailPage: React.FC = () => {
                   {pinResult.serviceable && (
                     <div className="flex flex-col gap-1.5">
                       <ConfiguredCouriersRow activeCourierName={pinResult.courierName} compact label="Dispatched via" />
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[#4F5A60] font-mono tabular-nums">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[#4A443E] font-mono tabular-nums">
                         <span>Shipping: {pinResult.shippingFee === 0 ? 'Free Insured' : formatINR(pinResult.shippingFee)}</span>
                         <span aria-hidden="true">·</span>
                         <span>COD: {pinResult.codAvailable ? `Available (+${formatINR(pinResult.codFee)})` : 'Prepaid only'}</span>
                       </div>
-                      <span className="text-[11px] text-[#5E6A70]">{pinResult.dispatchSla}</span>
+                      <span className="text-[11px] text-[#625B54]">{pinResult.dispatchSla}</span>
                     </div>
                   )}
                 </div>
@@ -956,17 +964,86 @@ export const ProductDetailPage: React.FC = () => {
           </div>
         </section>
 
+        {/* Dynamic Product Story, Origin & Care (Natural Shankh Editorial Storytelling) */}
+        <section className="bg-[#FDFBF5] border border-[#E8E0D4] rounded-[14px] p-6 sm:p-9 flex flex-col gap-7">
+          <div className="max-w-3xl">
+            <span className="font-label text-[11px] uppercase tracking-[0.14em] text-[#8B4726] font-semibold">
+              Origin &amp; Significance
+            </span>
+            <h2 className="font-headline text-[26px] sm:text-[34px] leading-tight font-medium text-[#221C18] mt-1">
+              The Story Behind {product.name}
+            </h2>
+            <p className="font-body text-[14px] sm:text-[15px] text-[#4A423C] leading-relaxed mt-3">
+              {product.description || `Sourced and curated within our ${product.category} collection, this ${product.name} is selected with honest classification, transparent origin notes, and traditional reverence.`}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white border border-[#E8E0D4] rounded-[12px] p-5 flex flex-col gap-1.5">
+              <span className="font-label text-[10.5px] uppercase tracking-[0.1em] text-[#8B4726] font-semibold">
+                01 · Source &amp; Origin
+              </span>
+              <h3 className="font-headline text-[17px] font-medium text-[#221C18]">
+                {product.authenticity.source || 'Curated Traditional Channel'}
+              </h3>
+              <p className="font-body text-[12.5px] text-[#5E554D] leading-relaxed">
+                Recorded under {product.category}
+                {product.graha ? ` · Associated tradition: ${product.graha}` : ''}.
+              </p>
+            </div>
+
+            <div className="bg-white border border-[#E8E0D4] rounded-[12px] p-5 flex flex-col gap-1.5">
+              <span className="font-label text-[10.5px] uppercase tracking-[0.1em] text-[#5A8759] font-semibold">
+                02 · Authenticity Check
+              </span>
+              <h3 className="font-headline text-[17px] font-medium text-[#221C18]">
+                {product.authenticity.naturalStatus}
+              </h3>
+              <p className="font-body text-[12.5px] text-[#5E554D] leading-relaxed">
+                {product.authenticity.testingInfo ||
+                  (product.certificateAvailable
+                    ? `Independent lab documentation listed via ${product.certificateLab}.`
+                    : 'Individually inspected before studio dispatch.')}
+              </p>
+            </div>
+
+            <div className="bg-white border border-[#E8E0D4] rounded-[12px] p-5 flex flex-col gap-1.5">
+              <span className="font-label text-[10.5px] uppercase tracking-[0.1em] text-[#8B4726] font-semibold">
+                03 · Care &amp; Handling
+              </span>
+              <h3 className="font-headline text-[17px] font-medium text-[#221C18]">
+                Gentle Preservation
+              </h3>
+              <p className="font-body text-[12.5px] text-[#5E554D] leading-relaxed">
+                Keep away from harsh perfumes and household chemicals. Clean gently with a soft dry cloth and store safely when not in use.
+              </p>
+            </div>
+
+            <div className="bg-white border border-[#E8E0D4] rounded-[12px] p-5 flex flex-col gap-1.5">
+              <span className="font-label text-[10.5px] uppercase tracking-[0.1em] text-[#8B4726] font-semibold">
+                04 · Traditional Readiness
+              </span>
+              <h3 className="font-headline text-[17px] font-medium text-[#221C18]">
+                Ready for Your Altar
+              </h3>
+              <p className="font-body text-[12.5px] text-[#5E554D] leading-relaxed">
+                Optional traditional blessing &amp; consecration is available at checkout at no extra charge, packed protectively with GST invoice.
+              </p>
+            </div>
+          </div>
+        </section>
+
         {/* Feature 1 & 17: Dynamic Product Specifications & Origin Details */}
-        <section className="glass-card rounded-2xl p-5 sm:p-8 flex flex-col gap-5">
+        <section className="bg-white border border-[#E8E0D4] rounded-[14px] p-5 sm:p-8 flex flex-col gap-5">
           <div>
-            <span className="font-label text-label-sm text-light-primary uppercase tracking-wider">Technical &amp; Origin Details</span>
-            <h2 className="font-headline text-headline-md text-light-on-surface mt-1">Product Specifications</h2>
+            <span className="font-label text-[11px] text-[#8B4726] font-semibold uppercase tracking-[0.12em]">Technical &amp; Origin Details</span>
+            <h2 className="font-headline text-[26px] sm:text-[30px] font-medium text-[#221C18] mt-1">Product Specifications</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
             {specRows.map((row) => (
-              <div key={row.label} className="glass-subtle rounded-xl p-3.5 flex flex-col gap-1">
-                <span className="font-label text-xs text-light-on-surface-variant">{row.label}</span>
-                <span className="font-body text-body-md text-light-on-surface font-medium tabular-nums">{row.value}</span>
+              <div key={row.label} className="bg-[#FDFBF5] border border-[#E8E0D4] rounded-[10px] p-3.5 flex flex-col gap-1">
+                <span className="font-label text-xs text-[#5E554D]">{row.label}</span>
+                <span className="font-body text-[14px] text-[#221C18] font-medium tabular-nums">{row.value}</span>
               </div>
             ))}
           </div>
@@ -1121,13 +1198,14 @@ export const ProductDetailPage: React.FC = () => {
           <h2 className="font-headline text-headline-md text-light-on-surface">
             Related &amp; Complementary Artifacts
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
             {relatedProducts.map((rp) => {
               const rpReviews = reviews.filter((r) => r.productId === rp.id && r.status === 'Approved');
               const rpAvg =
                 rpReviews.length > 0
                   ? Number((rpReviews.reduce((sum, r) => sum + r.ratingValue, 0) / rpReviews.length).toFixed(1))
                   : 0;
+              const eligibleCoupon = activeCoupons.find((c) => rp.price >= (c.minOrderValue || 0));
               return (
                 <ProductCard
                   key={rp.id}
@@ -1135,9 +1213,11 @@ export const ProductDetailPage: React.FC = () => {
                   isWished={wishlist.includes(rp.id)}
                   ratingAvg={rpAvg}
                   ratingCount={rpReviews.length}
+                  couponHint={eligibleCoupon ? `${formatCouponBenefit(eligibleCoupon)} · ${eligibleCoupon.code}` : undefined}
                   onOpen={() => navigate('product', { productId: rp.id })}
                   onToggleWishlist={() => toggleWishlist(rp.id)}
                   onAddToCart={() => addToCart(rp.id, { variantId: rp.variants[0]?.id, quantity: 1 })}
+                  onQuickView={() => setQuickViewProduct(rp)}
                 />
               );
             })}
@@ -1214,6 +1294,42 @@ export const ProductDetailPage: React.FC = () => {
           </div>
         )}
       </main>
+
+      {/* Mobile Sticky Quick Purchase Bar above Bottom Nav */}
+      <div className="lg:hidden fixed inset-x-0 bottom-[58px] z-30 bg-white/95 backdrop-blur-sm border-t border-[#E8E0D4] px-3 py-2.5 flex items-center justify-between gap-2.5 shadow-[0_-4px_16px_rgba(26,23,21,0.08)]">
+        <div className="min-w-0 leading-tight">
+          <div className="font-mono text-[14.5px] font-semibold text-[#221C18] tabular-nums">
+            {formatINR(effectiveUnitPrice * safeQty)}
+          </div>
+          {displayMrp > effectiveUnitPrice && (
+            <div className="font-mono text-[10.5px] text-[#5A8759] font-medium tabular-nums">
+              {discountPercent}% off MRP
+            </div>
+          )}
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <GlassButton
+            variant="gold"
+            size="sm"
+            disabled={variantUnavailable}
+            onClick={handleBuyNow}
+            className="whitespace-nowrap px-3"
+          >
+            Buy Now
+          </GlassButton>
+          <GlassButton
+            variant="primary"
+            size="sm"
+            disabled={variantUnavailable}
+            onClick={handleAddToCart}
+            className="whitespace-nowrap px-3.5"
+          >
+            {variantUnavailable ? 'Sold Out' : 'Add to Cart'}
+          </GlassButton>
+        </div>
+      </div>
+
+      <QuickViewModal product={quickViewProduct} onClose={() => setQuickViewProduct(null)} />
     </StorefrontLayout>
   );
 };

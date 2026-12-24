@@ -28,7 +28,7 @@ export const GeminiChatWidget: React.FC = () => {
     {
       role: 'assistant',
       content:
-        '**Direct answer:** Namaste! I am AstroBot, your spiritual and order support guide for AstroLogical Solutions.\n\n**Important details:**\n- Ask about certified Rudraksha, gemstones, or malas.\n- Check order status, shipping rates, or return policies.\n\n**Next step:** How can I help you today?',
+        '**Direct answer:** Namaste! I am AstroBot, your spiritual and order support guide for AstroLogical Solutions™.\n\n**Important details:**\n- Ask about certified Rudraksha, gemstones, or malas.\n- Check order status, shipping rates, or return policies.\n\n**Next step:** How can I help you today?',
     },
   ]);
   const [input, setInput] = useState('');
@@ -93,28 +93,28 @@ export const GeminiChatWidget: React.FC = () => {
           type="button"
           onClick={() => setIsOpen(true)}
           aria-label="Open AstroBot AI Assistant"
-          className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#006874] hover:bg-[#005560] text-white shadow-[0_8px_24px_rgba(0,104,116,0.35)] flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+          className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#221C18] hover:bg-[#8B4726] text-white shadow-[0_8px_24px_rgba(26,23,21,0.3)] flex items-center justify-center transition-all hover:scale-105 cursor-pointer"
         >
           <GeminiSparkIcon className="w-6 h-6 sm:w-7 sm:h-7" />
         </button>
       ) : (
-        <div className="w-[92vw] sm:w-[380px] h-[500px] max-h-[80vh] bg-white rounded-2xl border border-[#E5E2DA] shadow-[0_20px_50px_rgba(23,33,38,0.2)] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <div className="w-[92vw] sm:w-[380px] h-[500px] max-h-[80vh] bg-white rounded-[8px] border border-[#E8E0D4] shadow-[0_20px_50px_rgba(26,23,21,0.22)] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
           {/* Header */}
-          <div className="bg-[#172126] text-white px-4 py-3.5 flex items-center justify-between">
+          <div className="bg-[#221C18] text-white px-4 py-3.5 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full bg-[#006874] flex items-center justify-center text-white">
+              <div className="w-8 h-8 rounded-full bg-[#8B4726] flex items-center justify-center text-white">
                 <GeminiSparkIcon className="w-4 h-4" />
               </div>
               <div>
                 <h3 className="font-title text-sm font-semibold">AstroBot AI Assistant</h3>
-                <p className="font-label text-[10px] text-[#A2ACB0]">AstroLogical Solutions Support</p>
+                <p className="font-label text-[10px] text-[#C8BEB0]">AstroLogical Solutions™ Support</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setIsOpen(false)}
               aria-label="Close chat"
-              className="text-slate-300 hover:text-white p-1 rounded-lg transition-colors cursor-pointer"
+              className="text-[#C8BEB0] hover:text-white p-1 rounded-[4px] transition-colors cursor-pointer"
             >
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 close
@@ -123,17 +123,17 @@ export const GeminiChatWidget: React.FC = () => {
           </div>
 
           {/* Messages Area */}
-          <div className="flex-1 p-4 overflow-y-auto space-y-3.5 bg-[#FAF9F6] text-xs font-body">
+          <div className="flex-1 p-4 overflow-y-auto space-y-3.5 bg-[#FDFBF5] text-xs font-body">
             {messages.map((m, idx) => (
               <div
                 key={idx}
                 className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
               >
                 <div
-                  className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 leading-relaxed whitespace-pre-wrap ${
+                  className={`max-w-[88%] rounded-[6px] px-3.5 py-2.5 leading-relaxed whitespace-pre-wrap ${
                     m.role === 'user'
-                      ? 'bg-[#006874] text-white rounded-br-xs'
-                      : 'bg-white border border-[#E5E2DA] text-[#172126] shadow-xs rounded-bl-xs'
+                      ? 'bg-[#221C18] text-white'
+                      : 'bg-white border border-[#E8E0D4] text-[#221C18] shadow-xs'
                   }`}
                 >
                   {m.content}
@@ -141,10 +141,10 @@ export const GeminiChatWidget: React.FC = () => {
               </div>
             ))}
             {loading && (
-              <div className="flex items-center gap-1.5 text-slate-400 italic text-[11px] px-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#006874] animate-bounce" />
-                <span className="w-1.5 h-1.5 rounded-full bg-[#006874] animate-bounce delay-100" />
-                <span className="w-1.5 h-1.5 rounded-full bg-[#006874] animate-bounce delay-200" />
+              <div className="flex items-center gap-1.5 text-[#625B54] italic text-[11px] px-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#8B4726] animate-bounce" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#8B4726] animate-bounce delay-100" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#8B4726] animate-bounce delay-200" />
                 <span className="ml-1">AstroBot is thinking...</span>
               </div>
             )}
@@ -152,7 +152,7 @@ export const GeminiChatWidget: React.FC = () => {
           </div>
 
           {/* Input Form */}
-          <form onSubmit={handleSend} className="p-3 bg-white border-t border-[#E5E2DA] flex items-center gap-2">
+          <form onSubmit={handleSend} className="p-3 bg-white border-t border-[#E8E0D4] flex items-center gap-2">
             <GlassInput
               type="text"
               value={input}

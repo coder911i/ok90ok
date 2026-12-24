@@ -25,11 +25,11 @@ export const GlassInput: React.FC<GlassInputProps> = ({
   ...rest
 }) => {
   return (
-    <label className={`flex flex-col gap-1.5 min-w-0 ${containerClassName}`}>
+    <label className={`flex flex-col gap-1 min-w-0 ${containerClassName}`}>
       {label && (
         <span
-          className={`font-label text-label-sm ${
-            dark ? 'text-dark-on-surface-variant' : 'text-light-on-surface'
+          className={`font-label text-[11.5px] font-medium ${
+            dark ? 'text-dark-on-surface-variant' : 'text-[#221C18]'
           }`}
         >
           {label}
@@ -38,8 +38,8 @@ export const GlassInput: React.FC<GlassInputProps> = ({
       <div className="relative min-w-0">
         {leadingIcon && (
           <span
-            className={`material-symbols-outlined text-title-md absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${
-              dark ? 'text-dark-on-surface-variant' : 'text-light-on-surface-variant'
+            className={`material-symbols-outlined text-[17px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none ${
+              dark ? 'text-dark-on-surface-variant' : 'text-[#7A7168]'
             }`}
             aria-hidden="true"
           >
@@ -48,16 +48,16 @@ export const GlassInput: React.FC<GlassInputProps> = ({
         )}
         <input
           className={`${dark ? 'glass-input-dark' : 'glass-input'} ${
-            leadingIcon ? 'pl-10 pr-3.5' : 'px-3.5'
-          } py-2 font-body text-body-md ${errorText ? 'border-error focus:border-error' : ''} ${className}`}
+            leadingIcon ? 'pl-9 pr-3' : 'px-3'
+          } py-2 font-body text-[13px] ${errorText ? 'border-error focus:border-error' : ''} ${className}`}
           {...rest}
         />
       </div>
-      {errorText && <span className="font-body text-xs text-error">{errorText}</span>}
+      {errorText && <span className="font-body text-[11.5px] text-error">{errorText}</span>}
       {!errorText && helperText && (
         <span
-          className={`font-body text-xs ${
-            dark ? 'text-dark-on-surface-variant' : 'text-light-on-surface-variant'
+          className={`font-body text-[11.5px] ${
+            dark ? 'text-dark-on-surface-variant' : 'text-[#625B54]'
           }`}
         >
           {helperText}
@@ -82,29 +82,29 @@ export const GlassSelect: React.FC<GlassSelectProps> = ({
   ...rest
 }) => {
   return (
-    <label className={`flex flex-col gap-1.5 min-w-0 ${containerClassName}`}>
+    <label className={`flex flex-col gap-1 min-w-0 ${containerClassName}`}>
       {label && (
         <span
-          className={`font-label text-label-sm ${
-            dark ? 'text-dark-on-surface-variant' : 'text-light-on-surface'
+          className={`font-label text-[11.5px] font-medium ${
+            dark ? 'text-dark-on-surface-variant' : 'text-[#221C18]'
           }`}
         >
           {label}
         </span>
       )}
       <select
-        className={`${dark ? 'glass-input-dark' : 'glass-input'} px-3.5 py-2 font-body text-body-md ${
+        className={`${dark ? 'glass-input-dark' : 'glass-input'} px-3 py-2 font-body text-[13px] ${
           errorText ? 'border-error' : ''
         } ${className}`}
         {...rest}
       >
         {children}
       </select>
-      {errorText && <span className="font-body text-xs text-error">{errorText}</span>}
+      {errorText && <span className="font-body text-[11.5px] text-error">{errorText}</span>}
       {!errorText && helperText && (
         <span
-          className={`font-body text-xs ${
-            dark ? 'text-dark-on-surface-variant' : 'text-light-on-surface-variant'
+          className={`font-body text-[11.5px] ${
+            dark ? 'text-dark-on-surface-variant' : 'text-[#625B54]'
           }`}
         >
           {helperText}
@@ -128,27 +128,27 @@ export const GlassTextarea: React.FC<GlassTextareaProps> = ({
   ...rest
 }) => {
   return (
-    <label className={`flex flex-col gap-1.5 min-w-0 ${containerClassName}`}>
+    <label className={`flex flex-col gap-1 min-w-0 ${containerClassName}`}>
       {label && (
         <span
-          className={`font-label text-label-sm ${
-            dark ? 'text-dark-on-surface-variant' : 'text-light-on-surface'
+          className={`font-label text-[11.5px] font-medium ${
+            dark ? 'text-dark-on-surface-variant' : 'text-[#221C18]'
           }`}
         >
           {label}
         </span>
       )}
       <textarea
-        className={`${dark ? 'glass-input-dark' : 'glass-input'} px-3.5 py-2.5 font-body text-body-md min-h-[88px] ${
+        className={`${dark ? 'glass-input-dark' : 'glass-input'} px-3 py-2 font-body text-[13px] min-h-[84px] ${
           errorText ? 'border-error' : ''
         } ${className}`}
         {...rest}
       />
-      {errorText && <span className="font-body text-xs text-error">{errorText}</span>}
+      {errorText && <span className="font-body text-[11.5px] text-error">{errorText}</span>}
       {!errorText && helperText && (
         <span
-          className={`font-body text-xs ${
-            dark ? 'text-dark-on-surface-variant' : 'text-light-on-surface-variant'
+          className={`font-body text-[11.5px] ${
+            dark ? 'text-dark-on-surface-variant' : 'text-[#625B54]'
           }`}
         >
           {helperText}
