@@ -29,6 +29,7 @@ export const ShopPage: React.FC = () => {
   const [priceCap, setPriceCap] = useState<number>(60000);
   const [selectedMukhi, setSelectedMukhi] = useState<number | 'All'>('All');
   const [selectedBeadMm, setSelectedBeadMm] = useState<number | 'All'>('All');
+  const [selectedMaterial, setSelectedMaterial] = useState<string>('All');
   const [availabilityOnly, setAvailabilityOnly] = useState<boolean>(false);
   const [minRating, setMinRating] = useState<number>(0);
   const [sortOrder, setSortOrder] = useState<'featured' | 'price-asc' | 'price-desc' | 'newest'>('featured');
@@ -67,6 +68,10 @@ export const ShopPage: React.FC = () => {
         if (!hasSize) return false;
       }
 
+      if (selectedMaterial !== 'All') {
+        if ((p.authenticity?.naturalStatus || '') !== selectedMaterial) return false;
+      }
+
       if (minRating > 0) {
         const { avg, count } = getProductAvgRating(p.id);
         if (count === 0 || avg < minRating) return false;
@@ -100,6 +105,7 @@ export const ShopPage: React.FC = () => {
     setPriceCap(60000);
     setSelectedMukhi('All');
     setSelectedBeadMm('All');
+    setSelectedMaterial('All');
     setAvailabilityOnly(false);
     setMinRating(0);
   };
@@ -243,7 +249,7 @@ export const ShopPage: React.FC = () => {
             </label>
 
             <div className="flex flex-col gap-2">
-              <span className="font-label text-label-sm">Rudraksh Mukhi</span>
+              <span className="font-label text-label-sm">Rudraksh Mukhi (1–24)</span>
               <div className="flex flex-wrap gap-1.5">
                 {(['All', 1, 5, 7] as const).map((m) => (
                   <GlassButton
@@ -257,12 +263,24 @@ export const ShopPage: React.FC = () => {
                   </GlassButton>
                 ))}
               </div>
+              <GlassSelect
+                aria-label="Filter by 1 to 24 Mukhi"
+                value={selectedMukhi === 'All' ? 'All' : String(selectedMukhi)}
+                onChange={(e) => setSelectedMukhi(e.target.value === 'All' ? 'All' : Number(e.target.value))}
+              >
+                <option value="All">All Mukhi (1–24)</option>
+                {Array.from({ length: 24 }, (_, idx) => idx + 1).map((m) => (
+                  <option key={m} value={String(m)}>
+                    {m} Mukhi
+                  </option>
+                ))}
+              </GlassSelect>
             </div>
 
             <div className="flex flex-col gap-2">
               <span className="font-label text-label-sm">Bead Size (mm)</span>
               <div className="flex flex-wrap gap-1.5">
-                {(['All', 6, 8, 10, 12, 14] as const).map((mm) => (
+                {(['All', 3, 4, 6, 8, 10, 12, 14] as const).map((mm) => (
                   <GlassButton
                     key={String(mm)}
                     variant={selectedBeadMm === mm ? 'primary' : 'secondary'}
@@ -275,6 +293,19 @@ export const ShopPage: React.FC = () => {
                 ))}
               </div>
             </div>
+
+            <GlassSelect
+              label="Material & Authenticity"
+              value={selectedMaterial}
+              onChange={(e) => setSelectedMaterial(e.target.value)}
+            >
+              <option value="All">All Materials</option>
+              <option value="Natural">Natural</option>
+              <option value="Untreated">Untreated</option>
+              <option value="Lab-Grown">Lab-Grown</option>
+              <option value="Treated">Treated</option>
+              <option value="Handcrafted">Handcrafted</option>
+            </GlassSelect>
 
             <label className="flex items-center gap-2 font-body text-body-md cursor-pointer">
               <input

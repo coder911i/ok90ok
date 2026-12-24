@@ -5,6 +5,7 @@ import { AstroDatePicker } from '../components/ui/AstroDatePicker';
 import { GlassButton } from '../components/ui/GlassButton';
 import { GlassInput, GlassSelect } from '../components/ui/GlassInput';
 import { useStore } from '../context/StoreContext';
+import { apiClient } from '../services/apiClient';
 
 interface CityPreset {
   name: string;
@@ -409,8 +410,9 @@ export const KundaliPage: React.FC = () => {
     if (Number.isNaN(lat) || Number.isNaN(lon)) return;
     const result = computeKundali(dob, tob, lat, lon);
     if (!result) return;
+    const chartName = name.trim() || 'Jatak';
     setSubmittedChart({
-      name: name.trim() || 'Jatak',
+      name: chartName,
       gender,
       dob,
       tob,
@@ -421,6 +423,38 @@ export const KundaliPage: React.FC = () => {
     });
     setBookingRef(null);
     setPdfError(null);
+
+    // Save lead into database for admin retrieval
+    void apiClient.recordKundaliLead({
+      name: chartName,
+      gender,
+      dob,
+      tob,
+      place: cityName,
+      lat,
+      lon,
+      ayanamsa: result.ayanamsa,
+      lagnaIndex: result.lagnaIndex,
+      lagnaName: RASHIS[result.lagnaIndex].en,
+      lagnaDeg: result.lagnaDeg,
+      moonName: RASHIS[result.moonIndex].en,
+      sunName: RASHIS[result.sunIndex].en,
+      nakshatra: result.nakshatra,
+      pada: result.pada,
+      mulank: result.mulank,
+      bhagyank: result.bhagyank,
+      phone: profile.phone || undefined,
+      email: profile.email || undefined,
+      planets: result.planets.map((p) => ({
+        code: p.code,
+        name: p.name,
+        rashi: RASHIS[p.rashiIndex].en,
+        degreeInRashi: p.degreeInRashi,
+        house: p.house,
+        nakshatra: p.nakshatra,
+        pada: p.pada,
+      })),
+    });
   };
 
   const handleDownloadPdf = async () => {

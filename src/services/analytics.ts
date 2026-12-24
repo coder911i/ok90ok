@@ -265,3 +265,20 @@ export function buildArticleSchema(article: JournalArticle) {
     keywords: article.tags?.join(', ') || article.categoryLabel,
   };
 }
+
+export function buildFaqSchema(faqs: { question: string; answer: string }[]) {
+  return {
+    '@type': 'FAQPage',
+    mainEntity: faqs
+      .filter((f) => f.question?.trim() && f.answer?.trim())
+      .map((f) => ({
+        '@type': 'Question',
+        name: f.question.trim(),
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: f.answer.trim(),
+        },
+      })),
+  };
+}
+

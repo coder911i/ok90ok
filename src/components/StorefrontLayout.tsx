@@ -151,9 +151,9 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
   };
 
   const navLinkClass = (active: boolean) =>
-    `font-label text-[12.5px] xl:text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 px-2 xl:px-2.5 py-2 rounded-md cursor-pointer ${
+    `font-label text-[12px] xl:text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors duration-150 px-2 xl:px-2.5 py-2 rounded-md cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006874] ${
       active
-        ? 'text-[#006874] bg-[#F3F1EC]/70'
+        ? 'text-[#006874] bg-[#F3F1EC]/80 font-semibold'
         : 'text-[#3D484E] hover:text-[#006874] hover:bg-[#F5F3EE]/60'
     }`;
 
@@ -265,8 +265,19 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
             </span>
           </button>
 
-          {/* Product-First Single-Line Desktop Navigation (fits cleanly from 1024px+ without pushing icons) */}
+          {/* Primary Navigation — PRD R02 exact order: Home, Shop, Astrology, Numerology, Vastu, About Us, Contact Us (+ Account & Cart on right) */}
           <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0" aria-label="Primary Navigation">
+            <button
+              type="button"
+              onClick={() => {
+                setShopMenuOpen(false);
+                navigate('home');
+              }}
+              className={navLinkClass(route === 'home')}
+            >
+              Home
+            </button>
+
             <div className="relative" ref={shopMenuRef}>
               <button
                 type="button"
@@ -292,7 +303,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
                         All {visibleCategories.length} Collections
                       </span>
                       <p className="font-body text-xs text-[#5E6A70] mt-0.5">
-                        Gemstones, Rudraksha, malas, jewellery, puja essentials &amp; Vastu products
+                        Rudraksh, Gemstones, Crystals, Bracelets, Pooja Essentials &amp; Sacred Devotional Mist
                       </p>
                     </div>
                     <div className="flex items-center gap-2.5">
@@ -304,7 +315,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
                           navigate('product-on-demand');
                         }}
                       >
-                        Custom Request →
+                        Product on Demand →
                       </GlassButton>
                       <GlassButton variant="primary" size="xs" rounded="lg" onClick={() => goShopCategory('All')}>
                         View All
@@ -319,7 +330,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
                           <button
                             type="button"
                             onClick={() => goShopCategory(cat.id)}
-                            className="text-left font-title text-[14px] font-semibold text-[#172126] hover:text-[#006874] cursor-pointer flex items-baseline justify-between gap-2"
+                            className="text-left font-title text-[14px] font-semibold text-[#172126] hover:text-[#006874] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006874] rounded cursor-pointer flex items-baseline justify-between gap-2"
                           >
                             <span className="truncate">{cat.label}</span>
                             <span className="font-mono text-[11px] text-[#7B8488] tabular-nums shrink-0">
@@ -332,7 +343,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
                                 <button
                                   type="button"
                                   onClick={() => goShopCategory(cat.id, sub)}
-                                  className="text-left font-body text-xs text-[#5E6A70] hover:text-[#006874] cursor-pointer"
+                                  className="text-left font-body text-xs text-[#5E6A70] hover:text-[#006874] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006874] rounded cursor-pointer"
                                 >
                                   {sub}
                                 </button>
@@ -347,102 +358,42 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
               )}
             </div>
 
-            {gemstoneCat && (
-              <button
-                type="button"
-                onClick={() => goShopCategory(gemstoneCat.id)}
-                className={navLinkClass(route === 'shop' && selectedCategoryFilter === gemstoneCat.id)}
-              >
-                Gemstones
-              </button>
-            )}
-
-            {rudrakshaCat && (
-              <button
-                type="button"
-                onClick={() => goShopCategory(rudrakshaCat.id)}
-                className={navLinkClass(route === 'shop' && selectedCategoryFilter === rudrakshaCat.id)}
-              >
-                Rudraksha
-              </button>
-            )}
-
-            <div className="relative" ref={spiritualMenuRef}>
-              <button
-                type="button"
-                onClick={() => {
-                  setSpiritualMenuOpen((v) => !v);
-                  setShopMenuOpen(false);
-                  setServicesMenuOpen(false);
-                }}
-                aria-expanded={spiritualMenuOpen}
-                className={`${navLinkClass(
-                  route === 'shop' &&
-                    selectedCategoryFilter !== 'All' &&
-                    selectedCategoryFilter !== gemstoneCat?.id &&
-                    selectedCategoryFilter !== rudrakshaCat?.id
-                )} inline-flex items-center gap-0.5`}
-              >
-                <span>Spiritual</span>
-                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                  expand_more
-                </span>
-              </button>
-              {spiritualMenuOpen && (
-                <div className="absolute left-0 mt-2.5 w-64 rounded-xl bg-white border border-[#E5E2DA] shadow-[0_20px_50px_-16px_rgba(23,33,38,0.18)] py-2 z-50">
-                  {otherSpiritualCategories.slice(0, 10).map((cat) => (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => goShopCategory(cat.id)}
-                      className="w-full px-4 py-2 text-left font-body text-[13px] text-[#172126] hover:bg-[#F5F3EE] hover:text-[#006874] transition-colors cursor-pointer flex items-center justify-between"
-                    >
-                      <span className="truncate">{cat.label}</span>
-                      <span className="material-symbols-outlined text-[15px] text-[#7B8488]" aria-hidden="true">
-                        chevron_right
-                      </span>
-                    </button>
-                  ))}
-                  <div className="border-t border-[#ECE9E2] mt-1 pt-1 px-4 py-1.5">
-                    <button
-                      type="button"
-                      onClick={() => goShopCategory('All')}
-                      className="font-label text-xs font-semibold text-[#006874] hover:underline cursor-pointer"
-                    >
-                      Browse All Categories →
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-
             <div className="relative" ref={servicesMenuRef}>
-              <button
-                type="button"
-                onClick={() => {
-                  setServicesMenuOpen((v) => !v);
-                  setShopMenuOpen(false);
-                  setSpiritualMenuOpen(false);
-                }}
-                aria-expanded={servicesMenuOpen}
-                className={`${navLinkClass(
-                  ['astrology', 'numerology', 'vastu', 'kundali', 'navagraha', 'solar-system', 'journal', 'article'].includes(route)
-                )} inline-flex items-center gap-0.5`}
-              >
-                <span>Services</span>
-                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
-                  expand_more
-                </span>
-              </button>
+              <div className="inline-flex items-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setServicesMenuOpen(false);
+                    navigate('astrology', { consultationService: 'Astrology' });
+                  }}
+                  className={navLinkClass(route === 'astrology')}
+                >
+                  Astrology
+                </button>
+                <button
+                  type="button"
+                  aria-label="More Vaidik Tools & Resources"
+                  aria-expanded={servicesMenuOpen}
+                  onClick={() => {
+                    setServicesMenuOpen((v) => !v);
+                    setShopMenuOpen(false);
+                    setSpiritualMenuOpen(false);
+                  }}
+                  className="p-1 rounded-md text-[#5E6A70] hover:text-[#006874] hover:bg-[#F5F3EE]/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006874] cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
+                    expand_more
+                  </span>
+                </button>
+              </div>
               {servicesMenuOpen && (
                 <div className="absolute left-0 mt-2.5 w-64 rounded-xl bg-white border border-[#E5E2DA] shadow-[0_20px_50px_-16px_rgba(23,33,38,0.18)] py-2 z-50">
                   {(
                     [
-                      { label: 'Personal Astrology Consultations', route: 'astrology' as PageRoute, sub: 'Astrology' },
+                      { label: 'Astrology Consultations', route: 'astrology' as PageRoute, sub: 'Astrology' },
                       { label: 'Free Kundali Generator', route: 'kundali' as PageRoute },
-                      { label: 'Numerology Guidance', route: 'numerology' as PageRoute, sub: 'Numerology' },
-                      { label: 'Vastu Consultation', route: 'vastu' as PageRoute, sub: 'Vastu' },
                       { label: 'Navagraha Guide', route: 'navagraha' as PageRoute },
+                      { label: 'Product on Demand', route: 'product-on-demand' as PageRoute },
                       { label: 'Guides & Journal', route: 'journal' as PageRoute },
                     ] as { label: string; route: PageRoute; sub?: 'Astrology' | 'Numerology' | 'Vastu' }[]
                   ).map((item) => (
@@ -453,7 +404,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
                         setServicesMenuOpen(false);
                         navigate(item.route, item.sub ? { consultationService: item.sub } : undefined);
                       }}
-                      className="w-full px-4 py-2 text-left font-body text-[13px] text-[#172126] hover:bg-[#F5F3EE] hover:text-[#006874] transition-colors cursor-pointer"
+                      className="w-full px-4 py-2 text-left font-body text-[13px] text-[#172126] hover:bg-[#F5F3EE] hover:text-[#006874] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#006874] transition-colors cursor-pointer"
                     >
                       {item.label}
                     </button>
@@ -462,8 +413,24 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
               )}
             </div>
 
+            <button
+              type="button"
+              onClick={() => navigate('numerology', { consultationService: 'Numerology' })}
+              className={navLinkClass(route === 'numerology')}
+            >
+              Numerology
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('vastu', { consultationService: 'Vastu' })}
+              className={navLinkClass(route === 'vastu')}
+            >
+              Vastu
+            </button>
+
             <button type="button" onClick={() => navigate('about')} className={navLinkClass(route === 'about')}>
-              About
+              About Us
             </button>
 
             <button type="button" onClick={() => navigate('contact')} className={navLinkClass(route === 'contact')}>
@@ -757,23 +724,25 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
           </div>
         )}
 
-        {/* Expandable Mobile Navigation Drawer */}
+        {/* Expandable Mobile Navigation Drawer — PRD R02 large tap targets */}
         {mobileMenuOpen && (
           <div className="lg:hidden px-3 py-3 bg-[#FAF9F6] border-t border-[#E5E2DA] shadow-lg space-y-2.5 max-h-[80vh] overflow-y-auto">
-            <div className="grid grid-cols-1 gap-0.5 text-sm font-medium text-[#172126]">
+            <div className="grid grid-cols-1 gap-1 text-sm font-medium text-[#172126]">
               {(
                 [
+                  { label: 'Home', route: 'home' },
                   { label: 'Shop All Products', route: 'shop' },
-                  { label: 'Astrology Consultations', route: 'astrology' },
-                  { label: 'Free Kundali Generator', route: 'kundali' },
+                  { label: 'Astrology', route: 'astrology' },
                   { label: 'Numerology', route: 'numerology' },
                   { label: 'Vastu', route: 'vastu' },
-                  { label: 'Guides & Journal', route: 'journal' },
-                  { label: 'My Account & Orders', route: 'profile' },
-                  { label: 'My Wishlist', route: 'wishlist' },
-                  { label: 'Product on Demand', route: 'product-on-demand' },
                   { label: 'About Us', route: 'about' },
                   { label: 'Contact Us', route: 'contact' },
+                  { label: 'My Account', route: 'profile' },
+                  { label: `Cart${cartCount > 0 ? ` (${cartCount})` : ''}`, route: 'cart' },
+                  { label: 'Free Kundali Generator', route: 'kundali' },
+                  { label: 'Guides & Journal', route: 'journal' },
+                  { label: 'Product on Demand', route: 'product-on-demand' },
+                  { label: 'My Wishlist', route: 'wishlist' },
                 ] as { label: string; route: PageRoute }[]
               ).map((item) => (
                 <button
@@ -899,6 +868,7 @@ export const StorefrontLayout: React.FC<StorefrontLayoutProps> = ({ children, hi
           </button>
         ))}
       </nav>
+
 
       {/* Gemini AI Chatbot Widget */}
       <GeminiChatWidget />

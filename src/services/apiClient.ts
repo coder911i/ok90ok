@@ -38,6 +38,7 @@ import {
   SalesPartner,
   OutsourcedSale,
   PartnerPayout,
+  KundaliLead,
   Product3DAsset,
 } from '../types/store';
 
@@ -281,21 +282,19 @@ export interface BootstrapPayload {
   articles: JournalArticle[];
   auditLog: AuditLogEntry[];
   inventoryLedger: InventoryLedgerEntry[];
+  bestSellerMode?: 'auto' | 'manual';
   inHouseSales?: InHouseSale[];
   salesPartners?: SalesPartner[];
   outsourcedSales?: OutsourcedSale[];
   partnerPayouts?: PartnerPayout[];
   integrations: {
     payuConfigured: boolean;
-    razorpayConfigured?: boolean;
     shiprocketConfigured: boolean;
     smsConfigured: boolean;
     whatsappConfigured: boolean;
     googleOAuthConfigured: boolean;
-    firebaseAuthConfigured?: boolean;
     ga4Configured?: boolean;
     smtpConfigured: boolean;
-    imageTo3dConfigured?: boolean;
     googleBusinessReviewConfigured?: boolean;
   };
   session: {
@@ -333,11 +332,10 @@ export const apiClient = {
     requestApi<{
       phoneOtpRequired: boolean;
       googleClientId: string;
-      firebaseAuthConfigured?: boolean;
       ga4MeasurementId?: string;
     }>('/auth/config'),
   sendOtp: (payload: { phone?: string; email?: string }) =>
-    requestApi<{ challengeId: string; target: string; delivery: 'msg91' | 'preview'; expiresInSeconds: number; devOtp?: string }>(
+    requestApi<{ challengeId: string; target: string; delivery: 'smtp' | 'whatsapp' | 'msg91' | 'preview'; expiresInSeconds: number; devOtp?: string }>(
       '/auth/otp/send',
       { method: 'POST', body: JSON.stringify(payload) }
     ),
@@ -402,11 +400,6 @@ export const apiClient = {
       method: 'POST',
       body: JSON.stringify({ filename, dataUrl }),
     }),
-  generateProduct3D: (productId: string, sourceImageUrl?: string) =>
-    requestApi<{ configured: boolean; asset: Product3DAsset; message: string }>(
-      `/products/${encodeURIComponent(productId)}/3d/generate`,
-      { method: 'POST', body: JSON.stringify({ sourceImageUrl }) }
-    ),
   updateProduct3DStatus: (productId: string, payload: Partial<Product3DAsset>) =>
     requestApi<Product3DAsset>(`/products/${encodeURIComponent(productId)}/3d/status`, {
       method: 'PUT',
@@ -489,9 +482,13 @@ export const apiClient = {
     requestApi<Order>(`/orders/${encodeURIComponent(orderId)}/email-logs`, { method: 'POST', body: JSON.stringify({ channel, subject }) }),
   createShiprocketShipment: (orderId: string, payload?: { manualAwb?: string; courierName?: string }) =>
     requestApi<Order>(`/orders/${encodeURIComponent(orderId)}/shiprocket/create`, { method: 'POST', body: JSON.stringify(payload || {}) }),
-  initiatePayU: (payload: { orderId: string; amount: number; productinfo: string; firstname: string; email: string; phone: string }) =>
+  initiatePayU: (
+    payload: { orderId: string; amount: number; productinfo: string; firstname: string; email: string; phone: string },
+    orderKey?: string
+  ) =>
     requestApi<{ configured: boolean; message?: string; action?: string; params?: Record<string, string> }>('/payments/payu/initiate', {
       method: 'POST',
+      headers: orderKey ? { 'x-order-key': orderKey } : undefined,
       body: JSON.stringify(payload),
     }),
   getOrderInvoiceUrl: (orderId: string, orderKey?: string) =>
@@ -575,7 +572,7 @@ export const apiClient = {
   subscribeNewsletter: (payload: { email: string; topics: string[]; consentAccepted: boolean }) =>
     requestApi<NewsletterSubscriber>('/newsletter', { method: 'POST', body: JSON.stringify(payload) }),
   unsubscribeNewsletter: (email: string) =>
-    requestApi<NewsletterSubscriber>(`/newsletter/${encodeURIComponent(email)}/unsubscribe`, { method: 'PATCH' }),
+    requestApi<NewsletterSubscriber>('/newsletter/unsubscribe', { method: 'POST', body: JSON.stringify({ email }) }),
 
   publishArticle: (article: JournalArticle) =>
     requestApi<JournalArticle>('/articles', { method: 'POST', body: JSON.stringify(article) }),
@@ -623,4 +620,32 @@ export const apiClient = {
   fetchBackupJson: () => requestApi<Record<string, unknown>>('/admin/backup'),
   restoreBackupJson: (payload: Record<string, unknown>) =>
     requestApi<void>('/admin/restore', { method: 'POST', body: JSON.stringify(payload) }),
+
+  // Kundali Maker Leads & Chart Export
+  recordKundaliLead: (lead: Partial<KundaliLead>) =>
+    requestApi<KundaliLead>('/kundali/leads', { method: 'POST', body: JSON.stringify(lead) }),
+  fetchKundaliLeads: (limit = 200) =>
+    requestApi<KundaliLead[]>(`/kundali/leads?limit=${limit}`),
+  downloadKundaliLeadPdf: async (leadId: string, filename = 'Kundali.pdf'): Promise<boolean> => {
+    try {
+      const token = inMemoryAuthToken || '';
+      const res = await fetch(`${V1_PREFIX}/kundali/leads/${encodeURIComponent(leadId)}/pdf`, {
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) return false;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      return true;
+    } catch {
+      return false;
+    }
+  },
 };

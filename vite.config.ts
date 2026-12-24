@@ -59,11 +59,6 @@ export default defineConfig(() => {
                 test: /node_modules[\\/]three[\\/]/,
                 priority: 20,
               },
-              {
-                name: 'exceljs-vendor',
-                test: /node_modules[\\/](exceljs|jszip|readable-stream|unzipper|archiver|fstream|bluebird|sax|saxes)[\\/]/,
-                priority: 20,
-              },
             ],
           },
         },

@@ -5,17 +5,10 @@ import { GlassInput } from '../components/ui/GlassInput';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/seedData';
 import { AdminAnalyticsPayload, apiClient } from '../services/apiClient';
-import { exportWorkbookXlsx } from '../utils/excel';
+import { downloadSafeCsv, exportWorkbookXlsx } from '../utils/excel';
 
 function downloadCsv(filename: string, rows: string[][]) {
-  const csv = rows.map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadSafeCsv(filename, rows);
 }
 
 export const AdminReportsPage: React.FC = () => {

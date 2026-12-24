@@ -1,16 +1,19 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AdminLayout } from '../components/AdminLayout';
 import { GlassButton } from '../components/ui/GlassButton';
 import { GlassInput, GlassSelect } from '../components/ui/GlassInput';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/seedData';
+import { apiClient } from '../services/apiClient';
 import {
   ConsultationBooking,
   ConsultationServiceType,
   CustomerRecord,
+  KundaliLead,
   ProductOnDemandRequest,
   SupportTicket,
 } from '../types/store';
+import { downloadSafeCsv } from '../utils/excel';
 
 export const AdminCustomersPage: React.FC = () => {
   const {
@@ -34,7 +37,12 @@ export const AdminCustomersPage: React.FC = () => {
     updateSupportTicketStatus,
   } = useStore();
 
-  const [view, setView] = useState<'customers' | 'reviews' | 'consultations' | 'pod_tickets'>('customers');
+  const [view, setView] = useState<'customers' | 'reviews' | 'consultations' | 'pod_tickets' | 'kundali_leads'>('customers');
+  const [kundaliLeads, setKundaliLeads] = useState<KundaliLead[]>([]);
+  const [kundaliLoading, setKundaliLoading] = useState(false);
+  const [kundaliSearch, setKundaliSearch] = useState('');
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [inspectLead, setInspectLead] = useState<KundaliLead | null>(null);
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [newBlockedDate, setNewBlockedDate] = useState('2026-12-31');
   const [consultFilter, setConsultFilter] = useState<'all' | 'custom'>('all');
@@ -47,6 +55,51 @@ export const AdminCustomersPage: React.FC = () => {
   );
   const [ticketReplies, setTicketReplies] = useState<Record<string, string>>({});
 
+  useEffect(() => {
+    let active = true;
+    const loadLeads = async () => {
+      setKundaliLoading(true);
+      const res = await apiClient.fetchKundaliLeads(250);
+      if (active && res.ok && res.data) {
+        setKundaliLeads(res.data);
+      }
+      if (active) setKundaliLoading(false);
+    };
+    void loadLeads();
+    return () => {
+      active = false;
+    };
+  }, [view]);
+
+  const handleDownloadLeadPdf = async (lead: KundaliLead) => {
+    setDownloadingId(lead.id);
+    const safeName = lead.name.replace(/[^a-zA-Z0-9_-]+/g, '_') || 'Kundali';
+    await apiClient.downloadKundaliLeadPdf(lead.id, `Kundali_${safeName}_${lead.dob}.pdf`);
+    setDownloadingId(null);
+  };
+
+  const exportKundaliLeadsCsv = () => {
+    const rows = [
+      ['ID', 'Name', 'Gender', 'Birth Date', 'Birth Time', 'Birth Place', 'Lagna', 'Moon Rashi', 'Nakshatra', 'Pada', 'Phone', 'Email', 'Created At'],
+      ...kundaliLeads.map((k) => [
+        k.id,
+        k.name,
+        k.gender,
+        k.dob,
+        k.tob,
+        k.place,
+        k.lagnaName,
+        k.moonName,
+        k.nakshatra,
+        k.pada ?? 1,
+        k.phone || '',
+        k.email || '',
+        k.createdAt,
+      ]),
+    ];
+    downloadSafeCsv(`kundali_leads_${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  };
+
   const pendingRevCount = reviews.filter((r) => r.status === 'Pending').length;
 
   const exportCustomersCsv = () => {
@@ -54,7 +107,7 @@ export const AdminCustomersPage: React.FC = () => {
       ['ID', 'Name', 'Email', 'Phone', 'City', 'Orders', 'LTV INR', 'Tier'],
       ...customers.map((c) => [
         c.id,
-        `"${c.name}"`,
+        c.name,
         c.email,
         c.phone,
         c.city,
@@ -63,28 +116,29 @@ export const AdminCustomersPage: React.FC = () => {
         c.tier,
       ]),
     ];
-    const blob = new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `astro-logical-customers-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadSafeCsv(`astro-logical-customers-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   };
 
   return (
     <AdminLayout
-      title="Customers, Reviews, Consultations & Support"
-      subtitle="Customer directory, real-review moderation, Vaidik bookings, PoD quotes & support tickets"
+      title="Customers, Kundali Leads, Reviews & Support"
+      subtitle="Customer directory, Kundali Maker user leads with PDF export, real-review moderation & Vaidik bookings"
       headerActions={
-        <GlassButton type="button" size="sm" variant="outline" onClick={exportCustomersCsv}>
-          Export Customers CSV
-        </GlassButton>
+        view === 'kundali_leads' ? (
+          <GlassButton type="button" size="sm" variant="outline" onClick={exportKundaliLeadsCsv}>
+            Export Kundali Leads CSV
+          </GlassButton>
+        ) : (
+          <GlassButton type="button" size="sm" variant="outline" onClick={exportCustomersCsv}>
+            Export Customers CSV
+          </GlassButton>
+        )
       }
     >
       {/* Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-light-outline-variant/70 pb-3">
         {[
+          { id: 'kundali_leads' as const, label: `Kundali Maker Leads (${kundaliLeads.length})` },
           { id: 'customers' as const, label: `Customers (${customers.length})` },
           { id: 'reviews' as const, label: `Reviews Moderation (${pendingRevCount} pending)` },
           { id: 'consultations' as const, label: `Consultations & Slots (${consultations.length})` },
@@ -574,6 +628,315 @@ export const AdminCustomersPage: React.FC = () => {
               ))
             )}
           </section>
+        </div>
+      )}
+
+      {/* Tab 5: Kundali Maker Leads & Full Vector PDF Downloads */}
+      {view === 'kundali_leads' && (
+        <div className="flex flex-col gap-5">
+          {/* Top Metric Strip */}
+          <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="glass-card-elevated rounded-2xl p-5 flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface-variant">Total Kundalis Generated</span>
+              <span className="font-display text-headline-lg text-[#008F9E] tabular-nums font-bold">
+                {kundaliLeads.length}
+              </span>
+              <span className="font-mono text-mono-sm text-light-on-surface-variant">Storefront visitor horoscopes</span>
+            </div>
+            <div className="glass-card-elevated rounded-2xl p-5 flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface-variant">Unique Birth Cities</span>
+              <span className="font-display text-headline-lg text-light-on-surface tabular-nums font-bold">
+                {new Set(kundaliLeads.map((k) => k.place)).size}
+              </span>
+              <span className="font-mono text-mono-sm text-light-on-surface-variant">Across India & global locations</span>
+            </div>
+            <div className="glass-card-elevated rounded-2xl p-5 flex flex-col gap-1">
+              <span className="font-label text-label-sm text-light-on-surface-variant">Latest Lead Captured</span>
+              <span className="font-display text-headline-sm text-light-primary truncate">
+                {kundaliLeads[0] ? `${kundaliLeads[0].name} (${kundaliLeads[0].place})` : 'Awaiting first lead'}
+              </span>
+              <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                {kundaliLeads[0] ? new Date(kundaliLeads[0].createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Ready'}
+              </span>
+            </div>
+          </section>
+
+          {/* Search Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="w-full sm:max-w-md">
+              <GlassInput
+                type="text"
+                placeholder="Search by user name, city, lagna, rashi, or nakshatra..."
+                value={kundaliSearch}
+                onChange={(e) => setKundaliSearch(e.target.value)}
+              />
+            </div>
+            <span className="font-mono text-mono-sm text-light-on-surface-variant">
+              Showing {kundaliLeads.filter((k) => {
+                if (!kundaliSearch.trim()) return true;
+                const q = kundaliSearch.toLowerCase();
+                return (
+                  k.name.toLowerCase().includes(q) ||
+                  k.place.toLowerCase().includes(q) ||
+                  k.lagnaName.toLowerCase().includes(q) ||
+                  k.moonName.toLowerCase().includes(q) ||
+                  k.nakshatra.toLowerCase().includes(q) ||
+                  (k.phone && k.phone.includes(q)) ||
+                  (k.email && k.email.toLowerCase().includes(q))
+                );
+              }).length} of {kundaliLeads.length} leads
+            </span>
+          </div>
+
+          {/* Leads Table & Cards */}
+          <section className="glass-card rounded-2xl overflow-hidden">
+            {kundaliLoading ? (
+              <div className="p-12 text-center font-mono text-mono-sm text-light-on-surface-variant animate-pulse">
+                Loading Kundali Maker leads from database...
+              </div>
+            ) : kundaliLeads.length === 0 ? (
+              <div className="p-12 text-center flex flex-col items-center gap-2">
+                <span className="font-title text-title-lg text-light-on-surface">No Kundalis Generated Yet</span>
+                <p className="font-body text-body-sm text-light-on-surface-variant max-w-md">
+                  Whenever any visitor uses the Kundali Maker tool at `/kundali`, their complete birth chart and contact details will appear here automatically with one-click PDF downloads.
+                </p>
+              </div>
+            ) : (
+              <>
+                {/* Mobile Cards */}
+                <div className="md:hidden p-4 flex flex-col gap-3">
+                  {kundaliLeads
+                    .filter((k) => {
+                      if (!kundaliSearch.trim()) return true;
+                      const q = kundaliSearch.toLowerCase();
+                      return (
+                        k.name.toLowerCase().includes(q) ||
+                        k.place.toLowerCase().includes(q) ||
+                        k.lagnaName.toLowerCase().includes(q) ||
+                        k.moonName.toLowerCase().includes(q) ||
+                        k.nakshatra.toLowerCase().includes(q)
+                      );
+                    })
+                    .map((lead) => (
+                      <div key={lead.id} className="glass-subtle rounded-xl p-4 flex flex-col gap-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-title text-title-md text-light-on-surface font-semibold">{lead.name}</span>
+                          <span className="rounded-full bg-[#008F9E]/15 text-[#008F9E] border border-[#008F9E]/30 px-2.5 py-0.5 font-label text-xs">
+                            {lead.gender}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 text-xs font-mono text-light-on-surface-variant">
+                          <div>
+                            <span className="text-light-on-surface-variant/70">Birth:</span> {lead.dob} @ {lead.tob}
+                          </div>
+                          <div>
+                            <span className="text-light-on-surface-variant/70">Place:</span> {lead.place}
+                          </div>
+                          <div>
+                            <span className="text-light-on-surface-variant/70">Lagna:</span> {lead.lagnaName}
+                          </div>
+                          <div>
+                            <span className="text-light-on-surface-variant/70">Rashi:</span> {lead.moonName}
+                          </div>
+                          <div className="col-span-2">
+                            <span className="text-light-on-surface-variant/70">Nakshatra:</span> {lead.nakshatra} (Pada {lead.pada || 1})
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 pt-2 border-t border-light-outline-variant/40">
+                          <GlassButton
+                            type="button"
+                            size="xs"
+                            variant="primary"
+                            disabled={downloadingId === lead.id}
+                            onClick={() => void handleDownloadLeadPdf(lead)}
+                            className="flex-1"
+                          >
+                            {downloadingId === lead.id ? 'Generating PDF...' : 'Download Kundali PDF'}
+                          </GlassButton>
+                          <GlassButton
+                            type="button"
+                            size="xs"
+                            variant="secondary"
+                            onClick={() => setInspectLead(lead)}
+                          >
+                            Inspect Chart
+                          </GlassButton>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left font-body text-body-sm">
+                    <thead className="border-b border-light-outline-variant bg-light-surface-container-low font-label text-label-sm text-light-on-surface-variant">
+                      <tr>
+                        <th className="p-4">Devotee Name</th>
+                        <th className="p-4">Gender</th>
+                        <th className="p-4">Birth Date &amp; Time</th>
+                        <th className="p-4">Birth Place</th>
+                        <th className="p-4">Lagna (Asc)</th>
+                        <th className="p-4">Moon Sign (Rashi)</th>
+                        <th className="p-4">Nakshatra</th>
+                        <th className="p-4">Generated At</th>
+                        <th className="p-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-light-outline-variant/60">
+                      {kundaliLeads
+                        .filter((k) => {
+                          if (!kundaliSearch.trim()) return true;
+                          const q = kundaliSearch.toLowerCase();
+                          return (
+                            k.name.toLowerCase().includes(q) ||
+                            k.place.toLowerCase().includes(q) ||
+                            k.lagnaName.toLowerCase().includes(q) ||
+                            k.moonName.toLowerCase().includes(q) ||
+                            k.nakshatra.toLowerCase().includes(q) ||
+                            (k.phone && k.phone.includes(q)) ||
+                            (k.email && k.email.toLowerCase().includes(q))
+                          );
+                        })
+                        .map((lead) => (
+                          <tr key={lead.id} className="hover:bg-light-primary-container/20 transition-colors">
+                            <td className="p-4 font-semibold text-light-on-surface">
+                              <div className="flex flex-col">
+                                <span>{lead.name}</span>
+                                {(lead.email || lead.phone) && (
+                                  <span className="font-mono text-[11px] text-light-on-surface-variant">
+                                    {lead.email || lead.phone}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                            <td className="p-4 font-mono text-xs text-light-on-surface-variant">
+                              {lead.gender}
+                            </td>
+                            <td className="p-4 font-mono text-xs tabular-nums text-light-on-surface">
+                              {lead.dob} <span className="text-light-on-surface-variant">@ {lead.tob}</span>
+                            </td>
+                            <td className="p-4 text-light-on-surface">
+                              {lead.place}
+                            </td>
+                            <td className="p-4 font-mono text-xs font-semibold text-light-primary">
+                              {lead.lagnaName}
+                            </td>
+                            <td className="p-4 font-mono text-xs font-semibold text-[#008F9E]">
+                              {lead.moonName}
+                            </td>
+                            <td className="p-4 font-mono text-xs text-light-on-surface-variant">
+                              {lead.nakshatra} <span className="opacity-70">(P{lead.pada || 1})</span>
+                            </td>
+                            <td className="p-4 font-mono text-[11px] text-light-on-surface-variant tabular-nums">
+                              {new Date(lead.createdAt).toLocaleDateString('en-IN', {
+                                day: 'numeric',
+                                month: 'short',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </td>
+                            <td className="p-4 text-right">
+                              <div className="inline-flex items-center gap-2">
+                                <GlassButton
+                                  type="button"
+                                  size="xs"
+                                  variant="secondary"
+                                  onClick={() => setInspectLead(lead)}
+                                >
+                                  Inspect
+                                </GlassButton>
+                                <GlassButton
+                                  type="button"
+                                  size="xs"
+                                  variant="primary"
+                                  disabled={downloadingId === lead.id}
+                                  onClick={() => void handleDownloadLeadPdf(lead)}
+                                >
+                                  {downloadingId === lead.id ? 'Generating...' : 'Download PDF'}
+                                </GlassButton>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </section>
+
+          {/* Modal Inspector for Selected Kundali */}
+          {inspectLead && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+              <div className="glass-card-elevated rounded-2xl max-w-2xl w-full p-6 flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+                <div className="flex items-center justify-between border-b border-light-outline-variant/60 pb-3">
+                  <div>
+                    <h3 className="font-title text-title-lg text-light-on-surface">
+                      Kundali Chart: {inspectLead.name}
+                    </h3>
+                    <p className="font-mono text-xs text-light-on-surface-variant">
+                      {inspectLead.dob} · {inspectLead.tob} · {inspectLead.place} (Lat {inspectLead.lat}, Lon {inspectLead.lon})
+                    </p>
+                  </div>
+                  <GlassButton type="button" size="xs" variant="ghost" onClick={() => setInspectLead(null)}>
+                    ✕ Close
+                  </GlassButton>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
+                  <div className="glass-subtle rounded-xl p-3 flex flex-col">
+                    <span className="text-light-on-surface-variant text-[11px]">Ascendant (Lagna)</span>
+                    <span className="font-bold text-light-on-surface text-sm">{inspectLead.lagnaName}</span>
+                    <span className="text-light-on-surface-variant">{inspectLead.lagnaDeg?.toFixed(2)}°</span>
+                  </div>
+                  <div className="glass-subtle rounded-xl p-3 flex flex-col">
+                    <span className="text-light-on-surface-variant text-[11px]">Moon Sign (Rashi)</span>
+                    <span className="font-bold text-light-on-surface text-sm">{inspectLead.moonName}</span>
+                  </div>
+                  <div className="glass-subtle rounded-xl p-3 flex flex-col">
+                    <span className="text-light-on-surface-variant text-[11px]">Nakshatra</span>
+                    <span className="font-bold text-light-on-surface text-sm">{inspectLead.nakshatra}</span>
+                    <span className="text-light-on-surface-variant">Pada {inspectLead.pada || 1}</span>
+                  </div>
+                  <div className="glass-subtle rounded-xl p-3 flex flex-col">
+                    <span className="text-light-on-surface-variant text-[11px]">Ayanamsa (Lahiri)</span>
+                    <span className="font-bold text-light-on-surface text-sm">{inspectLead.ayanamsa?.toFixed(2)}°</span>
+                  </div>
+                </div>
+
+                {inspectLead.planets && inspectLead.planets.length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    <span className="font-label text-label-sm text-light-on-surface font-semibold">Planetary Coordinates</span>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-mono">
+                      {inspectLead.planets.map((p, idx) => (
+                        <div key={idx} className="glass-subtle rounded-lg p-2.5 flex items-center justify-between">
+                          <div>
+                            <span className="font-bold text-light-primary">{p.name} ({p.code})</span>
+                            <div className="text-[11px] text-light-on-surface-variant">House {p.house} · {p.rashi}</div>
+                          </div>
+                          {p.degreeInRashi !== undefined && (
+                            <span className="tabular-nums text-[11px] text-light-on-surface-variant">{p.degreeInRashi.toFixed(1)}°</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-3 pt-3 border-t border-light-outline-variant/60">
+                  <GlassButton
+                    type="button"
+                    size="sm"
+                    variant="primary"
+                    disabled={downloadingId === inspectLead.id}
+                    onClick={() => void handleDownloadLeadPdf(inspectLead)}
+                  >
+                    {downloadingId === inspectLead.id ? 'Generating PDF...' : 'Download Official Kundali PDF'}
+                  </GlassButton>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </AdminLayout>

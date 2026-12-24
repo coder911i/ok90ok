@@ -100,7 +100,7 @@ export const AdminSettingsPage: React.FC = () => {
   return (
     <AdminLayout
       title="Website Settings, Notification Templates & Backups"
-      subtitle="General GST/legal config, DLT/WhatsApp message templates, JSON backup/restore & security audit trail"
+      subtitle="General GST/legal config, Email/WhatsApp message templates, JSON backup/restore & security audit trail"
       headerActions={
         <GlassButton type="button" size="sm" variant="primary" onClick={handleSave}>
           Save Settings
@@ -296,10 +296,10 @@ export const AdminSettingsPage: React.FC = () => {
 
           <section className="glass-card rounded-2xl p-5 sm:p-6 flex flex-col gap-4">
             <h2 className="font-title text-title-lg text-light-on-surface">
-              Customer Notification Templates (Email / DLT SMS / Pre-approved WhatsApp)
+              Customer Notification Templates (Email &amp; WhatsApp)
             </h2>
             <GlassInput
-              label="Order Confirmation SMS (India DLT)"
+              label="Order Confirmation Message (Email / WhatsApp)"
               type="text"
               value={draft.notificationTemplates.orderConfirmSms}
               onChange={(e) =>

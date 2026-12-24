@@ -352,7 +352,7 @@ export interface UserProfile {
   email: string;
   emailUpdates: boolean;
   isSignedIn: boolean;
-  authProvider: 'Guest' | 'Google OAuth' | 'Mobile OTP' | 'Email & Password';
+  authProvider: 'Guest' | 'Google OAuth' | 'Mobile OTP' | 'Email OTP' | 'Email & Password';
   googleFirstDiscountEligible: boolean;
   sessions: UserSession[];
 }
@@ -779,6 +779,41 @@ export interface InHouseSale {
   deductInventory?: boolean;
   notes?: string;
   createdBy: string;
+  createdAt: string;
+}
+
+export interface KundaliPlanetSummary {
+  code: string;
+  name: string;
+  rashi: string;
+  degreeInRashi?: number;
+  house: number;
+  nakshatra?: string;
+  pada?: number;
+}
+
+export interface KundaliLead {
+  id: string;
+  name: string;
+  gender: string;
+  dob: string;
+  tob: string;
+  place: string;
+  lat: number;
+  lon: number;
+  ayanamsa?: number;
+  lagnaName: string;
+  lagnaIndex?: number;
+  lagnaDeg?: number;
+  moonName: string;
+  sunName?: string;
+  nakshatra: string;
+  pada?: number;
+  mulank?: number;
+  bhagyank?: number;
+  phone?: string;
+  email?: string;
+  planets?: KundaliPlanetSummary[];
   createdAt: string;
 }
 

@@ -737,8 +737,15 @@ export const HeroCelestial3D: React.FC<{ className?: string }> = ({ className = 
         updateScene(2.4, 0.016);
         renderer.render(scene, camera);
 
+        let isInViewport = true;
+        const startLoop = () => {
+          if (disposed || prefersReducedMotion || !isInViewport) return;
+          if (isSoftwareGl) afterDraw(() => tick());
+          else frameId = requestAnimationFrame(tick);
+        };
+
         const tick = (timestamp?: number) => {
-          if (disposed) return;
+          if (disposed || !isInViewport) return;
           timer.update(timestamp);
           const delta = timer.getDelta();
           const elapsed = timer.getElapsed() + 2.4;
@@ -748,12 +755,30 @@ export const HeroCelestial3D: React.FC<{ className?: string }> = ({ className = 
           else frameId = requestAnimationFrame(tick);
         };
 
-        if (!prefersReducedMotion) {
-          if (isSoftwareGl) afterDraw(() => tick());
-          else frameId = requestAnimationFrame(tick);
+        let intersectionObserver: IntersectionObserver | null = null;
+        if (typeof IntersectionObserver !== 'undefined') {
+          intersectionObserver = new IntersectionObserver(
+            (entries) => {
+              const visible = entries.some((entry) => entry.isIntersecting);
+              if (visible === isInViewport) return;
+              isInViewport = visible;
+              if (visible) {
+                timer.update();
+                startLoop();
+              } else {
+                cancelAnimationFrame(frameId);
+                clearTimeout(frameId);
+              }
+            },
+            { threshold: 0.05 }
+          );
+          intersectionObserver.observe(container);
         }
 
+        startLoop();
+
         cleanupGpu = () => {
+          intersectionObserver?.disconnect();
           timer.dispose();
           envTex.dispose();
           zodiacTex.dispose();

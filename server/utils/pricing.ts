@@ -9,6 +9,71 @@ export interface CouponValidationOutcome {
   reason?: string;
 }
 
+export function rehydrateAuthoritativeCartItems(rawItems: CartItem[], products: Product[]): CartItem[] {
+  if (!Array.isArray(rawItems) || rawItems.length === 0) {
+    throw new Error('At least one cart item is required.');
+  }
+
+  return rawItems.map((raw) => {
+    const product = products.find((p) => p.id === raw.productId);
+    if (!product || product.publishStatus !== 'published') {
+      throw new Error(`Product ${raw.productId} is not available for purchase.`);
+    }
+
+    const qty = Number(raw.quantity);
+    if (!Number.isInteger(qty) || qty < 1) {
+      throw new Error(`Invalid quantity for ${product.name}. Quantity must be a positive whole number.`);
+    }
+    const minQty = Math.max(1, product.minQty || 1);
+    const maxQty = Math.max(minQty, product.maxQty || 99);
+    if (qty < minQty || qty > maxQty) {
+      throw new Error(`Quantity for ${product.name} must be between ${minQty} and ${maxQty}.`);
+    }
+
+    const hasVariants = Array.isArray(product.variants) && product.variants.length > 0;
+    const variant = hasVariants
+      ? product.variants.find(
+          (v) =>
+            (raw.variantId && v.id === raw.variantId) ||
+            (raw.sku && v.sku === raw.sku)
+        )
+      : undefined;
+
+    if (hasVariants && !variant) {
+      throw new Error(`Selected variant for ${product.name} was not found.`);
+    }
+    if (variant && !variant.available && product.stockStatus !== 'pre_order') {
+      throw new Error(`Selected variant for ${product.name} (${variant.label}) is currently unavailable.`);
+    }
+    if (!variant && product.stockStatus === 'out_of_stock') {
+      throw new Error(`${product.name} is currently out of stock.`);
+    }
+
+    const unitPrice = Number(variant ? variant.price : product.price);
+    const unitMrp = Number(variant ? variant.mrp : product.mrp);
+    const braceletSize = raw.braceletSize || variant?.braceletSize;
+    const customSizeCharge =
+      braceletSize === 'Custom'
+        ? Math.max(0, Number(variant?.customSizeCharge ?? 200))
+        : 0;
+
+    return {
+      ...raw,
+      variantId: variant?.id,
+      sku: variant?.sku || product.sku,
+      variantLabel: variant?.label || raw.variantLabel || product.subtitle,
+      mukhi: variant?.mukhi ?? raw.mukhi,
+      beadSizeMm: variant?.beadSizeMm ?? raw.beadSizeMm,
+      braceletSize,
+      customSizeCharge,
+      quantity: qty,
+      unitPrice,
+      unitMrp: Math.max(unitPrice, unitMrp),
+      imageKey: variant?.imageKey || product.imageKey,
+    };
+  });
+}
+
 export function evaluateCoupon(
   coupons: PromoCoupon[],
   code: string | undefined,
@@ -151,7 +216,8 @@ export function computeOrderPricing(params: {
     const netShare = subtotal > 0 ? (itemLine / subtotal) * taxableProductValue : 0;
     totalGst += Math.round((netShare * gstRate) / (100 + gstRate));
   }
-  const isIntraState = stateCode === '09';
+  const cleanState = String(stateCode || '').trim().toUpperCase();
+  const isIntraState = cleanState === '09' || cleanState === 'UP' || cleanState.includes('UTTAR PRADESH');
   const cgstAmount = isIntraState ? Math.floor(totalGst / 2) : 0;
   const sgstAmount = isIntraState ? totalGst - cgstAmount : 0;
   const igstAmount = isIntraState ? 0 : totalGst;

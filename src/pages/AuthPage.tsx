@@ -8,6 +8,7 @@ import { apiClient, setInMemoryAuthToken } from '../services/apiClient';
 export const AuthPage: React.FC = () => {
   const { profile, updateProfile, signInWithGoogle, signInWithOtp, signOutCustomer, navigate } = useStore();
   const [authTab, setAuthTab] = useState<'otp' | 'email' | 'google'>('otp');
+  const [otpChannel, setOtpChannel] = useState<'email' | 'phone'>('email');
   const [emailMode, setEmailMode] = useState<'login' | 'signup'>('login');
   const [fullName, setFullName] = useState(profile.fullName || '');
   const [phone, setPhone] = useState(profile.phone || '+91 ');
@@ -63,9 +64,33 @@ export const AuthPage: React.FC = () => {
 
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (otpChannel === 'email') {
+      const cleanEmail = email.trim();
+      if (!cleanEmail || !cleanEmail.includes('@')) {
+        setError('Enter a valid email address for free OTP verification.');
+        return;
+      }
+      setError('');
+      setSubmitting(true);
+      const res = await apiClient.sendOtp({ email: cleanEmail });
+      setSubmitting(false);
+      if (!res.ok || !res.data) {
+        setError(res.message || 'Unable to send Email OTP.');
+        return;
+      }
+      setChallengeId(res.data.challengeId);
+      setOtpHint(
+        res.data.delivery === 'preview' && res.data.devOtp
+          ? `Preview OTP code: ${res.data.devOtp}`
+          : `Enter the 6-digit OTP sent to ${cleanEmail}.`
+      );
+      setOtpSent(true);
+      return;
+    }
+
     const digits = phone.replace(/\D/g, '');
     if (digits.length < 10) {
-      setError('Enter a valid 10-digit Indian mobile number.');
+      setError('Enter a valid 10-digit WhatsApp / mobile number.');
       return;
     }
     setError('');
@@ -79,8 +104,8 @@ export const AuthPage: React.FC = () => {
     setChallengeId(res.data.challengeId);
     setOtpHint(
       res.data.delivery === 'preview' && res.data.devOtp
-        ? `Preview SMS gateway code: ${res.data.devOtp}`
-        : 'Enter the 6-digit OTP sent via SMS.'
+        ? `Preview gateway code: ${res.data.devOtp}`
+        : 'Enter the 6-digit OTP sent via WhatsApp.'
     );
     setOtpSent(true);
   };
@@ -92,13 +117,15 @@ export const AuthPage: React.FC = () => {
       setError('Enter the 6-digit OTP code.');
       return;
     }
+    const target = otpChannel === 'email' ? email.trim() : phone.trim();
     setError('');
     setSubmitting(true);
     const res = await apiClient.verifyOtp({
       challengeId: challengeId || undefined,
-      target: phone.trim(),
+      target,
       otp: cleanOtp,
       fullName: fullName.trim(),
+      email: otpChannel === 'email' ? email.trim() : undefined,
     });
     setSubmitting(false);
     if (!res.ok || !res.data) {
@@ -106,7 +133,21 @@ export const AuthPage: React.FC = () => {
       return;
     }
     setInMemoryAuthToken(res.data.token);
-    signInWithOtp(res.data.phone || phone, res.data.fullName || fullName);
+    if (otpChannel === 'email') {
+      updateProfile({
+        ...profile,
+        fullName: res.data.fullName || fullName || profile.fullName,
+        email: res.data.email || email.trim(),
+        isSignedIn: true,
+        authProvider: 'Email OTP',
+        sessions: [
+          { id: `sess-${Date.now()}`, device: 'Email OTP Verified · Browser', location: 'India', lastActive: 'Just now', current: true },
+          ...profile.sessions.map((s) => ({ ...s, current: false })),
+        ],
+      });
+    } else {
+      signInWithOtp(res.data.phone || phone, res.data.fullName || fullName);
+    }
     navigate('profile');
   };
 
@@ -168,7 +209,7 @@ export const AuthPage: React.FC = () => {
                     : 'bg-white/40 text-light-on-surface-variant hover:bg-white/70'
                 }`}
               >
-                Mobile OTP
+                Email / WhatsApp OTP
               </button>
               <button
                 type="button"
@@ -182,7 +223,7 @@ export const AuthPage: React.FC = () => {
                     : 'bg-white/40 text-light-on-surface-variant hover:bg-white/70'
                 }`}
               >
-                Email &amp; Password
+                Password Login
               </button>
               <button
                 type="button"
@@ -203,6 +244,33 @@ export const AuthPage: React.FC = () => {
             <div className="p-6 md:p-8 flex flex-col gap-5">
               {authTab === 'otp' ? (
                 <form onSubmit={otpSent ? handleVerifyOtp : handleSendOtp} className="flex flex-col gap-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <GlassButton
+                      type="button"
+                      size="sm"
+                      variant={otpChannel === 'email' ? 'primary' : 'secondary'}
+                      onClick={() => {
+                        setOtpChannel('email');
+                        setOtpSent(false);
+                        setError('');
+                      }}
+                    >
+                      Free Email OTP
+                    </GlassButton>
+                    <GlassButton
+                      type="button"
+                      size="sm"
+                      variant={otpChannel === 'phone' ? 'primary' : 'secondary'}
+                      onClick={() => {
+                        setOtpChannel('phone');
+                        setOtpSent(false);
+                        setError('');
+                      }}
+                    >
+                      WhatsApp OTP
+                    </GlassButton>
+                  </div>
+
                   <GlassInput
                     label="Full Name (Optional)"
                     type="text"
@@ -210,19 +278,31 @@ export const AuthPage: React.FC = () => {
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Aarav Sharma"
                   />
-                  <GlassInput
-                    label="Mobile Number"
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 98100 44210"
-                    className="font-mono"
-                    required
-                  />
+
+                  {otpChannel === 'email' ? (
+                    <GlassInput
+                      label="Email Address"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      required
+                    />
+                  ) : (
+                    <GlassInput
+                      label="WhatsApp / Mobile Number"
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+91 98100 44210"
+                      className="font-mono"
+                      required
+                    />
+                  )}
 
                   {otpSent && (
                     <GlassInput
-                      label={otpHint || 'Enter 6-Digit SMS OTP'}
+                      label={otpHint || 'Enter 6-Digit OTP'}
                       type="text"
                       maxLength={6}
                       value={otpCode}
@@ -241,11 +321,11 @@ export const AuthPage: React.FC = () => {
 
                   <div className="flex flex-wrap items-center gap-3 pt-2">
                     <GlassButton type="submit" variant="primary" size="lg" loading={submitting}>
-                      {otpSent ? 'Verify OTP & Continue' : 'Send Verification OTP'}
+                      {otpSent ? 'Verify OTP & Continue' : otpChannel === 'email' ? 'Send Free Email OTP' : 'Send WhatsApp OTP'}
                     </GlassButton>
                     {otpSent && (
                       <GlassButton variant="secondary" size="lg" onClick={() => setOtpSent(false)}>
-                        Change Number
+                        Change {otpChannel === 'email' ? 'Email' : 'Number'}
                       </GlassButton>
                     )}
                   </div>

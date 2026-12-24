@@ -580,24 +580,41 @@ test('Reviews enforce server-side verifiedPurchase, spam guard, Pending status, 
   assert.equal(rptJson.data.reports.length, 1);
 });
 
-test('POST /products/:id/3d/generate returns honest unconfigured status when env endpoint is absent', async () => {
-  const prod = store.getProducts()[0];
-  const res = await fetch(`${baseUrl}/products/${encodeURIComponent(prod.id)}/3d/generate`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${adminToken}`,
-    },
-    body: JSON.stringify({ sourceImageUrl: 'https://example.com/item.jpg' }),
-  });
-  assert.equal(res.status, 200);
-  const json = (await res.json()) as {
-    success: boolean;
-    configured: boolean;
-    data: { model3d?: { status: string; provider?: string } };
+test('Kundali leads: record lead and fetch via staff guard', async () => {
+  const leadPayload = {
+    name: 'Aarav Sharma',
+    gender: 'Male',
+    dob: '1995-08-15',
+    tob: '07:30',
+    place: 'Varanasi',
+    lat: 25.3176,
+    lon: 82.9739,
+    ayanamsa: 23.85,
+    lagnaName: 'Kanya',
+    moonName: 'Mesha',
+    sunName: 'Simha',
+    nakshatra: 'Ashwini',
+    pada: 1,
+    mulank: 6,
+    bhagyank: 2,
+    phone: '9876543210',
+    email: 'aarav@example.com',
   };
-  assert.equal(json.success, true);
-  assert.equal(json.configured, false);
-  assert.equal(json.data.model3d?.status, 'failed');
-  assert.equal(json.data.model3d?.provider, 'unconfigured');
+  const createRes = await fetch(`${baseUrl}/kundali/leads`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(leadPayload),
+  });
+  assert.equal(createRes.status, 201);
+  const createJson = (await createRes.json()) as { success: boolean; data: { id: string; name: string } };
+  assert.equal(createJson.success, true);
+  assert.equal(createJson.data.name, 'Aarav Sharma');
+
+  const listRes = await fetch(`${baseUrl}/kundali/leads`, {
+    headers: { Authorization: `Bearer ${adminToken}` },
+  });
+  assert.equal(listRes.status, 200);
+  const listJson = (await listRes.json()) as { success: boolean; data: Array<{ id: string; name: string }> };
+  assert.equal(listJson.success, true);
+  assert.ok(listJson.data.some((l) => l.name === 'Aarav Sharma'));
 });

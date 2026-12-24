@@ -199,9 +199,11 @@ export const ProductOnDemandPage: React.FC = () => {
               placeholder="Include knotting style, capping metal, ring size, or certification preference..."
             />
 
-            <GlassButton type="submit" variant="primary" size="lg" className="self-start">
-              Submit Custom Quote Request
-            </GlassButton>
+            <div className="flex justify-center pt-1">
+              <GlassButton type="submit" variant="primary" size="lg">
+                Submit Custom Quote Request
+              </GlassButton>
+            </div>
           </form>
 
           {/* Active Custom Requests & Quote Approval */}

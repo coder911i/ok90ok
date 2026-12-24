@@ -17,11 +17,11 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ title, subtitle, heade
 
   const navItems: { route: PageRoute; icon: string; label: string; ownerOnly?: boolean }[] = [
     { route: 'admin-dashboard', icon: 'dashboard', label: 'Executive Dashboard' },
-    { route: 'admin-products', icon: 'inventory_2', label: 'Products, Variants & 3D' },
+    { route: 'admin-products', icon: 'inventory_2', label: 'Products & Inventory' },
     { route: 'admin-sales', icon: 'point_of_sale', label: 'Sales & Partners' },
     { route: 'admin-orders', icon: 'local_shipping', label: 'Orders & Shiprocket' },
     { route: 'admin-payments', icon: 'payments', label: 'Payments & Refunds' },
-    { route: 'admin-customers', icon: 'group', label: 'Customers & Reviews' },
+    { route: 'admin-customers', icon: 'group', label: 'Customers & Kundali Leads' },
     { route: 'admin-cms', icon: 'campaign', label: 'Coupons, CMS & Blog' },
     { route: 'admin-reports', icon: 'analytics', label: 'Reports & Excel Export' },
     { route: 'admin-settings', icon: 'settings', label: 'Settings & Backups', ownerOnly: true },

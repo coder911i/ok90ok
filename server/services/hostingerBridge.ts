@@ -11,6 +11,30 @@ import type {
 import { StoreDatabase } from '../db.ts';
 import { isRealEnvValue } from '../utils/env.ts';
 
+export function isHostingerBridgeConfigured(): boolean {
+  const configured = process.env.HOSTINGER_BACKEND_URL?.trim();
+  if (!configured || !isRealEnvValue(configured)) return false;
+  try {
+    const bridgeOrigin = new URL(configured).origin.toLowerCase();
+    const frontendOrigins = (process.env.FRONTEND_URL || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((s) => {
+        try {
+          return new URL(s).origin.toLowerCase();
+        } catch {
+          return '';
+        }
+      })
+      .filter(Boolean);
+    if (frontendOrigins.includes(bridgeOrigin)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function getHostingerBaseUrl(): string {
   const configured = process.env.HOSTINGER_BACKEND_URL?.trim();
   if (configured && isRealEnvValue(configured)) {
@@ -24,13 +48,14 @@ export function getHostingerBaseUrl(): string {
       // Fallback below
     }
   }
-  return 'https://astrologicalsolutions.astrologicalsolutions.in';
+  return 'https://astrologicalsolutions.in';
 }
 
 export function resolveHostingerMediaUrl(raw?: string | null): string | undefined {
   const clean = String(raw || '').trim();
   if (!clean) return undefined;
   if (/^https?:\/\//i.test(clean)) return clean;
+  if (!isHostingerBridgeConfigured()) return clean.startsWith('/') ? clean : `/${clean}`;
   if (clean.startsWith('/')) return `${getHostingerBaseUrl()}${clean}`;
   return `${getHostingerBaseUrl()}/${clean}`;
 }

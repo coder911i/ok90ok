@@ -14,7 +14,7 @@ import {
   ProductOptionDefinition,
   PublishStatus,
 } from '../types/store';
-import { exportWorkbookXlsx, parseProductSpreadsheet } from '../utils/excel';
+import { downloadSafeCsv, exportWorkbookXlsx, parseProductSpreadsheet } from '../utils/excel';
 
 export const AdminProductsPage: React.FC = () => {
   const {
@@ -32,7 +32,6 @@ export const AdminProductsPage: React.FC = () => {
     toggleCategoryVisibility,
     updateCategoryConfig,
     addCategoryConfig,
-    generateProduct3D,
     updateProduct3DStatus,
   } = useStore();
 
@@ -99,7 +98,7 @@ export const AdminProductsPage: React.FC = () => {
       ...products.map((p) => [
         p.id,
         p.sku,
-        `"${p.name}"`,
+        p.name,
         p.category,
         String(p.mrp),
         String(p.price),
@@ -108,13 +107,7 @@ export const AdminProductsPage: React.FC = () => {
         p.certificateAvailable ? p.certNumber : 'Not Available',
       ]),
     ];
-    const blob = new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `astro-logical-catalogue-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadSafeCsv(`astro-logical-catalogue-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   };
 
   const handleExportProductsXlsx = () => {
@@ -183,18 +176,6 @@ export const AdminProductsPage: React.FC = () => {
     setCustom3dUrl(prod.model3d?.modelUrl || '');
     setModel3dFeedback(null);
     setMediaNotice(null);
-  };
-
-  const handleTrigger3D = async () => {
-    if (!editingProd) return;
-    setModel3dBusy(true);
-    setModel3dFeedback(null);
-    const res = await generateProduct3D(editingProd.id, editingProd.imageUrl);
-    setModel3dBusy(false);
-    setModel3dFeedback(res.message);
-    if (res.asset) {
-      setEditingProd((prev) => (prev ? { ...prev, model3d: res.asset } : null));
-    }
   };
 
   const handleUpdate3D = async (payload: Partial<Product3DAsset>, okMsg: string) => {
@@ -427,7 +408,7 @@ export const AdminProductsPage: React.FC = () => {
                 onChange={(e) => setNewCertAvail(e.target.checked)}
                 className="w-4 h-4 accent-light-primary"
               />
-              <span>ISO Certificate Issued</span>
+              <span>Lab Certificate Issued</span>
             </label>
             <GlassButton type="submit" size="sm" variant="primary" className="sm:ml-auto">
               Save SKU
@@ -1445,21 +1426,12 @@ export const AdminProductsPage: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="font-title text-title-md">
-                    3D Inspection Asset ({editingProd.model3d?.status || 'none'})
+                    3D Model Asset ({editingProd.model3d?.status || 'none'})
                   </span>
                   <p className="font-body text-xs text-light-on-surface-variant">
-                    Only approved .glb/.gltf models are published in Inspect Item. Unconfigured pipelines stay honest with studio fallback.
+                    Attach an approved .glb/.gltf model URL manually for the storefront interactive 3D viewer.
                   </p>
                 </div>
-                <GlassButton
-                  type="button"
-                  size="xs"
-                  variant="secondary"
-                  disabled={model3dBusy}
-                  onClick={() => void handleTrigger3D()}
-                >
-                  {model3dBusy ? 'Working...' : 'Generate 3D Draft'}
-                </GlassButton>
               </div>
               {editingProd.model3d?.notes && (
                 <p className="font-mono text-xs text-light-on-surface-variant glass-subtle rounded-lg px-3 py-2">

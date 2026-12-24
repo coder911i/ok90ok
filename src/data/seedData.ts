@@ -245,7 +245,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     featuredGroup: 'Premium Rudraksh',
     tags: ['5 mukhi', 'rudraksh', '8mm', 'nepal', 'guru', 'japa'],
     relatedIds: ['prod-1mukhi', 'prod-7mukhi-bracelet', 'prod-yantra'],
-    labStandard: 'X-Ray ISO',
+    labStandard: 'Soft X-Ray Tested',
     certNumber: 'LC-9955',
     certificateAvailable: true,
     certificateLab: 'IGS Verification Lab, New Delhi',
@@ -266,7 +266,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     ],
     threeModelKind: 'rudraksha',
     description:
-      'Authentic Himalayan 5 Mukhi (Panchmukhi) Rudraksh available across multiple Mukhi counts and calibrated bead diameters from 4 mm to 14 mm. Each variant carries its own verified SKU, stock, and price.',
+      '• Origin: Natural Himalayan Elaeocarpus ganitrus seed from Sankhuwasabha, Eastern Nepal.\n• Variants: Calibrated Mukhi counts and bead diameters from 6 mm to 14 mm.\n• Authenticity: Batch-verified microscopy, density immersion, and Soft X-Ray testing.\n• Fulfilment: Each variant carries an independent SKU, stock count, and silk cord.',
     variants: [
       {
         id: 'var-5m-6mm',
@@ -395,7 +395,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     featuredGroup: 'AMMOGH™ Premium Collection',
     tags: ['1 mukhi', 'surya', 'ammogh', 'gold cap', 'rudraksh'],
     relatedIds: ['prod-5mukhi', 'prod-pukhraj', 'prod-yantra'],
-    labStandard: 'X-Ray ISO',
+    labStandard: 'Soft X-Ray Tested',
     certNumber: 'LC-9921',
     certificateAvailable: true,
     certificateLab: 'IGS Verification Lab',
@@ -414,7 +414,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     ],
     threeModelKind: 'rudraksha',
     description:
-      'Authentic crescent-shaped Ek Mukhi Rudraksh verified via non-destructive X-ray internal seed-chamber imaging. Aligned with Surya for steady focus and sovereign calm.',
+      '• Form: Natural crescent-shaped (Kaju) Ek Mukhi Rudraksh aligned with Surya.\n• Verification: Single internal seed compartment verified via soft X-ray imaging.\n• Mountings: Available loose, in 925 sterling silver cap, or 22K hallmarked gold cap.\n• Packaging: Supplied in a tamper-evident box with X-ray lab report LC-9921.',
     variants: [
       {
         id: 'var-1m-loose',
@@ -512,7 +512,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     ],
     threeModelKind: 'gemstone',
     description:
-      'Natural, unheated, and untreated Ceylon Yellow Sapphire (Pukhraj) graded for Jyotish wear, with full origin and treatment disclosure.',
+      '• Variety: Natural, unheated, and untreated Ceylon Yellow Sapphire (Corundum).\n• Origin: Ethically sourced from Ratnapura mines, Sri Lanka (4.20 ct / 4.62 Ratti).\n• Lab Check: FTIR and microscopic inspection confirms zero heat or beryllium diffusion.\n• Presentation: Available loose or fitted in an open-back Panchdhatu ring.',
     variants: [
       {
         id: 'var-pukh-420-loose',
@@ -588,7 +588,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     gallery: [{ label: 'Primary View', imageKey: 'blueSapphire', caption: 'Untreated Ceylon Royal Blue Neelam' }],
     threeModelKind: 'gemstone',
     description:
-      'Ethically sourced velvety royal blue Neelam without heat or beryllium diffusion. Graded for transparent luster and natural internal clarity.',
+      '• Variety: Untreated natural Ceylon Blue Sapphire (3.65 ct, velvety royal blue).\n• Origin: Ratnapura, Sri Lanka · Associated with Shani (Saturn).\n• Verification: Spectroscopic and microscopic inspection confirms zero thermal treatment.\n• Dispatch: Supplied sealed with ISO verification report LC-9940.',
     variants: [
       {
         id: 'var-neelam-365',
@@ -652,7 +652,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     ],
     threeModelKind: 'yantra',
     description:
-      'Precision-cast three-dimensional Meru Shri Yantra crafted in sacred Panchdhatu alloy for home altar and Brahmasthan Vastu harmony.',
+      '• Construction: Solid precision-cast 3D Meru Shri Yantra in five-metal Panchdhatu alloy.\n• Geometry: Stepped Kurma-Prishtha elevation with 9 interlocking Avaranas.\n• Editions: Available in 3.5 in (420 g) Standard and 5.0 in (850 g) Temple sizes.\n• Placement: Suited for home altar worship and Brahmasthan Vastu balance.',
     variants: [
       {
         id: 'var-yantra-35',
@@ -727,7 +727,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     gallery: [{ label: 'Aperture View', imageKey: 'shankh', caption: 'Clean right-opening spiral chamber' }],
     threeModelKind: 'crystal',
     description:
-      'Genuine right-handed Dakshinavarti Shankh selected for Ishan (North-East) altar placement and Chandra lunar serenity during daily pooja.',
+      '• Type: Natural right-spiraling Dakshinavarti (Valampuri) Turbinella pyrum shell.\n• Dimensions: 13 cm altar size (~310 g) harvested from Indian Ocean coastal waters.\n• Verification: Inspected for natural chiral spiral and zero resin fill.\n• Included: Brass tripod stand, velvet pouch, and Ganga Jal cleansed finish.',
     variants: [
       {
         id: 'var-shankh-13cm',
@@ -786,7 +786,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     gallery: [{ label: 'Full Tree', imageKey: 'crystalTree', caption: 'Hand-wound pure copper branches on quartz base' }],
     threeModelKind: 'crystal',
     description:
-      'Hand-twisted natural gemstone tree set on an organic quartz cluster base, designed for North (Kuber Sthan) Vastu desk placement.',
+      '• Craft: Hand-twisted pure copper wire branches with tumbled Citrine & Rose Quartz chips.\n• Base: Mounted on an organic natural quartz cluster base (Mohs hardness 7).\n• Options: Available in 300-bead (22 cm) Standard and 500-bead (28 cm) Executive editions.\n• Placement: Recommended for North (Kuber Sthan) study or work desk placement.',
     variants: [
       {
         id: 'var-tree-300',
@@ -861,7 +861,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     gallery: [{ label: 'Wrist Bracelet', imageKey: 'tulsiMala', caption: 'Dual-strand stretch thread with 8 mm beads' }],
     threeModelKind: 'rudraksha',
     description:
-      'Hand-strung 8 mm natural gemstone bracelet tailored to your exact wrist size (S, M, L, XL, or Custom cm/inches). Custom measurements are carried straight into studio stringing and fulfillment notes.',
+      '• Composition: Hand-strung 8 mm natural Navagraha beads paired with Pyrite & 925 spacer.\n• Sizing: Available in S, M, L, XL, or Custom cm/inches fit (+₹200 studio sizing).\n• Strength: Strung on dual-strand silicon elastic with spare thread included.\n• Verification: Verified natural stone density with lab reference LC-9962.',
     variants: [
       {
         id: 'var-brc-s',
@@ -973,7 +973,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     gallery: [{ label: 'Amber Apothecary Bottle', imageKey: 'heroNavagraha', caption: '100 ml fine atomiser mist' }],
     threeModelKind: 'yantra',
     description:
-      'Pure Kannauj-distilled Sandalwood, Camphor, and Guggal resin aromatic mist crafted for calm morning meditation, Vastu space clearing, and sandhya aarti without harsh chemical aerosol propellants.',
+      '• Botanicals: Steam-distilled Mysore Sandalwood, Camphor, and Himalayan Guggal hydrosol.\n• Process: Traditional Kannauj copper-still (Deg-Bhapka) distillation without aerosols.\n• Purity: Alcohol-free formula safe around brass altar lamps and puja fabrics.\n• Sizes: Available in 100 ml amber glass atomiser and 200 ml twin refill pack.',
     variants: [
       {
         id: 'var-mist-100',
@@ -1051,7 +1051,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     gallery: [{ label: 'Altar Set', imageKey: 'shriYantra', caption: 'Natural river-worn markings with brass yoni base' }],
     threeModelKind: 'yantra',
     description:
-      'Authentic Narmadeshwar Banalinga Shivling paired with a fitted pure brass jaladhari base, inspected for symmetrical form and natural markings.',
+      '• Stone: Natural Banalinga quartzite stone sourced from the Omkareshwar Narmada basin.\n• Base: Paired with a fitted solid brass jaladhari yoni stand for daily abhishek.\n• Inspection: Checked for symmetrical contours, natural markings, and crack-free finish.\n• Sizes: Select between 3 Inch (290 g) and 4 Inch Collector (510 g) editions.',
     variants: [
       {
         id: 'var-shv-3in',
@@ -1124,7 +1124,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     imageKey: 'shankh',
     gallery: [{ label: 'Front Aperture', imageKey: 'shankh', caption: 'Right-opening Dakshinavarti spiral view' }],
     description:
-      'Authentic right-opening Dakshinavarti Shankh cleaned and finished without chemical bleach, supplied with a brass tripod rest for daily altar worship.',
+      '• Authenticity: Right-opening dextral Turbinella pyrum conch harvested off Rameswaram.\n• Finish: Cleaned without chemical bleach to preserve natural ivory enamel lustre.\n• Specification: 5 inch altar size (~240 g) checked for continuous internal spiral.\n• Included: Solid brass tripod rest and care instructions.',
     variants: [
       {
         id: 'var-snk-5in',
@@ -1181,7 +1181,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     imageKey: 'rudraksha',
     gallery: [{ label: 'Chakra Whorl', imageKey: 'rudraksha', caption: 'Natural ammonite whorl impression' }],
     description:
-      'Rare collector Shaligram shila with clear natural chakra markings gathered ethically from the Gandaki valley.',
+      '• Origin: Natural ammonite fossil limestone gathered from the Kali Gandaki valley, Nepal.\n• Features: Uncarved natural Sudarshan chakra whorl impressions verified visually.\n• Weight: Medium shila (120–160 g) suited for daily home altar worship.\n• Included: Copper asana seating plate for sacred placement.',
     variants: [
       {
         id: 'var-shl-std',
@@ -1238,7 +1238,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     gallery: [{ label: '9-Grid Array', imageKey: 'crystalTree', caption: 'Non-demolition Vastu zone placement kit' }],
     threeModelKind: 'yantra',
     description:
-      'Non-demolition directional Vastu kit featuring heavy copper and Panchdhatu pyramids with placement notes for North-East, South-East, and main entrances.',
+      '• Purpose: Non-demolition Vastu correction grid crafted in Moradabad, Uttar Pradesh.\n• Material: Heavy pure copper and five-metal Panchdhatu pyramidal energy plates.\n• Contents: 9-pyramid master plate (420 g), brass Swastik pair, and directional chart.\n• Application: Suited for North-East, South-East, and main entrance zone balancing.',
     variants: [
       {
         id: 'var-vst-set',
@@ -1294,7 +1294,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     imageKey: 'tulsiMala',
     gallery: [{ label: '108 Japa Strand', imageKey: 'tulsiMala', caption: '7 mm hand-knotted yellow cotton thread' }],
     description:
-      'Authentic hand-knotted 108-bead Vrindavan Tulsi mala finished with a Sumeru guru bead and cotton tassel for calm daily mantra japa.',
+      '• Material: Aged Vrindavan Ocimum tenuiflorum stem wood or unpolished Karungali ebony.\n• Structure: Hand-knotted 108 beads plus 1 Sumeru guru bead on strong cotton thread.\n• Sizes: Available in 7 mm Vrindavan Tulsi (28 g) or 8 mm Karungali Ebony (42 g).\n• Included: Traditional cotton japa gomukhi bag for daily mantra practice.',
     variants: [
       {
         id: 'var-tul-7mm',

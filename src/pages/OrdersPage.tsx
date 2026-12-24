@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CourierLogo, detectCourierKey } from '../components/CourierLogos';
 import { SmartImage } from '../components/SmartImage';
 import { StorefrontLayout } from '../components/StorefrontLayout';
@@ -23,6 +23,13 @@ export const OrdersPage: React.FC = () => {
 
   const [viewMode, setViewMode] = useState<'list' | 'request' | 'empty'>(orders.length === 0 ? 'empty' : 'list');
   const [selectedOrderId, setSelectedOrderId] = useState<string>(orders[0]?.id ?? '');
+
+  useEffect(() => {
+    setViewMode((cur) => (orders.length === 0 ? 'empty' : cur === 'empty' ? 'list' : cur));
+    if (orders.length > 0 && !orders.some((o) => o.id === selectedOrderId)) {
+      setSelectedOrderId(orders[0].id);
+    }
+  }, [orders, selectedOrderId]);
   const [invoiceOrderId, setInvoiceOrderId] = useState<string | null>(null);
   const [editAddrOrderId, setEditAddrOrderId] = useState<string | null>(null);
   const [newAddressText, setNewAddressText] = useState('');

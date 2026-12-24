@@ -81,7 +81,7 @@ export const AdminPaymentsPage: React.FC = () => {
   return (
     <AdminLayout
       title="Payments, Gateway Reconciliation & Returns"
-      subtitle="Transaction audit trail, PayU / Razorpay callback reconciliation, full & partial refunds, and reverse pickup AWB queue"
+      subtitle="Transaction audit trail, PayU callback reconciliation, full & partial refunds, and reverse pickup AWB queue"
       headerActions={
         <GlassButton type="button" size="sm" variant="secondary" onClick={() => navigate('admin-orders')}>
           Open Order Fulfillment &rarr;

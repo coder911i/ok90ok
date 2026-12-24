@@ -4,7 +4,7 @@ import path from 'node:path';
 import express from 'express';
 import { StoreDatabase } from './server/db.ts';
 import { createApiV1Router } from './server/routes/apiV1.ts';
-import { getHostingerBaseUrl, syncFromHostinger } from './server/services/hostingerBridge.ts';
+import { getHostingerBaseUrl, isHostingerBridgeConfigured, syncFromHostinger } from './server/services/hostingerBridge.ts';
 import { getTursoConfig } from './server/services/tursoSync.ts';
 import { resolveUploadsDir } from './server/utils/env.ts';
 import { logEvent } from './server/utils/logger.ts';
@@ -75,12 +75,16 @@ export async function createApp(options?: {
   const uploadsDir = resolveUploadsDir();
   app.use('/uploads/studio', express.static(uploadsDir));
 
-  // Proxy /uploads/* assets seamlessly from live Hostinger backend when not local (path traversal guarded)
+  // Proxy /uploads/* assets from upstream only when an external Hostinger legacy bridge URL is configured
   app.use('/uploads', async (req, res, next) => {
     try {
       const normalized = path.posix.normalize(req.path || '/');
       if (!normalized.startsWith('/') || normalized.includes('..') || normalized.includes('\\')) {
         res.status(400).send('Invalid asset path');
+        return;
+      }
+      if (!isHostingerBridgeConfigured()) {
+        next();
         return;
       }
       const upstream = `${getHostingerBaseUrl()}/uploads${normalized}`;
@@ -99,7 +103,7 @@ export async function createApp(options?: {
     }
   });
 
-  if (options?.syncHostinger) {
+  if (options?.syncHostinger && isHostingerBridgeConfigured()) {
     void syncFromHostinger(store).then(async () => {
       if (store.isTursoActive) {
         try {
@@ -113,7 +117,7 @@ export async function createApp(options?: {
     });
   }
 
-  // Keep multi-instance Vercel serverless deployments synchronized with Turso Cloud
+  // Keep optional Turso Cloud replica synchronized across multi-process Hostinger / Node deployments
   if (store.isTursoActive) {
     app.use('/api/v1', async (req, res, next) => {
       const isMutation = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method);

@@ -192,15 +192,6 @@ test('Payment initiate endpoints report honest unconfigured state without keys',
   assert.equal(payu.status, 200);
   const payuJson = (await payu.json()) as { configured: boolean };
   assert.equal(payuJson.configured, false);
-
-  const rzp = await fetch(`${baseUrl}/payments/razorpay/initiate`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ orderId: 'NOPE', amount: 1 }),
-  });
-  assert.equal(rzp.status, 200);
-  const rzpJson = (await rzp.json()) as { configured: boolean };
-  assert.equal(rzpJson.configured, false);
 });
 
 test('isSafePublicHttpUrl rejects loopback, private, metadata, and non-HTTP schemes', () => {

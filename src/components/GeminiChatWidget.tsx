@@ -187,16 +187,32 @@ export const GeminiChatWidget: React.FC = () => {
           </form>
         </div>
       ) : (
-        <button
-          type="button"
-          onClick={() => setIsOpen(true)}
-          aria-label="Open AstroBot Support & Guide"
-          className="w-10 h-10 rounded-full bg-[#265D66] text-white border border-white/50 shadow-lg hover:brightness-105 transition-transform active:scale-95 flex items-center justify-center cursor-pointer shrink-0"
-        >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            voice_chat
-          </span>
-        </button>
+        <div className="flex flex-col items-end gap-2">
+          {whatsappConfig.enabled && waHref && (
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Chat on WhatsApp Desk"
+              title={whatsappConfig.supportHours ? `WhatsApp Support (${whatsappConfig.supportHours})` : 'WhatsApp Support'}
+              className="w-10 h-10 rounded-full bg-[#0D7A5F] text-white border border-white/60 shadow-lg hover:brightness-105 transition-transform active:scale-95 flex items-center justify-center shrink-0"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12.04 2a9.9 9.9 0 0 0-8.5 15.02L2 22l5.12-1.48A9.9 9.9 0 1 0 12.04 2m5.8 13.97c-.24.69-1.42 1.3-1.97 1.38-.52.08-1.18.11-1.91-.12-.44-.14-1-.32-1.72-.63-3.03-1.31-5-4.37-5.15-4.57-.15-.2-1.23-1.64-1.23-3.13s.78-2.22 1.05-2.52c.28-.3.61-.37.81-.37h.58c.19 0 .44-.07.69.53.26.62.88 2.15.96 2.3.07.15.12.33.02.53-.1.2-.15.33-.3.51-.15.18-.32.4-.45.54-.15.15-.31.32-.13.63.18.3.79 1.3 1.7 2.1 1.17 1.04 2.15 1.36 2.46 1.51.3.15.48.13.66-.08.18-.2.76-.89.96-1.2.2-.3.41-.25.69-.15.28.1 1.77.84 2.08.99.3.15.5.22.58.35.07.13.07.75-.18 1.44Z" />
+              </svg>
+            </a>
+          )}
+          <button
+            type="button"
+            onClick={() => setIsOpen(true)}
+            aria-label="Open AstroBot Support & Guide"
+            className="w-10 h-10 rounded-full bg-[#265D66] text-white border border-white/50 shadow-lg hover:brightness-105 transition-transform active:scale-95 flex items-center justify-center cursor-pointer shrink-0"
+          >
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              voice_chat
+            </span>
+          </button>
+        </div>
       )}
     </div>
   );

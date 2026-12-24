@@ -1,4 +1,4 @@
-import type { PinServiceabilityResult, ShippingRule } from '../../src/types/store.ts';
+import type { Order, PinServiceabilityResult, ShippingRule } from '../../src/types/store.ts';
 import { isRealEnvValue } from './env.ts';
 
 /**
@@ -211,4 +211,103 @@ export async function lookupPinServiceabilityServer(
       ? `Free insured shipping unlocked to ${city}, ${state}. Est. delivery by ${estimatedDateLabel}.`
       : `Serviceable via ${courierName} to ${city}, ${state}. Shipping ₹${roundedFare} (rounded up to nearest ₹10). Est. by ${estimatedDateLabel}.`,
   };
+}
+
+export async function createLiveShiprocketOrder(order: Order): Promise<{
+  ok: boolean;
+  awb?: string;
+  courierName?: string;
+  shipmentId?: number;
+  message?: string;
+}> {
+  if (!hasShiprocketCredentials()) {
+    return { ok: false, message: 'Shiprocket credentials are not configured.' };
+  }
+  try {
+    const token = await getShiprocketToken();
+    if (!token) {
+      return { ok: false, message: 'Unable to authenticate with Shiprocket API.' };
+    }
+    const cleanPhone = String(order.customerPhone || '').replace(/\D/g, '').slice(-10) || '9999999999';
+    const [firstName, ...restName] = String(order.customerName || 'Customer').trim().split(/\s+/);
+    const lastName = restName.join(' ') || 'Patron';
+    const payload = {
+      order_id: order.id.replace('#', ''),
+      order_date: new Date().toISOString().slice(0, 16).replace('T', ' '),
+      pickup_location: process.env.SHIPROCKET_PICKUP_LOCATION?.trim() || 'Primary',
+      billing_customer_name: firstName,
+      billing_last_name: lastName,
+      billing_address: order.billingAddressText || order.shippingAddressText,
+      billing_city: order.destination.split(',')[0]?.trim() || 'New Delhi',
+      billing_pincode: order.pincode,
+      billing_state: order.destination.split(',')[1]?.trim() || 'Delhi',
+      billing_country: 'India',
+      billing_email: order.customerEmail,
+      billing_phone: cleanPhone,
+      shipping_is_billing: true,
+      order_items: order.items.map((item) => ({
+        name: `${item.name} (${item.variantLabel})`.slice(0, 120),
+        sku: item.sku,
+        units: item.quantity,
+        selling_price: item.unitPrice,
+      })),
+      payment_method: order.paymentMethod === 'COD' ? 'COD' : 'Prepaid',
+      sub_total: order.amount,
+      length: 14,
+      breadth: 10,
+      height: 6,
+      weight: Number(process.env.SHIPROCKET_DEFAULT_WEIGHT_KG || '0.5') || 0.5,
+    };
+
+    const createResp = await fetch('https://apiv2.shiprocket.in/v1/external/orders/create/adhoc', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8000),
+    });
+    const createJson = (await createResp.json().catch(() => ({}))) as {
+      shipment_id?: number;
+      order_id?: number;
+      awb_code?: string;
+      courier_name?: string;
+      message?: string;
+    };
+    if (!createResp.ok || !createJson.shipment_id) {
+      return { ok: false, message: createJson.message || `Shiprocket order creation failed (HTTP ${createResp.status}).` };
+    }
+
+    let awb = createJson.awb_code || '';
+    let courierName = createJson.courier_name || '';
+
+    if (!awb) {
+      const awbResp = await fetch('https://apiv2.shiprocket.in/v1/external/courier/assign/awb', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ shipment_id: createJson.shipment_id }),
+        signal: AbortSignal.timeout(6000),
+      });
+      if (awbResp.ok) {
+        const awbJson = (await awbResp.json().catch(() => ({}))) as {
+          response?: { data?: { awb_code?: string; courier_name?: string } };
+        };
+        awb = awbJson.response?.data?.awb_code || '';
+        courierName = awbJson.response?.data?.courier_name || courierName;
+      }
+    }
+
+    return {
+      ok: true,
+      shipmentId: createJson.shipment_id,
+      awb: awb || `SR-SHP-${createJson.shipment_id}`,
+      courierName: courierName || order.courierName,
+    };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : 'Shiprocket network failure.' };
+  }
 }

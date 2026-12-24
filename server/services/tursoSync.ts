@@ -29,6 +29,7 @@ export const TURSO_SYNC_TABLES = [
   'sales_partners',
   'outsourced_sales',
   'partner_payouts',
+  'analytics_events',
   'schema_migrations',
 ] as const;
 

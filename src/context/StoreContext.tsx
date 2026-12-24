@@ -72,12 +72,13 @@ import {
   applySeoHead,
   buildArticleSchema,
   buildBreadcrumbSchema,
+  buildFaqSchema,
   buildOrganizationSchema,
   buildProductSchema,
   initGa4Tag,
   trackAnalyticsEvent,
 } from '../services/analytics';
-import { signInWithGooglePopup, signOutFirebase } from '../firebase';
+import { requestGoogleSignIn } from '../services/googleAuth';
 import {
   apiClient,
   BootstrapPayload,
@@ -349,6 +350,7 @@ interface StoreContextValue extends PersistedState {
   ) => Promise<{ valid: boolean; coupon?: PromoCoupon; discount: number; freeShipping: boolean; message: string }>;
   placeOrder: (input: PlaceOrderInput) => Promise<{ ok: boolean; order?: Order; error?: string; paymentFailedOrder?: Order }>;
   retryOrderPayment: (orderId: string, method: PaymentMethod) => Promise<Order | null>;
+  getOrderKey: (orderId: string) => string | undefined;
   cancelOrder: (orderId: string, reason?: string) => Promise<void>;
   updateOrderAddress: (orderId: string, shippingAddressText: string, pincode: string, destination: string) => Promise<void>;
   rescheduleOrderDelivery: (orderId: string, date: string) => Promise<void>;
@@ -446,7 +448,6 @@ interface StoreContextValue extends PersistedState {
     relatedProductId?: string;
   }) => void;
   deleteArticle: (articleId: string) => Promise<void>;
-  generateProduct3D: (productId: string, sourceImageUrl?: string) => Promise<{ ok: boolean; configured: boolean; message: string; asset?: Product3DAsset }>;
   updateProduct3DStatus: (productId: string, payload: Partial<Product3DAsset>) => Promise<{ ok: boolean; message?: string }>;
   // Sales Management (In-house & Outsourced Partner Sales)
   refreshSalesData: () => Promise<void>;
@@ -500,13 +501,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [backendError, setBackendError] = useState<string | null>(null);
   const [integrationsStatus, setIntegrationsStatus] = useState<BootstrapPayload['integrations']>({
     payuConfigured: false,
-    razorpayConfigured: false,
     shiprocketConfigured: false,
     smsConfigured: false,
     whatsappConfigured: false,
     googleOAuthConfigured: false,
     smtpConfigured: false,
-    imageTo3dConfigured: false,
     googleBusinessReviewConfigured: false,
   });
 
@@ -570,6 +569,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         articles: snap.articles ?? [],
         auditLog: snap.auditLog ?? [],
         inventoryLedger: snap.inventoryLedger ?? [],
+        bestSellerMode: snap.bestSellerMode ?? prev.bestSellerMode,
         inHouseSales: snap.inHouseSales ?? (isStaff ? prev.inHouseSales : []),
         salesPartners: snap.salesPartners ?? (isStaff ? prev.salesPartners : []),
         outsourcedSales: snap.outsourcedSales ?? (isStaff ? prev.outsourcedSales : []),
@@ -679,6 +679,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         schemas
       );
     } else {
+      if (route === 'faq' && state.faqItems.length > 0) {
+        schemas.push(buildFaqSchema(state.faqItems));
+      }
       applySeoHead(
         {
           title: seoMatch?.metaTitle ?? 'AstroLogical Solutions — Astrology, Gemstones & Spiritual Products',
@@ -691,7 +694,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       );
     }
     trackAnalyticsEvent('page_view', { page_path: route });
-  }, [route, selectedProductId, selectedArticleSlug, state.products, state.articles, state.reviews, state.seoConfigs, state.settings.dispatchAddress, state.settings.supportEmail]);
+  }, [route, selectedProductId, selectedArticleSlug, state.products, state.articles, state.reviews, state.faqItems, state.seoConfigs, state.settings.dispatchAddress, state.settings.supportEmail]);
 
   useEffect(() => {
     initGa4Tag(state.settings.ga4MeasurementId, state.settings.ga4Enabled !== false);
@@ -1013,17 +1016,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const downloadOrderInvoice = async (orderId: string) => apiClient.downloadOrderInvoicePdf(orderId, getOrderKey(orderId));
 
   const signInWithGoogle = async (): Promise<{ ok: boolean; message?: string }> => {
-    const popup = await signInWithGooglePopup();
-    if (!popup.ok || !popup.idToken) {
+    const authConfig = await apiClient.getAuthConfig().catch(() => ({ ok: false, data: undefined }));
+    const clientId = authConfig?.data?.googleClientId || (import.meta.env.VITE_GOOGLE_CLIENT_ID as string) || '';
+    const resAuth = await requestGoogleSignIn(clientId);
+    if (!resAuth.ok || !resAuth.idToken) {
       return {
         ok: false,
-        message: popup.message || 'Unable to complete Google Sign-In.',
+        message: resAuth.message || 'Unable to complete Google Sign-In.',
       };
     }
     const res = await apiClient.googleSignIn({
-      idToken: popup.idToken,
-      email: popup.email,
-      name: popup.name,
+      idToken: resAuth.idToken,
+      email: resAuth.email,
+      name: resAuth.name,
     });
     if (!res.ok || !res.data) {
       return {
@@ -1038,8 +1043,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ...prev.profile,
         isSignedIn: true,
         authProvider: 'Google OAuth',
-        email: res.data!.email || popup.email || prev.profile.email,
-        fullName: res.data!.fullName || popup.name || prev.profile.fullName,
+        email: res.data!.email || resAuth.email || prev.profile.email,
+        fullName: res.data!.fullName || resAuth.name || prev.profile.fullName,
         googleFirstDiscountEligible: res.data!.firstSignInDiscountEligible,
         sessions: [
           { id: `sess-${Date.now()}`, device: 'Google Sign-In · Web Browser', location: 'India', lastActive: 'Just now', current: true },
@@ -1067,11 +1072,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ],
       },
     }));
+    void hydrateFromBackend();
   };
 
   const signOutCustomer = () => {
     setInMemoryAuthToken(null);
-    void signOutFirebase();
     void apiClient.logout();
     setState((prev) => ({
       ...prev,
@@ -1081,7 +1086,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const logoutAllDevices = () => {
     setInMemoryAuthToken(null);
-    void signOutFirebase();
     void apiClient.logout();
     setState((prev) => ({
       ...prev,
@@ -1437,7 +1441,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       tags: [input.category.toLowerCase()],
       relatedIds: [],
       isDemo: false,
-      labStandard: input.category === 'Rudraksh' ? 'X-Ray ISO' : 'ISO Verified',
+      labStandard: input.category === 'Rudraksh' ? 'Soft X-Ray Tested' : 'Gemological Lab Tested',
       certNumber: `LC-${9950 + state.products.length}`,
       certificateAvailable: input.certificateAvailable ?? false,
       authenticity: {
@@ -1877,20 +1881,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     await apiClient.deleteArticle(articleId);
   };
 
-  const generateProduct3D: StoreContextValue['generateProduct3D'] = async (productId, sourceImageUrl) => {
-    const res = await apiClient.generateProduct3D(productId, sourceImageUrl);
-    if (!res.ok || !res.data) {
-      return { ok: false, configured: false, message: res.message || '3D generation request failed.' };
-    }
-    await hydrateFromBackend();
-    return {
-      ok: true,
-      configured: res.data.configured,
-      message: res.data.message,
-      asset: res.data.asset,
-    };
-  };
-
   const updateProduct3DStatus: StoreContextValue['updateProduct3DStatus'] = async (productId, payload) => {
     const res = await apiClient.updateProduct3DStatus(productId, payload);
     if (!res.ok) return { ok: false, message: res.message || 'Failed to update 3D asset.' };
@@ -2122,7 +2112,14 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     void apiClient.updateContactStatus(id, status);
   };
 
-  const setBestSellerMode = (bestSellerMode: 'auto' | 'manual') => setState((prev) => ({ ...prev, bestSellerMode }));
+  const setBestSellerMode = (bestSellerMode: 'auto' | 'manual') => {
+    setState((prev) => ({
+      ...prev,
+      bestSellerMode,
+      auditLog: appendAudit(prev, 'Owner', `Switched Best Seller mode to ${bestSellerMode}`),
+    }));
+    void apiClient.saveSettings({ bestSellerMode });
+  };
   const setBackupSchedule = (backupSchedule: PersistedState['backupSchedule']) =>
     setState((prev) => ({
       ...prev,
@@ -2207,6 +2204,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       validateCouponRemote,
       placeOrder,
       retryOrderPayment,
+      getOrderKey,
       cancelOrder,
       updateOrderAddress,
       rescheduleOrderDelivery,
@@ -2261,7 +2259,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       deleteCoupon,
       publishArticle,
       deleteArticle,
-      generateProduct3D,
       updateProduct3DStatus,
       refreshSalesData,
       saveInHouseSale,

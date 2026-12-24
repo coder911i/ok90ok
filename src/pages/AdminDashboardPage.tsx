@@ -5,6 +5,7 @@ import { GlassInput } from '../components/ui/GlassInput';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/seedData';
 import { AdminAnalyticsPayload, apiClient } from '../services/apiClient';
+import { downloadSafeCsv } from '../utils/excel';
 
 export const AdminDashboardPage: React.FC = () => {
   const {
@@ -77,9 +78,9 @@ export const AdminDashboardPage: React.FC = () => {
             ...orders.map((o) => [
               o.id,
               o.placedDate,
-              `"${o.customerName}"`,
+              o.customerName,
               o.pincode,
-              `"${o.productName}"`,
+              o.productName,
               String(o.amount),
               `${o.paymentMethod} (${o.paymentStatus})`,
               o.status,
@@ -93,14 +94,7 @@ export const AdminDashboardPage: React.FC = () => {
             }),
           ];
 
-    const csv = rows.map((r) => r.join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `astro-logical-${type}-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadSafeCsv(`astro-logical-${type}-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   };
 
   return (
@@ -403,7 +397,7 @@ export const AdminDashboardPage: React.FC = () => {
       </section>
 
       {/* Pending Action Shortcuts */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
         <button
           type="button"
           onClick={() => navigate('admin-orders')}
@@ -411,6 +405,14 @@ export const AdminDashboardPage: React.FC = () => {
         >
           <span className="font-label text-label-sm text-light-primary">Fulfillment Queue</span>
           <p className="font-title text-title-md mt-1 tabular-nums">{awaitingDispatch} Orders to Process &rarr;</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate('admin-customers')}
+          className="glass-card rounded-2xl p-4 text-left hover:border-light-primary/60 transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer"
+        >
+          <span className="font-label text-label-sm text-[#008F9E]">Kundali Maker Leads</span>
+          <p className="font-title text-title-md mt-1">Horoscopes &amp; PDF Export &rarr;</p>
         </button>
         <button
           type="button"

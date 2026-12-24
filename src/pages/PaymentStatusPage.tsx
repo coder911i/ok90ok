@@ -4,10 +4,11 @@ import { SmartImage } from '../components/SmartImage';
 import { GlassButton } from '../components/ui/GlassButton';
 import { useStore } from '../context/StoreContext';
 import { formatINR } from '../data/seedData';
+import { apiClient } from '../services/apiClient';
 import { PaymentMethod } from '../types/store';
 
 export const PaymentStatusPage: React.FC = () => {
-  const { orders, lastPaymentOrderId, retryOrderPayment, downloadOrderInvoice, integrationsStatus, navigate, settings } = useStore();
+  const { orders, lastPaymentOrderId, retryOrderPayment, getOrderKey, downloadOrderInvoice, integrationsStatus, navigate, settings } = useStore();
   const [retryMethod, setRetryMethod] = useState<PaymentMethod>('UPI');
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [retrying, setRetrying] = useState(false);
@@ -43,6 +44,37 @@ export const PaymentStatusPage: React.FC = () => {
 
   const handleRetry = async () => {
     setRetrying(true);
+    if (retryMethod !== 'COD') {
+      const payuRes = await apiClient.initiatePayU(
+        {
+          orderId: order.id,
+          amount: order.amount,
+          productinfo: order.productName,
+          firstname: order.customerName,
+          email: order.customerEmail,
+          phone: order.customerPhone,
+        },
+        getOrderKey(order.id)
+      );
+      if (payuRes.ok && payuRes.data?.configured && payuRes.data.action && payuRes.data.params) {
+        if (payuRes.data.action.startsWith('https://')) {
+          const form = document.createElement('form');
+          form.method = 'POST';
+          form.action = payuRes.data.action;
+          form.style.display = 'none';
+          for (const [k, v] of Object.entries(payuRes.data.params)) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = k;
+            input.value = String(v ?? '');
+            form.appendChild(input);
+          }
+          document.body.appendChild(form);
+          form.submit();
+          return;
+        }
+      }
+    }
     const updated = await retryOrderPayment(order.id, retryMethod);
     setRetrying(false);
     if (updated) {

@@ -25,6 +25,8 @@ export const HomePage: React.FC = () => {
   const {
     products,
     categories,
+    orders,
+    bestSellerMode,
     reviews,
     articles,
     wishlist,
@@ -104,11 +106,24 @@ export const HomePage: React.FC = () => {
     return picked;
   }, [publishedProducts, activeCollectionTab, categoryCards]);
 
-  // Honest Best Sellers: ONLY label "Best Sellers" when genuine flagged products exist in the catalog
-  const flaggedBestSellers = useMemo(
-    () => publishedProducts.filter((p) => p.isBestSeller).slice(0, 4),
-    [publishedProducts]
-  );
+  // Honest Best Sellers (PRD R04): Automatic from non-cancelled order sales OR Admin-curated manual mode
+  const flaggedBestSellers = useMemo(() => {
+    if (bestSellerMode === 'auto') {
+      const unitsSold = new Map<string, number>();
+      for (const ord of orders) {
+        if (ord.status === 'Cancelled') continue;
+        for (const item of ord.items) {
+          unitsSold.set(item.productId, (unitsSold.get(item.productId) || 0) + item.quantity);
+        }
+      }
+      const ranked = publishedProducts
+        .filter((p) => (unitsSold.get(p.id) || 0) > 0)
+        .sort((a, b) => (unitsSold.get(b.id) || 0) - (unitsSold.get(a.id) || 0))
+        .slice(0, 4);
+      if (ranked.length > 0) return ranked;
+    }
+    return publishedProducts.filter((p) => p.isBestSeller).slice(0, 4);
+  }, [publishedProducts, orders, bestSellerMode]);
 
   // Distinct New Arrivals (exclude items already shown in Best Sellers strip)
   const newArrivals = useMemo(() => {
@@ -363,30 +378,24 @@ export const HomePage: React.FC = () => {
 
       {/* 2. Shop by Category — Real Database Collections */}
       <section className="max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-14 flex flex-col gap-7">
-        <div className="flex flex-col items-center justify-center text-center gap-3.5 border-b border-[#E5E2DA] pb-6">
-          <span className="font-headline text-[30px] sm:text-[34px] leading-tight text-[#172126]">
-            Explore Collections
-          </span>
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <h2>
-              <GlassButton
-                variant="secondary"
-                size="md"
-                rounded="lg"
-                onClick={() => navigate('shop', { categoryFilter: 'All', subcategoryFilter: '' })}
-              >
-                {t('catHeading')}
-              </GlassButton>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E5E2DA] pb-5">
+          <div className="text-left">
+            <span className="font-label text-[11px] uppercase tracking-[0.14em] text-[#006874] font-semibold block">
+              Explore Collections
+            </span>
+            <h2 className="font-headline text-[28px] sm:text-[34px] leading-tight text-[#172126] mt-1">
+              {t('catHeading')}
             </h2>
-            <GlassButton
-              variant="primary"
-              size="md"
-              rounded="lg"
-              onClick={() => navigate('shop', { categoryFilter: 'All', subcategoryFilter: '' })}
-            >
-              {t('viewAllProducts')} →
-            </GlassButton>
           </div>
+          <GlassButton
+            variant="outline"
+            size="md"
+            rounded="lg"
+            onClick={() => navigate('shop', { categoryFilter: 'All', subcategoryFilter: '' })}
+            className="self-start sm:self-auto"
+          >
+            {t('viewAllProducts')} →
+          </GlassButton>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
@@ -426,17 +435,17 @@ export const HomePage: React.FC = () => {
       {/* 3. Featured Products — Immediate Balanced Catalogue Showcase */}
       <section className="bg-white border-y border-[#E5E2DA] py-14">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-7">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-[#ECE9E2] pb-4">
+          <div className="flex flex-col items-center text-center gap-4 border-b border-[#ECE9E2] pb-5">
             <div>
               <span className="font-label text-[11px] uppercase tracking-[0.14em] text-[#006874] font-semibold">
                 Product Catalogue
               </span>
-              <h2 className="font-headline text-[30px] sm:text-[34px] leading-tight text-[#172126] mt-1">
+              <h2 className="font-headline text-[28px] sm:text-[34px] leading-tight text-[#172126] mt-1">
                 Featured Products
               </h2>
             </div>
 
-            <div className="flex items-center gap-1 overflow-x-auto pb-1">
+            <div className="flex flex-wrap items-center justify-center gap-1.5 max-w-full">
               <button
                 type="button"
                 onClick={() => setActiveCollectionTab('All')}
@@ -463,6 +472,58 @@ export const HomePage: React.FC = () => {
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* PRD R06 Four Curated Featured Groups */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {(
+              [
+                {
+                  group: 'Premium Rudraksh' as const,
+                  badge: 'Sacred Origin',
+                  desc: 'Soft X-Ray verified 1–24 Mukhi Nepal & Indonesian beads.',
+                },
+                {
+                  group: 'Special Gemstone Bracelets' as const,
+                  badge: 'Wrist Sized',
+                  desc: 'S / M / L / XL & custom-fitted healing gemstone bracelets.',
+                },
+                {
+                  group: 'Exclusive Pooja Products' as const,
+                  badge: 'Altar Crafts',
+                  desc: 'Panchdhatu yantras, sphatik & brass ritual essentials.',
+                },
+                {
+                  group: 'AMMOGH™ Premium Collection' as const,
+                  badge: 'Signature Line',
+                  desc: 'Collector-grade hallmarked gold & rare certified editions.',
+                },
+              ]
+            ).map((grp) => {
+              const grpCount = publishedProducts.filter((p) => p.featuredGroup === grp.group).length;
+              return (
+                <button
+                  key={grp.group}
+                  type="button"
+                  onClick={() => navigate('shop', { categoryFilter: 'All', featuredGroup: grp.group })}
+                  className="group rounded-xl border border-[#E5E2DA] bg-[#FAF9F6] hover:bg-white hover:border-[#006874]/60 hover:shadow-xs p-4 text-left transition-all flex flex-col justify-between gap-2 cursor-pointer"
+                >
+                  <div>
+                    <span className="inline-block px-2 py-0.5 rounded bg-[#006874]/10 text-[#006874] font-label text-[10px] uppercase tracking-wider font-semibold">
+                      {grp.badge}
+                    </span>
+                    <h3 className="font-title text-[15px] font-semibold text-[#172126] group-hover:text-[#006874] mt-2">
+                      {grp.group}
+                    </h3>
+                    <p className="font-body text-xs text-[#5E6A70] mt-1 leading-relaxed">{grp.desc}</p>
+                  </div>
+                  <div className="flex items-center justify-between pt-2 border-t border-[#ECE9E2] text-xs font-label font-semibold text-[#006874]">
+                    <span>{grpCount > 0 ? `${grpCount} ${grpCount === 1 ? 'item' : 'items'}` : 'View collection'}</span>
+                    <span>→</span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
 
           {backendStatus === 'loading' && publishedProducts.length === 0 ? (
@@ -599,10 +660,13 @@ export const HomePage: React.FC = () => {
           <div className="lg:col-span-7 flex flex-col gap-5">
             <div>
               <span className="font-label text-[11px] uppercase tracking-[0.14em] text-[#006874] font-semibold">
-                Astrology Solutions
+                Vaidik Vidhya Services
               </span>
-              <h2 className="font-headline text-[30px] sm:text-[34px] leading-tight text-[#172126] mt-1">
-                Personal Guidance Alongside Authentic Products
+              <h2 className="font-headline text-[28px] sm:text-[34px] leading-tight text-[#172126] mt-1">
+                Personal Guidance Alongside{' '}
+                <span className="text-[#006874] underline decoration-[#E8C87A] decoration-2 underline-offset-4">
+                  Astrology Solutions
+                </span>
               </h2>
               <p className="font-body text-[15px] text-[#4F5A60] leading-relaxed mt-2 max-w-2xl">
                 Unsure which gemstone, mala, or Vastu remedy fits your situation? Explore our straightforward guidance
@@ -653,6 +717,25 @@ export const HomePage: React.FC = () => {
                 </button>
               ))}
             </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <GlassButton
+                variant="primary"
+                size="md"
+                rounded="lg"
+                onClick={() => navigate('astrology', { consultationService: 'Astrology' })}
+              >
+                Explore Astrology Solutions →
+              </GlassButton>
+              <GlassButton
+                variant="outline"
+                size="md"
+                rounded="lg"
+                onClick={() => navigate('kundali')}
+              >
+                Free Kundali Maker
+              </GlassButton>
+            </div>
           </div>
         </div>
       </section>
@@ -664,7 +747,7 @@ export const HomePage: React.FC = () => {
             <span className="font-label text-[11px] uppercase tracking-[0.14em] text-[#006874] font-semibold">
               Our Standards
             </span>
-            <h2 className="font-headline text-[30px] sm:text-[34px] leading-tight text-[#172126] mt-1">
+            <h2 className="font-headline text-[28px] sm:text-[34px] leading-tight text-[#172126] mt-1">
               Why Choose AstroLogical Solutions
             </h2>
           </div>
@@ -782,22 +865,13 @@ export const HomePage: React.FC = () => {
       {/* 9. Educational Guides & Insights (Live Articles Only) */}
       {liveArticles.length > 0 && (
         <section className="max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-14 flex flex-col gap-7">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-[#E5E2DA] pb-4">
-            <div>
-              <span className="font-label text-[11px] uppercase tracking-[0.14em] text-[#006874] font-semibold">
-                Helpful Reading
-              </span>
-              <h2 className="font-headline text-[30px] sm:text-[34px] leading-tight text-[#172126] mt-1">
-                {t('journalHeading')}
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate('journal')}
-              className="font-label text-xs font-semibold text-[#006874] hover:underline self-start sm:self-auto cursor-pointer"
-            >
-              {t('readAllArticles')} →
-            </button>
+          <div className="flex flex-col items-center text-center gap-2 border-b border-[#E5E2DA] pb-5">
+            <span className="font-label text-[11px] uppercase tracking-[0.14em] text-[#006874] font-semibold">
+              Helpful Reading
+            </span>
+            <h2 className="font-headline text-[28px] sm:text-[34px] leading-tight text-[#172126]">
+              {t('journalHeading')}
+            </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {liveArticles.map((art) => (
@@ -832,6 +906,11 @@ export const HomePage: React.FC = () => {
               </article>
             ))}
           </div>
+          <div className="flex justify-center pt-1">
+            <GlassButton variant="outline" size="md" rounded="lg" onClick={() => navigate('journal')}>
+              {t('readAllArticles')} →
+            </GlassButton>
+          </div>
         </section>
       )}
 
@@ -839,9 +918,9 @@ export const HomePage: React.FC = () => {
       <section className="max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 pb-16 grid grid-cols-1 lg:grid-cols-12 gap-5">
         <form
           onSubmit={handleNewsSubmit}
-          className="lg:col-span-7 bg-white rounded-xl border border-[#E5E2DA] p-6 md:p-8 flex flex-col gap-4"
+          className="lg:col-span-7 bg-white rounded-xl border border-[#E5E2DA] p-6 md:p-8 flex flex-col justify-between gap-4"
         >
-          <div>
+          <div className="text-center lg:text-left">
             <span className="font-label text-[11px] uppercase tracking-[0.14em] text-[#006874] font-semibold">
               Stay Informed
             </span>
@@ -877,7 +956,7 @@ export const HomePage: React.FC = () => {
           )}
         </form>
 
-        <div className="lg:col-span-5 bg-[#172126] text-[#F5F3EE] rounded-xl p-6 md:p-8 flex flex-col justify-between gap-5">
+        <div className="lg:col-span-5 bg-[#172126] text-[#F5F3EE] rounded-xl p-6 md:p-8 flex flex-col justify-between items-center text-center gap-5">
           <div>
             <span className="font-label text-[11px] uppercase tracking-[0.14em] text-[#E8C87A] font-semibold">
               Need Something Specific?
@@ -889,7 +968,7 @@ export const HomePage: React.FC = () => {
               Request a specific gemstone, custom mala, or curated puja kit — or schedule a personal consultation.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3 w-full">
             <GlassButton variant="gold" size="md" rounded="lg" onClick={() => navigate('product-on-demand')}>
               {t('productOnDemand')}
             </GlassButton>

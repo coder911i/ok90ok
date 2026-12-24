@@ -66,8 +66,9 @@ import type {
   UserProfile,
   WhatsAppConfig,
   WhyChooseUsPoint,
+  KundaliLead,
 } from '../src/types/store.ts';
-import { computeOrderPricing } from './utils/pricing.ts';
+import { computeOrderPricing, rehydrateAuthoritativeCartItems } from './utils/pricing.ts';
 import { getTursoConfig, TursoSyncAdapter } from './services/tursoSync.ts';
 
 const SCHEMA_SQL = `
@@ -271,6 +272,31 @@ const SCHEMA_SQL = `
     created_at TEXT NOT NULL
   );
 
+  CREATE TABLE IF NOT EXISTS kundali_leads (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    gender TEXT NOT NULL,
+    dob TEXT NOT NULL,
+    tob TEXT NOT NULL,
+    place TEXT NOT NULL,
+    lat REAL NOT NULL,
+    lon REAL NOT NULL,
+    ayanamsa REAL NOT NULL,
+    lagna_name TEXT NOT NULL,
+    lagna_index INTEGER NOT NULL DEFAULT 0,
+    lagna_deg REAL NOT NULL DEFAULT 0,
+    moon_name TEXT NOT NULL DEFAULT '',
+    sun_name TEXT NOT NULL DEFAULT '',
+    nakshatra TEXT NOT NULL DEFAULT '',
+    pada INTEGER NOT NULL DEFAULT 1,
+    mulank INTEGER NOT NULL DEFAULT 1,
+    bhagyank INTEGER NOT NULL DEFAULT 1,
+    phone TEXT,
+    email TEXT,
+    planets_json TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS schema_migrations (
     version TEXT PRIMARY KEY,
     description TEXT NOT NULL,
@@ -290,6 +316,7 @@ const SCHEMA_SQL = `
   CREATE INDEX IF NOT EXISTS idx_outsourced_sales_partner ON outsourced_sales(partner_id);
   CREATE INDEX IF NOT EXISTS idx_partner_payouts_partner ON partner_payouts(partner_id);
   CREATE INDEX IF NOT EXISTS idx_analytics_events_created ON analytics_events(created_at, event_name);
+  CREATE INDEX IF NOT EXISTS idx_kundali_leads_created ON kundali_leads(created_at);
 `;
 
 export interface StoreSnapshot {
@@ -327,6 +354,7 @@ export interface StoreSnapshot {
   salesPartners?: SalesPartner[];
   outsourcedSales?: OutsourcedSale[];
   partnerPayouts?: PartnerPayout[];
+  bestSellerMode?: 'auto' | 'manual';
 }
 
 export class StoreDatabase {
@@ -932,145 +960,164 @@ export class StoreDatabase {
     courierName: string;
     linkedPodId?: string;
   }): { order: Order; duplicate: boolean } {
-    if (params.idempotencyKey) {
-      const existing = this.getOrderByIdempotencyKey(params.idempotencyKey);
-      if (existing) {
-        return { order: existing, duplicate: true };
-      }
-    }
-
-    const products = this.getProducts();
-    const coupons = this.getCoupons();
-    const rules = this.getKv<ShippingRule>('shipping_rules', INITIAL_SHIPPING_RULE);
-    const settings = this.getKv<StudioSettings>('studio_settings', INITIAL_SETTINGS);
-    const existingOrders = this.getOrders();
-
-    // Check stock strictly before deducting (unless gateway intentionally fails immediately)
-    const shouldDeduct = !params.simulatePaymentFailure;
-    if (shouldDeduct) {
-      for (const item of params.items) {
-        const prod = products.find((p) => p.id === item.productId);
-        if (!prod) throw new Error(`Product ${item.productId} not found.`);
-        const variant = item.variantId
-          ? prod.variants.find((v) => v.id === item.variantId || v.sku === item.sku)
-          : prod.variants.find((v) => v.sku === item.sku);
-        const available = variant ? variant.stock : prod.stock;
-        if (available < item.quantity) {
-          throw new Error(`Insufficient stock for ${prod.name} (${item.variantLabel}). Only ${available} available.`);
-        }
-      }
-    }
-
-    const isFirstOrder = !existingOrders.some(
-      (o) =>
-        o.status !== 'Cancelled' &&
-        (o.customerPhone === params.customerPhone || o.customerEmail.toLowerCase() === params.customerEmail.toLowerCase())
-    );
-
-    const pricing = computeOrderPricing({
-      items: params.items,
-      products,
-      coupons,
-      couponCode: params.couponCode,
-      applyFirstSignInDiscount: params.applyFirstSignInDiscount,
-      isFirstOrderCustomer: isFirstOrder,
-      originalShippingFare: params.originalShippingFare,
-      paymentMethod: params.paymentMethod,
-      rules,
-      settings,
-      stateCode: params.address.stateCode || '09',
-    });
-
-    const firstProd = products.find((p) => p.id === params.items[0]?.productId) ?? products[0];
-    const orderId = `#ALS-${Math.floor(1000 + Math.random() * 8999)}-${Date.now().toString().slice(-3)}`;
-    const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
-    const txnId = `${params.paymentMethod.toUpperCase()}-${Date.now().toString().slice(-6)}`;
-    const placedDate = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-    const isProd = process.env.NODE_ENV === 'production';
-    const paymentStatus: Order['paymentStatus'] = params.simulatePaymentFailure
-      ? 'Failed'
-      : params.paymentMethod === 'COD'
-      ? 'Pending COD'
-      : isProd
-      ? 'Pending Payment'
-      : 'Paid';
-
-    const order: Order = {
-      id: orderId,
-      idempotencyKey: params.idempotencyKey,
-      linkedPodId: params.linkedPodId,
-      placedDate,
-      createdAt: new Date().toISOString(),
-      customerName: params.customerName,
-      customerPhone: params.customerPhone,
-      customerEmail: params.customerEmail,
-      destination: `${params.address.city}, ${params.address.state}`,
-      pincode: params.address.pincode,
-      shippingAddressText: `${params.address.street}, ${params.address.city}, ${params.address.state} ${params.address.pincode}`,
-      billingAddressText: `${params.address.street}, ${params.address.city}, ${params.address.state} ${params.address.pincode}`,
-      productId: firstProd?.id ?? '',
-      productName:
-        params.items.length > 1
-          ? `${firstProd?.name ?? 'Custom Artifact'} + ${params.items.length - 1} more`
-          : firstProd?.name ?? params.items[0]?.variantLabel ?? 'Studio Order',
-      subtitle: params.items.map((i) => `${i.variantLabel} (x${i.quantity})`).join(', '),
-      items: params.items.map((ci) => {
-        const p = products.find((x) => x.id === ci.productId);
-        return {
-          productId: ci.productId,
-          sku: ci.sku,
-          name: p?.name ?? ci.variantLabel,
-          variantLabel: `${ci.variantLabel}${ci.customBraceletInches ? ` (${ci.customBraceletInches})` : ''}`,
-          quantity: ci.quantity,
-          unitPrice: ci.unitPrice + (ci.customSizeCharge ?? 0),
-          unitMrp: ci.unitMrp,
-          customNotes: ci.energizeRequested ? 'Optional traditional blessing requested' : undefined,
-          imageKey: ci.imageKey,
-        };
-      }),
-      quantity: params.items.reduce((s, i) => s + i.quantity, 0),
-      labCert: firstProd?.certNumber ? `${firstProd.certNumber} (${firstProd.labStandard})` : 'Studio Authenticity Verified',
-      courierName: params.courierName || 'Shiprocket Surface',
-      awb: params.simulatePaymentFailure ? 'Payment Hold' : 'Awaiting Pickup Assignment',
-      subtotal: pricing.subtotal,
-      couponCode: pricing.couponDiscount > 0 ? params.couponCode?.trim().toUpperCase() : undefined,
-      couponDiscount: pricing.couponDiscount,
-      firstSignInDiscount: pricing.firstSignInDiscount,
-      originalShippingFare: pricing.originalShippingFare,
-      shippingFee: pricing.shippingFee,
-      codFee: pricing.codFee,
-      gstAmount: pricing.gstAmount,
-      cgstAmount: pricing.cgstAmount,
-      sgstAmount: pricing.sgstAmount,
-      igstAmount: pricing.igstAmount,
-      amount: pricing.grandTotal,
-      paymentMethod: params.paymentMethod,
-      paymentStatus,
-      transactionId: txnId,
-      status: params.simulatePaymentFailure || paymentStatus === 'Pending Payment' ? 'Order Placed' : 'Order Confirmed',
-      emailLogs: [
-        {
-          id: `log-${Date.now()}`,
-          subject: params.simulatePaymentFailure
-            ? 'Payment Failed — Retry Link Issued'
-            : 'Order Confirmed & GST Tax Invoice Ready',
-          channel: 'Email',
-          status: 'Sent',
-          timestamp: `${placedDate} ${nowTime}`,
-        },
-      ],
-      timeline: [
-        { stage: 'Order Placed', time: `${placedDate}, ${nowTime}`, done: true },
-        { stage: 'Order Confirmed', time: params.simulatePaymentFailure ? 'Awaiting Payment' : `${placedDate}, ${nowTime}`, done: !params.simulatePaymentFailure },
-        { stage: 'Processing', time: 'Pending Lab QC', done: false },
-        { stage: 'Shipped', time: 'Awaiting AWB', done: false },
-        { stage: 'Delivered', time: 'Scheduled', done: false },
-      ],
-      imageKey: params.items[0]?.imageKey ?? 'rudraksha',
-    };
-
     this.db.exec('BEGIN IMMEDIATE');
     try {
+      if (params.idempotencyKey) {
+        const existing = this.getOrderByIdempotencyKey(params.idempotencyKey);
+        if (existing) {
+          this.db.exec('COMMIT');
+          return { order: existing, duplicate: true };
+        }
+      }
+
+      const products = this.getProducts();
+      const authoritativeItems = rehydrateAuthoritativeCartItems(params.items, products);
+      const coupons = this.getCoupons();
+      const rules = this.getKv<ShippingRule>('shipping_rules', INITIAL_SHIPPING_RULE);
+      const settings = this.getKv<StudioSettings>('studio_settings', INITIAL_SETTINGS);
+      const existingOrders = this.getOrders();
+
+      // Check cumulative stock per product/variant strictly before deducting
+      const shouldDeduct = !params.simulatePaymentFailure;
+      if (shouldDeduct) {
+        const requestedByKey = new Map<string, { prod: Product; sku: string; label: string; totalQty: number; available: number }>();
+        for (const item of authoritativeItems) {
+          const prod = products.find((p) => p.id === item.productId);
+          if (!prod) throw new Error(`Product ${item.productId} not found.`);
+          const variant = item.variantId
+            ? prod.variants.find((v) => v.id === item.variantId || v.sku === item.sku)
+            : prod.variants.find((v) => v.sku === item.sku);
+          const available = variant ? variant.stock : prod.stock;
+          const key = `${prod.id}::${variant?.id || variant?.sku || item.sku || 'base'}`;
+          const prev = requestedByKey.get(key);
+          const nextQty = (prev?.totalQty ?? 0) + item.quantity;
+          requestedByKey.set(key, {
+            prod,
+            sku: item.sku,
+            label: item.variantLabel,
+            totalQty: nextQty,
+            available,
+          });
+        }
+        for (const entry of requestedByKey.values()) {
+          if (entry.prod.stockStatus !== 'pre_order' && entry.available < entry.totalQty) {
+            throw new Error(
+              `Insufficient stock for ${entry.prod.name} (${entry.label}). Only ${entry.available} available.`
+            );
+          }
+        }
+      }
+
+      const isFirstOrder = !existingOrders.some(
+        (o) =>
+          o.status !== 'Cancelled' &&
+          (o.customerPhone === params.customerPhone || o.customerEmail.toLowerCase() === params.customerEmail.toLowerCase())
+      );
+
+      const pricing = computeOrderPricing({
+        items: authoritativeItems,
+        products,
+        coupons,
+        couponCode: params.couponCode,
+        applyFirstSignInDiscount: params.applyFirstSignInDiscount && isFirstOrder,
+        isFirstOrderCustomer: isFirstOrder,
+        originalShippingFare: params.originalShippingFare,
+        paymentMethod: params.paymentMethod,
+        rules,
+        settings,
+        stateCode: params.address.stateCode || '09',
+      });
+
+      const firstProd = products.find((p) => p.id === authoritativeItems[0]?.productId) ?? products[0];
+      const orderId = `#ALS-${Math.floor(1000 + Math.random() * 8999)}-${Date.now().toString().slice(-3)}`;
+      const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+      const txnId = `${params.paymentMethod.toUpperCase()}-${Date.now().toString().slice(-6)}`;
+      const placedDate = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+      const isProd = process.env.NODE_ENV === 'production';
+      const paymentStatus: Order['paymentStatus'] = params.simulatePaymentFailure
+        ? 'Failed'
+        : params.paymentMethod === 'COD'
+        ? 'Pending COD'
+        : isProd
+        ? 'Pending Payment'
+        : 'Paid';
+
+      const order: Order = {
+        id: orderId,
+        idempotencyKey: params.idempotencyKey,
+        linkedPodId: params.linkedPodId,
+        placedDate,
+        createdAt: new Date().toISOString(),
+        customerName: params.customerName,
+        customerPhone: params.customerPhone,
+        customerEmail: params.customerEmail,
+        destination: `${params.address.city}, ${params.address.state}`,
+        pincode: params.address.pincode,
+        shippingAddressText: `${params.address.street}, ${params.address.city}, ${params.address.state} ${params.address.pincode}`,
+        billingAddressText: `${params.address.street}, ${params.address.city}, ${params.address.state} ${params.address.pincode}`,
+        productId: firstProd?.id ?? '',
+        productName:
+          authoritativeItems.length > 1
+            ? `${firstProd?.name ?? 'Custom Artifact'} + ${authoritativeItems.length - 1} more`
+            : firstProd?.name ?? authoritativeItems[0]?.variantLabel ?? 'Studio Order',
+        subtitle: authoritativeItems.map((i) => `${i.variantLabel} (x${i.quantity})`).join(', '),
+        items: authoritativeItems.map((ci) => {
+          const p = products.find((x) => x.id === ci.productId);
+          return {
+            productId: ci.productId,
+            sku: ci.sku,
+            name: p?.name ?? ci.variantLabel,
+            variantLabel: `${ci.variantLabel}${ci.customBraceletInches ? ` (${ci.customBraceletInches})` : ''}`,
+            quantity: ci.quantity,
+            unitPrice: ci.unitPrice + (ci.customSizeCharge ?? 0),
+            unitMrp: ci.unitMrp,
+            customNotes: ci.energizeRequested ? 'Optional traditional blessing requested' : undefined,
+            imageKey: ci.imageKey,
+          };
+        }),
+        quantity: authoritativeItems.reduce((s, i) => s + i.quantity, 0),
+        labCert: firstProd?.certNumber ? `${firstProd.certNumber} (${firstProd.labStandard})` : 'Studio Authenticity Recorded',
+        courierName: params.courierName || 'Shiprocket Surface',
+        awb: params.simulatePaymentFailure ? 'Payment Hold' : 'Awaiting Pickup Assignment',
+        subtotal: pricing.subtotal,
+        couponCode: pricing.couponDiscount > 0 ? params.couponCode?.trim().toUpperCase() : undefined,
+        couponDiscount: pricing.couponDiscount,
+        firstSignInDiscount: pricing.firstSignInDiscount,
+        originalShippingFare: pricing.originalShippingFare,
+        shippingFee: pricing.shippingFee,
+        codFee: pricing.codFee,
+        gstAmount: pricing.gstAmount,
+        cgstAmount: pricing.cgstAmount,
+        sgstAmount: pricing.sgstAmount,
+        igstAmount: pricing.igstAmount,
+        amount: pricing.grandTotal,
+        paymentMethod: params.paymentMethod,
+        paymentStatus,
+        transactionId: txnId,
+        status: params.simulatePaymentFailure || paymentStatus === 'Pending Payment' ? 'Order Placed' : 'Order Confirmed',
+        emailLogs: [
+          {
+            id: `log-${Date.now()}`,
+            subject: params.simulatePaymentFailure
+              ? 'Payment Failed — Retry Link Issued'
+              : paymentStatus === 'Pending Payment'
+              ? 'Order Placed — Awaiting Gateway Confirmation'
+              : 'Order Confirmed & GST Tax Invoice Ready',
+            channel: 'Email',
+            status: 'Sent',
+            timestamp: `${placedDate} ${nowTime}`,
+          },
+        ],
+        timeline: [
+          { stage: 'Order Placed', time: `${placedDate}, ${nowTime}`, done: true },
+          { stage: 'Order Confirmed', time: params.simulatePaymentFailure || paymentStatus === 'Pending Payment' ? 'Awaiting Payment' : `${placedDate}, ${nowTime}`, done: !params.simulatePaymentFailure && paymentStatus !== 'Pending Payment' },
+          { stage: 'Processing', time: 'Pending Lab QC', done: false },
+          { stage: 'Shipped', time: 'Awaiting AWB', done: false },
+          { stage: 'Delivered', time: 'Scheduled', done: false },
+        ],
+        imageKey: authoritativeItems[0]?.imageKey ?? 'rudraksha',
+      };
+
       this.saveOrder(order);
 
       this.db
@@ -1090,14 +1137,14 @@ export class StoreDatabase {
         );
 
       if (shouldDeduct) {
-        for (const item of params.items) {
+        for (const item of authoritativeItems) {
           const prod = this.getProductById(item.productId);
           if (!prod) continue;
           const prevStock = prod.stock;
           const updatedVariants = prod.variants.map((v) => {
             if (v.id === item.variantId || v.sku === item.sku) {
               const ns = Math.max(0, v.stock - item.quantity);
-              return { ...v, stock: ns, available: ns > 0 };
+              return { ...v, stock: ns, available: ns > 0 || prod.stockStatus === 'pre_order' };
             }
             return v;
           });
@@ -1121,7 +1168,7 @@ export class StoreDatabase {
 
         if (order.couponCode) {
           const coupon = coupons.find((c) => c.code.toUpperCase() === order.couponCode);
-          if (coupon) {
+          if (coupon && coupon.redemptions < coupon.usageLimit) {
             this.upsertCoupon({ ...coupon, redemptions: coupon.redemptions + 1 });
           }
         }
@@ -1131,7 +1178,11 @@ export class StoreDatabase {
       this.db.exec('COMMIT');
       return { order, duplicate: false };
     } catch (err) {
-      this.db.exec('ROLLBACK');
+      try {
+        this.db.exec('ROLLBACK');
+      } catch {
+        // ignore rollback error
+      }
       throw err;
     }
   }
@@ -1200,7 +1251,7 @@ export class StoreDatabase {
     if (!order) return null;
     if (order.paymentStatus !== 'Failed') return order;
     if (process.env.NODE_ENV === 'production' && method !== 'COD') {
-      throw new Error('Online payment retries must be completed through the payment gateway (PayU or Razorpay).');
+      throw new Error('Online payment retries must be completed through the payment gateway (PayU).');
     }
 
     this.db.exec('BEGIN IMMEDIATE');
@@ -1282,6 +1333,138 @@ export class StoreDatabase {
       return updated;
     } catch (err) {
       this.db.exec('ROLLBACK');
+      throw err;
+    }
+  }
+
+  public reconcileOrderPaymentTransactional(
+    orderId: string,
+    paid: boolean,
+    gatewayRef: string,
+    source: 'PayU' | 'Razorpay'
+  ): Order | null {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      const order = this.getOrderById(orderId);
+      if (!order) {
+        this.db.exec('COMMIT');
+        return null;
+      }
+      if ((paid && order.paymentStatus === 'Paid') || (!paid && order.paymentStatus === 'Failed')) {
+        this.db.exec('COMMIT');
+        return order;
+      }
+
+      const nowTime = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+      const placedDate = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+      const wasDeductedOnCreate = order.paymentStatus !== 'Failed';
+
+      if (paid && !wasDeductedOnCreate) {
+        // Deduct stock when transitioning Failed -> Paid via gateway callback
+        for (const item of order.items) {
+          const prod = this.getProductById(item.productId);
+          if (!prod) continue;
+          const prevStock = prod.stock;
+          const updatedVariants = prod.variants.map((v) => {
+            if (v.sku === item.sku) {
+              const ns = Math.max(0, v.stock - item.quantity);
+              return { ...v, stock: ns, available: ns > 0 || prod.stockStatus === 'pre_order' };
+            }
+            return v;
+          });
+          const nextStock =
+            updatedVariants.length > 0
+              ? updatedVariants.reduce((s, v) => s + v.stock, 0)
+              : Math.max(0, prevStock - item.quantity);
+          this.upsertProduct({ ...prod, stock: nextStock, variants: updatedVariants });
+          this.recordInventoryLedger({
+            productId: prod.id,
+            sku: item.sku,
+            productName: prod.name,
+            delta: -item.quantity,
+            previousStock: prevStock,
+            newStock: nextStock,
+            reason: `${source} Payment Verified ${order.id}`,
+            actor: source,
+          });
+        }
+      } else if (!paid && order.paymentStatus === 'Pending Payment') {
+        // Release held stock back to catalogue when Pending Payment fails
+        for (const item of order.items) {
+          const prod = this.getProductById(item.productId);
+          if (!prod) continue;
+          const prevStock = prod.stock;
+          const updatedVariants = prod.variants.map((v) => {
+            if (v.sku === item.sku) {
+              const restored = v.stock + item.quantity;
+              return { ...v, stock: restored, available: restored > 0 || prod.stockStatus === 'pre_order' };
+            }
+            return v;
+          });
+          const nextStock =
+            updatedVariants.length > 0
+              ? updatedVariants.reduce((s, v) => s + v.stock, 0)
+              : prevStock + item.quantity;
+          this.upsertProduct({ ...prod, stock: nextStock, variants: updatedVariants });
+          this.recordInventoryLedger({
+            productId: prod.id,
+            sku: item.sku,
+            productName: prod.name,
+            delta: item.quantity,
+            previousStock: prevStock,
+            newStock: nextStock,
+            reason: `${source} Payment Failed ${order.id}`,
+            actor: source,
+          });
+        }
+      }
+
+      const updated: Order = {
+        ...order,
+        paymentStatus: paid ? 'Paid' : 'Failed',
+        status: paid ? 'Order Confirmed' : order.status,
+        transactionId: gatewayRef || order.transactionId,
+        awb: paid ? (order.awb === 'Payment Hold' ? 'Awaiting Pickup Assignment' : order.awb) : 'Payment Hold',
+        timeline: order.timeline.map((t) =>
+          t.stage === 'Order Confirmed'
+            ? {
+                ...t,
+                done: paid,
+                time: paid ? `${placedDate}, ${nowTime}` : 'Payment Failed — Retry Available',
+              }
+            : t
+        ),
+      };
+      this.saveOrder(updated);
+
+      this.db
+        .prepare(
+          'INSERT INTO payment_logs (id, order_id, gateway_ref, status, amount, method, customer_name, timestamp, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        )
+        .run(
+          `pay-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+          updated.id,
+          gatewayRef || updated.transactionId,
+          paid ? 'Captured' : 'Failed',
+          updated.amount,
+          updated.paymentMethod,
+          updated.customerName,
+          `${placedDate} · ${nowTime}`,
+          new Date().toISOString()
+        );
+
+      this.addAuditLog(
+        `${source} webhook reconciled ${updated.id} -> ${paid ? 'Paid (Confirmed)' : 'Failed'}`,
+        'Payments'
+      );
+      this.db.exec('COMMIT');
+      return updated;
+    } catch (err) {
+      try {
+        this.db.exec('ROLLBACK');
+      } catch {
+        // ignore rollback error
+      }
       throw err;
     }
   }
@@ -1371,6 +1554,7 @@ export class StoreDatabase {
       salesPartners: this.getSalesPartners(),
       outsourcedSales: this.getOutsourcedSales(),
       partnerPayouts: this.getPartnerPayouts(),
+      bestSellerMode: this.getKv<'auto' | 'manual'>('best_seller_mode', 'manual'),
     };
   }
 
@@ -1645,6 +1829,191 @@ export class StoreDatabase {
         value: r.value,
         createdAt: r.created_at,
       })),
+    };
+  }
+
+  public recordKundaliLead(lead: Partial<KundaliLead>): KundaliLead {
+    const id = lead.id || `knd-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+    const now = new Date().toISOString();
+    const safeLead: KundaliLead = {
+      id,
+      name: String(lead.name || 'Jatak').trim().slice(0, 80),
+      gender: String(lead.gender || 'Unspecified').slice(0, 24),
+      dob: String(lead.dob || '').slice(0, 20),
+      tob: String(lead.tob || '').slice(0, 20),
+      place: String(lead.place || 'India').slice(0, 80),
+      lat: Number(lead.lat) || 28.6139,
+      lon: Number(lead.lon) || 77.209,
+      ayanamsa: Number(lead.ayanamsa) || 24.0,
+      lagnaName: String(lead.lagnaName || 'Mesha').slice(0, 40),
+      lagnaIndex: Math.max(0, Math.min(11, Math.trunc(Number(lead.lagnaIndex) || 0))),
+      lagnaDeg: Number(lead.lagnaDeg) || 0,
+      moonName: String(lead.moonName || '').slice(0, 40),
+      sunName: String(lead.sunName || '').slice(0, 40),
+      nakshatra: String(lead.nakshatra || '').slice(0, 60),
+      pada: Math.max(1, Math.min(4, Math.trunc(Number(lead.pada) || 1))),
+      mulank: Math.max(1, Math.min(9, Math.trunc(Number(lead.mulank) || 1))),
+      bhagyank: Math.max(1, Math.min(9, Math.trunc(Number(lead.bhagyank) || 1))),
+      phone: lead.phone ? String(lead.phone).slice(0, 20) : undefined,
+      email: lead.email ? String(lead.email).slice(0, 100) : undefined,
+      planets: Array.isArray(lead.planets) ? lead.planets : [],
+      createdAt: lead.createdAt || now,
+    };
+
+    this.db
+      .prepare(
+        `INSERT INTO kundali_leads (
+          id, name, gender, dob, tob, place, lat, lon, ayanamsa, lagna_name,
+          lagna_index, lagna_deg, moon_name, sun_name, nakshatra, pada, mulank,
+          bhagyank, phone, email, planets_json, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(
+        safeLead.id,
+        safeLead.name,
+        safeLead.gender,
+        safeLead.dob,
+        safeLead.tob,
+        safeLead.place,
+        safeLead.lat,
+        safeLead.lon,
+        safeLead.ayanamsa || 24.0,
+        safeLead.lagnaName,
+        safeLead.lagnaIndex || 0,
+        safeLead.lagnaDeg || 0,
+        safeLead.moonName,
+        safeLead.sunName || '',
+        safeLead.nakshatra,
+        safeLead.pada || 1,
+        safeLead.mulank || 1,
+        safeLead.bhagyank || 1,
+        safeLead.phone || null,
+        safeLead.email || null,
+        JSON.stringify(safeLead.planets || []),
+        safeLead.createdAt
+      );
+
+    return safeLead;
+  }
+
+  public getKundaliLeads(limit = 200): KundaliLead[] {
+    const rows = this.db
+      .prepare(`SELECT * FROM kundali_leads ORDER BY created_at DESC LIMIT ?`)
+      .all(limit) as Array<{
+      id: string;
+      name: string;
+      gender: string;
+      dob: string;
+      tob: string;
+      place: string;
+      lat: number;
+      lon: number;
+      ayanamsa: number;
+      lagna_name: string;
+      lagna_index: number;
+      lagna_deg: number;
+      moon_name: string;
+      sun_name: string;
+      nakshatra: string;
+      pada: number;
+      mulank: number;
+      bhagyank: number;
+      phone: string | null;
+      email: string | null;
+      planets_json: string;
+      created_at: string;
+    }>;
+
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      gender: r.gender,
+      dob: r.dob,
+      tob: r.tob,
+      place: r.place,
+      lat: r.lat,
+      lon: r.lon,
+      ayanamsa: r.ayanamsa,
+      lagnaName: r.lagna_name,
+      lagnaIndex: r.lagna_index,
+      lagnaDeg: r.lagna_deg,
+      moonName: r.moon_name,
+      sunName: r.sun_name,
+      nakshatra: r.nakshatra,
+      pada: r.pada,
+      mulank: r.mulank,
+      bhagyank: r.bhagyank,
+      phone: r.phone || undefined,
+      email: r.email || undefined,
+      planets: (() => {
+        try {
+          return JSON.parse(r.planets_json || '[]');
+        } catch {
+          return [];
+        }
+      })(),
+      createdAt: r.created_at,
+    }));
+  }
+
+  public getKundaliLeadById(id: string): KundaliLead | undefined {
+    const r = this.db.prepare('SELECT * FROM kundali_leads WHERE id = ?').get(id) as
+      | {
+          id: string;
+          name: string;
+          gender: string;
+          dob: string;
+          tob: string;
+          place: string;
+          lat: number;
+          lon: number;
+          ayanamsa: number;
+          lagna_name: string;
+          lagna_index: number;
+          lagna_deg: number;
+          moon_name: string;
+          sun_name: string;
+          nakshatra: string;
+          pada: number;
+          mulank: number;
+          bhagyank: number;
+          phone: string | null;
+          email: string | null;
+          planets_json: string;
+          created_at: string;
+        }
+      | undefined;
+
+    if (!r) return undefined;
+    return {
+      id: r.id,
+      name: r.name,
+      gender: r.gender,
+      dob: r.dob,
+      tob: r.tob,
+      place: r.place,
+      lat: r.lat,
+      lon: r.lon,
+      ayanamsa: r.ayanamsa,
+      lagnaName: r.lagna_name,
+      lagnaIndex: r.lagna_index,
+      lagnaDeg: r.lagna_deg,
+      moonName: r.moon_name,
+      sunName: r.sun_name,
+      nakshatra: r.nakshatra,
+      pada: r.pada,
+      mulank: r.mulank,
+      bhagyank: r.bhagyank,
+      phone: r.phone || undefined,
+      email: r.email || undefined,
+      planets: (() => {
+        try {
+          return JSON.parse(r.planets_json || '[]');
+        } catch {
+          return [];
+        }
+      })(),
+      createdAt: r.created_at,
     };
   }
 }

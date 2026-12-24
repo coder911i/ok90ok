@@ -18,6 +18,324 @@ function safeCellValue(val: string | number | boolean | null | undefined): strin
   return str;
 }
 
+function escapeXml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function unescapeXml(raw: string): string {
+  return raw
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&amp;/g, '&');
+}
+
+function columnLetters(indexZeroBased: number): string {
+  let n = indexZeroBased + 1;
+  let col = '';
+  while (n > 0) {
+    const rem = (n - 1) % 26;
+    col = String.fromCharCode(65 + rem) + col;
+    n = Math.floor((n - 1) / 26);
+  }
+  return col;
+}
+
+function colRefToZeroIndex(cellRef: string): number {
+  const letters = cellRef.replace(/[^A-Z]/gi, '').toUpperCase();
+  let idx = 0;
+  for (let i = 0; i < letters.length; i++) {
+    idx = idx * 26 + (letters.charCodeAt(i) - 64);
+  }
+  return Math.max(0, idx - 1);
+}
+
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) {
+    crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function buildStoredZip(entries: Array<{ name: string; data: Uint8Array }>): Uint8Array {
+  const encoder = new TextEncoder();
+  const localChunks: Uint8Array[] = [];
+  const centralChunks: Uint8Array[] = [];
+  let offset = 0;
+
+  for (const entry of entries) {
+    const nameBytes = encoder.encode(entry.name);
+    const data = entry.data;
+    const checksum = crc32(data);
+
+    const localHeader = new Uint8Array(30 + nameBytes.length);
+    const ldv = new DataView(localHeader.buffer);
+    ldv.setUint32(0, 0x04034b50, true);
+    ldv.setUint16(4, 20, true);
+    ldv.setUint16(6, 0x0800, true);
+    ldv.setUint16(8, 0, true); // stored
+    ldv.setUint16(10, 0, true);
+    ldv.setUint16(12, 0x5421, true);
+    ldv.setUint32(14, checksum, true);
+    ldv.setUint32(18, data.length, true);
+    ldv.setUint32(22, data.length, true);
+    ldv.setUint16(26, nameBytes.length, true);
+    ldv.setUint16(28, 0, true);
+    localHeader.set(nameBytes, 30);
+
+    localChunks.push(localHeader, data);
+
+    const centralHeader = new Uint8Array(46 + nameBytes.length);
+    const cdv = new DataView(centralHeader.buffer);
+    cdv.setUint32(0, 0x02014b50, true);
+    cdv.setUint16(4, 20, true);
+    cdv.setUint16(6, 20, true);
+    cdv.setUint16(8, 0x0800, true);
+    cdv.setUint16(10, 0, true);
+    cdv.setUint16(12, 0, true);
+    cdv.setUint16(14, 0x5421, true);
+    cdv.setUint32(16, checksum, true);
+    cdv.setUint32(20, data.length, true);
+    cdv.setUint32(24, data.length, true);
+    cdv.setUint16(28, nameBytes.length, true);
+    cdv.setUint16(30, 0, true);
+    cdv.setUint16(32, 0, true);
+    cdv.setUint16(34, 0, true);
+    cdv.setUint16(36, 0, true);
+    cdv.setUint32(38, 0, true);
+    cdv.setUint32(42, offset, true);
+    centralHeader.set(nameBytes, 46);
+
+    centralChunks.push(centralHeader);
+    offset += localHeader.length + data.length;
+  }
+
+  const centralSize = centralChunks.reduce((sum, c) => sum + c.length, 0);
+  const endRecord = new Uint8Array(22);
+  const edv = new DataView(endRecord.buffer);
+  edv.setUint32(0, 0x06054b50, true);
+  edv.setUint16(4, 0, true);
+  edv.setUint16(6, 0, true);
+  edv.setUint16(8, entries.length, true);
+  edv.setUint16(10, entries.length, true);
+  edv.setUint32(12, centralSize, true);
+  edv.setUint32(16, offset, true);
+  edv.setUint16(20, 0, true);
+
+  const totalBytes = offset + centralSize + endRecord.length;
+  const output = new Uint8Array(totalBytes);
+  let cursor = 0;
+  for (const chunk of localChunks) {
+    output.set(chunk, cursor);
+    cursor += chunk.length;
+  }
+  for (const chunk of centralChunks) {
+    output.set(chunk, cursor);
+    cursor += chunk.length;
+  }
+  output.set(endRecord, cursor);
+  return output;
+}
+
+function buildWorksheetXml(rows: Record<string, string | number | boolean | null | undefined>[]): string {
+  const safeRows = rows.length > 0 ? rows : [{ Status: 'No records' }];
+  const keys = Object.keys(safeRows[0]);
+  const colsXml = keys
+    .map((key, idx) => {
+      let maxLen = key.length;
+      for (const row of safeRows.slice(0, 200)) {
+        const len = String(row[key] ?? '').length;
+        if (len > maxLen) maxLen = len;
+      }
+      const width = Math.min(48, Math.max(12, maxLen + 2));
+      return `<col min="${idx + 1}" max="${idx + 1}" width="${width}" customWidth="1"/>`;
+    })
+    .join('');
+
+  const headerCells = keys
+    .map((k, idx) => {
+      const ref = `${columnLetters(idx)}1`;
+      return `<c r="${ref}" s="1" t="inlineStr"><is><t>${escapeXml(k)}</t></is></c>`;
+    })
+    .join('');
+
+  const bodyRowsXml = safeRows
+    .map((row, rIdx) => {
+      const rowNum = rIdx + 2;
+      const cells = keys
+        .map((k, cIdx) => {
+          const ref = `${columnLetters(cIdx)}${rowNum}`;
+          const val = safeCellValue(row[k]);
+          if (typeof val === 'number' && Number.isFinite(val)) {
+            return `<c r="${ref}"><v>${val}</v></c>`;
+          }
+          if (typeof val === 'boolean') {
+            return `<c r="${ref}" t="b"><v>${val ? 1 : 0}</v></c>`;
+          }
+          return `<c r="${ref}" t="inlineStr"><is><t>${escapeXml(String(val ?? ''))}</t></is></c>`;
+        })
+        .join('');
+      return `<row r="${rowNum}">${cells}</row>`;
+    })
+    .join('');
+
+  return (
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
+    `<cols>${colsXml}</cols>` +
+    `<sheetData><row r="1">${headerCells}</row>${bodyRowsXml}</sheetData>` +
+    `</worksheet>`
+  );
+}
+
+export function buildWorkbookXlsxBytes(sheets: ExcelSheetSpec[]): Uint8Array {
+  const encoder = new TextEncoder();
+  const safeSheets = sheets.length > 0 ? sheets : [{ name: 'Sheet1', rows: [] }];
+
+  const sheetFiles = safeSheets.map((s, idx) => ({
+    name: sanitizeSheetName(s.name),
+    path: `xl/worksheets/sheet${idx + 1}.xml`,
+    xml: buildWorksheetXml(s.rows),
+    rid: `rId${idx + 2}`,
+  }));
+
+  const contentTypesXml =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
+    `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
+    `<Default Extension="xml" ContentType="application/xml"/>` +
+    `<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>` +
+    `<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` +
+    sheetFiles
+      .map(
+        (sf) =>
+          `<Override PartName="/${sf.path}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`
+      )
+      .join('') +
+    `</Types>`;
+
+  const rootRelsXml =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+    `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>` +
+    `</Relationships>`;
+
+  const workbookXml =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
+    `<sheets>` +
+    sheetFiles
+      .map(
+        (sf, idx) => `<sheet name="${escapeXml(sf.name)}" sheetId="${idx + 1}" r:id="${sf.rid}"/>`
+      )
+      .join('') +
+    `</sheets></workbook>`;
+
+  const workbookRelsXml =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+    `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
+    sheetFiles
+      .map(
+        (sf, idx) =>
+          `<Relationship Id="${sf.rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${idx + 1}.xml"/>`
+      )
+      .join('') +
+    `</Relationships>`;
+
+  const stylesXml =
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
+    `<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>` +
+    `<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>` +
+    `<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>` +
+    `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>` +
+    `<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>` +
+    `</styleSheet>`;
+
+  return buildStoredZip([
+    { name: '[Content_Types].xml', data: encoder.encode(contentTypesXml) },
+    { name: '_rels/.rels', data: encoder.encode(rootRelsXml) },
+    { name: 'xl/workbook.xml', data: encoder.encode(workbookXml) },
+    { name: 'xl/_rels/workbook.xml.rels', data: encoder.encode(workbookRelsXml) },
+    { name: 'xl/styles.xml', data: encoder.encode(stylesXml) },
+    ...sheetFiles.map((sf) => ({ name: sf.path, data: encoder.encode(sf.xml) })),
+  ]);
+}
+
+export function exportWorkbookXlsx(filename: string, sheets: ExcelSheetSpec[]): void {
+  try {
+    const bytes = buildWorkbookXlsxBytes(sheets);
+    const safeName = filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`;
+    const copy = new Uint8Array(bytes.length);
+    copy.set(bytes);
+    const blob = new Blob([copy.buffer], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = safeName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch (err) {
+    console.error('Excel export failed:', err instanceof Error ? err.message : err);
+  }
+}
+
+export function neutralizeSpreadsheetCell(value: unknown): string {
+  const raw = String(value ?? '');
+  return /^[\s]*[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+}
+
+export function downloadSafeCsv(
+  filename: string,
+  rows: (string | number | boolean | null | undefined)[][]
+): void {
+  const csv = rows
+    .map((row) =>
+      row
+        .map((cell) => {
+          const safe = neutralizeSpreadsheetCell(cell);
+          return `"${safe.replace(/"/g, '""')}"`;
+        })
+        .join(',')
+    )
+    .join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename.endsWith('.csv') ? filename : `${filename}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 function parseCsvLine(line: string): string[] {
   const result: string[] = [];
   let current = '';
@@ -46,53 +364,122 @@ function parseCsvLine(line: string): string[] {
   return result;
 }
 
-async function buildAndDownloadXlsx(filename: string, sheets: ExcelSheetSpec[]): Promise<void> {
-  const { default: ExcelJS } = await import('exceljs');
-  const wb = new ExcelJS.Workbook();
-  wb.creator = 'AstroLogical Solutions';
-  wb.created = new Date();
+async function inflateRawBytes(compressed: Uint8Array): Promise<Uint8Array> {
+  const copy = new Uint8Array(compressed.length);
+  copy.set(compressed);
+  const stream = new Blob([copy.buffer]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  const ab = await new Response(stream).arrayBuffer();
+  return new Uint8Array(ab);
+}
 
-  for (const sheet of sheets) {
-    const safeRows = sheet.rows.length > 0 ? sheet.rows : [{ Status: 'No records' }];
-    const ws = wb.addWorksheet(sanitizeSheetName(sheet.name));
-    const keys = Object.keys(safeRows[0]);
-    ws.columns = keys.map((key) => {
-      let maxLen = key.length;
-      for (const row of safeRows.slice(0, 200)) {
-        const len = String(row[key] ?? '').length;
-        if (len > maxLen) maxLen = len;
+const MAX_UNZIPPED_ENTRY_BYTES = 12 * 1024 * 1024;
+
+async function unzipEntries(buffer: ArrayBuffer): Promise<Map<string, string>> {
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  const decoder = new TextDecoder();
+  const files = new Map<string, string>();
+
+  // Locate End of Central Directory (0x06054b50)
+  let eocdOffset = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset < 0) {
+    throw new Error('Invalid XLSX archive (missing central directory).');
+  }
+
+  const totalEntries = view.getUint16(eocdOffset + 10, true);
+  let cdOffset = view.getUint32(eocdOffset + 16, true);
+
+  for (let idx = 0; idx < totalEntries && cdOffset + 46 <= bytes.length; idx++) {
+    if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+    const method = view.getUint16(cdOffset + 10, true);
+    const compressedSize = view.getUint32(cdOffset + 20, true);
+    const uncompressedSize = view.getUint32(cdOffset + 24, true);
+    const nameLen = view.getUint16(cdOffset + 28, true);
+    const extraLen = view.getUint16(cdOffset + 30, true);
+    const commentLen = view.getUint16(cdOffset + 32, true);
+    const localHeaderOffset = view.getUint32(cdOffset + 42, true);
+    const name = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+    cdOffset += 46 + nameLen + extraLen + commentLen;
+
+    // Zip-Slip & decompression-bomb guards
+    if (name.includes('..') || name.startsWith('/') || name.includes('\\')) continue;
+    if (uncompressedSize > MAX_UNZIPPED_ENTRY_BYTES || compressedSize > MAX_UNZIPPED_ENTRY_BYTES) {
+      throw new Error('Spreadsheet XML entry exceeds safe size limits.');
+    }
+
+    if (localHeaderOffset + 30 > bytes.length || view.getUint32(localHeaderOffset, true) !== 0x04034b50) {
+      continue;
+    }
+    const lNameLen = view.getUint16(localHeaderOffset + 26, true);
+    const lExtraLen = view.getUint16(localHeaderOffset + 28, true);
+    const dataStart = localHeaderOffset + 30 + lNameLen + lExtraLen;
+    const payload = bytes.subarray(dataStart, dataStart + compressedSize);
+
+    if (name.endsWith('.xml') || name.endsWith('.rels')) {
+      let decodedBytes: Uint8Array;
+      if (method === 0) {
+        decodedBytes = payload;
+      } else if (method === 8) {
+        decodedBytes = await inflateRawBytes(payload);
+      } else {
+        continue;
       }
-      return { header: key, key, width: Math.min(48, Math.max(12, maxLen + 2)) };
-    });
-    ws.getRow(1).font = { bold: true };
-    for (const row of safeRows) {
-      const sanitized: Record<string, string | number | boolean | null> = {};
-      for (const k of keys) {
-        sanitized[k] = safeCellValue(row[k]);
-      }
-      ws.addRow(sanitized);
+      files.set(name, decoder.decode(decodedBytes));
     }
   }
 
-  const buffer = await wb.xlsx.writeBuffer();
-  const safeName = filename.endsWith('.xlsx') ? filename : `${filename}.xlsx`;
-  const blob = new Blob([buffer], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = safeName;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  return files;
 }
 
-export function exportWorkbookXlsx(filename: string, sheets: ExcelSheetSpec[]): void {
-  void buildAndDownloadXlsx(filename, sheets).catch((err) => {
-    console.error('Excel export failed:', err instanceof Error ? err.message : err);
-  });
+function parseSharedStringsXml(xml?: string): string[] {
+  if (!xml) return [];
+  const items: string[] = [];
+  const siMatches = xml.match(/<si\b[^>]*>[\s\S]*?<\/si>/g) || [];
+  for (const si of siMatches) {
+    const texts = Array.from(si.matchAll(/<t(?:\s+[^>]*)?>([\s\S]*?)<\/t>/g)).map((m) => unescapeXml(m[1]));
+    items.push(texts.join(''));
+  }
+  return items;
+}
+
+function parseWorksheetXml(xml: string, sharedStrings: string[]): string[][] {
+  const rows: string[][] = [];
+  const rowMatches = xml.match(/<row\b[^>]*>[\s\S]*?<\/row>/g) || [];
+  for (const rowXml of rowMatches) {
+    const rowCells: string[] = [];
+    const cellMatches = rowXml.match(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g) || [];
+    for (const cellXml of cellMatches) {
+      const refMatch = cellXml.match(/\br="([A-Z]+\d+)"/i);
+      const typeMatch = cellXml.match(/\bt="([^"]+)"/i);
+      const colIdx = refMatch ? colRefToZeroIndex(refMatch[1]) : rowCells.length;
+      const cellType = typeMatch ? typeMatch[1] : 'n';
+
+      let value = '';
+      if (cellType === 'inlineStr') {
+        const tMatches = Array.from(cellXml.matchAll(/<t(?:\s+[^>]*)?>([\s\S]*?)<\/t>/g));
+        value = tMatches.map((m) => unescapeXml(m[1])).join('');
+      } else {
+        const vMatch = cellXml.match(/<v>([\s\S]*?)<\/v>/);
+        const rawV = vMatch ? vMatch[1] : '';
+        if (cellType === 's') {
+          value = sharedStrings[Number(rawV)] ?? '';
+        } else if (cellType === 'str' || cellType === 'e') {
+          value = unescapeXml(rawV);
+        } else {
+          value = unescapeXml(rawV);
+        }
+      }
+      rowCells[colIdx] = value.trim();
+    }
+    rows.push(rowCells);
+  }
+  return rows;
 }
 
 export interface ImportedProductRow {
@@ -109,14 +496,17 @@ export interface ImportedProductRow {
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
 const MAX_IMPORT_ROWS = 2000;
 
-export async function parseProductSpreadsheet(file: File): Promise<{ rows: ImportedProductRow[]; errors: string[] }> {
-  if (file.size > MAX_IMPORT_BYTES) {
+export async function parseProductSpreadsheetBuffer(
+  fileName: string,
+  buffer: ArrayBuffer
+): Promise<{ rows: ImportedProductRow[]; errors: string[] }> {
+  if (buffer.byteLength > MAX_IMPORT_BYTES) {
     return { rows: [], errors: ['Spreadsheet exceeds the 5 MB upload limit.'] };
   }
 
   const rawRows: Record<string, string>[] = [];
-  if (/\.csv$/i.test(file.name) || /\.txt$/i.test(file.name)) {
-    const text = await file.text();
+  if (/\.csv$/i.test(fileName) || /\.txt$/i.test(fileName)) {
+    const text = new TextDecoder().decode(buffer);
     const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
     if (lines.length < 2) {
       return { rows: [], errors: ['CSV file has no data rows.'] };
@@ -131,26 +521,23 @@ export async function parseProductSpreadsheet(file: File): Promise<{ rows: Impor
       rawRows.push(record);
     }
   } else {
-    const buffer = await file.arrayBuffer();
-    const { default: ExcelJS } = await import('exceljs');
-    const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(buffer);
-    const ws = wb.worksheets[0];
-    if (!ws) {
-      return { rows: [], errors: ['Spreadsheet has no sheets.'] };
+    const files = await unzipEntries(buffer);
+    const sharedStrings = parseSharedStringsXml(files.get('xl/sharedStrings.xml'));
+    const sheetXml = files.get('xl/worksheets/sheet1.xml') || Array.from(files.entries()).find(([k]) => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k))?.[1];
+    if (!sheetXml) {
+      return { rows: [], errors: ['Spreadsheet has no worksheet data.'] };
     }
-    const headers: string[] = [];
-    ws.getRow(1).eachCell({ includeEmpty: true }, (cell, colNumber) => {
-      headers[colNumber] = String(cell.text ?? cell.value ?? '').trim();
-    });
-    const lastRow = Math.min(ws.rowCount, MAX_IMPORT_ROWS + 1);
-    for (let r = 2; r <= lastRow; r++) {
-      const row = ws.getRow(r);
+    const matrix = parseWorksheetXml(sheetXml, sharedStrings);
+    if (matrix.length < 2) {
+      return { rows: [], errors: ['Spreadsheet has no data rows.'] };
+    }
+    const headers = matrix[0].map((h) => String(h || '').trim());
+    for (const rowCols of matrix.slice(1, MAX_IMPORT_ROWS + 1)) {
       const record: Record<string, string> = {};
       let hasValue = false;
       headers.forEach((h, colIdx) => {
         if (!h) return;
-        const val = String(row.getCell(colIdx).text ?? row.getCell(colIdx).value ?? '').trim();
+        const val = String(rowCols[colIdx] ?? '').trim();
         if (val) hasValue = true;
         record[h] = val;
       });
@@ -204,4 +591,12 @@ export async function parseProductSpreadsheet(file: File): Promise<{ rows: Impor
   });
 
   return { rows, errors };
+}
+
+export async function parseProductSpreadsheet(file: File): Promise<{ rows: ImportedProductRow[]; errors: string[] }> {
+  if (file.size > MAX_IMPORT_BYTES) {
+    return { rows: [], errors: ['Spreadsheet exceeds the 5 MB upload limit.'] };
+  }
+  const buffer = await file.arrayBuffer();
+  return parseProductSpreadsheetBuffer(file.name, buffer);
 }

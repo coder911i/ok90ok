@@ -5,6 +5,7 @@ import { GlassButton } from '../components/ui/GlassButton';
 import { GlassInput, GlassSelect, GlassTextarea } from '../components/ui/GlassInput';
 import { useStore } from '../context/StoreContext';
 import { ImageKey, JournalArticle, PageRoute, PromoCoupon, PromotionalPopupConfig, SeoConfigEntry } from '../types/store';
+import { downloadSafeCsv } from '../utils/excel';
 
 export const AdminCmsPage: React.FC = () => {
   const {
@@ -128,19 +129,13 @@ export const AdminCmsPage: React.FC = () => {
       ['Email', 'Topics', 'Consent', 'Subscribed At', 'Status'],
       ...subscribers.map((s) => [
         s.email,
-        `"${s.topics.join(' | ')}"`,
+        s.topics.join(' | '),
         String(s.consentAccepted),
         s.subscribedAt,
         s.status,
       ]),
     ];
-    const blob = new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `astro-logical-newsletter-subscribers-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadSafeCsv(`astro-logical-newsletter-subscribers-${new Date().toISOString().slice(0, 10)}.csv`, rows);
   };
 
   return (

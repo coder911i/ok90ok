@@ -164,16 +164,23 @@ export const ProductDetailPage: React.FC = () => {
   const displayMrp = activeVariant ? activeVariant.mrp : product.mrp;
   const displaySku = activeVariant ? activeVariant.sku : product.sku;
   const displayStock = activeVariant ? activeVariant.stock : product.stock;
+  const isPreOrder = product.stockStatus === 'pre_order';
   const variantUnavailable =
     product.stockStatus === 'out_of_stock' ||
-    displayStock <= 0 ||
-    (activeVariant ? !activeVariant.available : false);
+    (!isPreOrder && displayStock <= 0) ||
+    (activeVariant ? !activeVariant.available && !isPreOrder : false);
 
-  const effectiveUnitPrice = displayPrice;
-  const discountAmount = Math.max(0, displayMrp - effectiveUnitPrice);
-  const discountPercent = displayMrp > effectiveUnitPrice ? Math.round((discountAmount / displayMrp) * 100) : 0;
+  const customBraceletCharge =
+    activeVariant?.braceletSize === 'Custom' ? activeVariant.customSizeCharge ?? 200 : 0;
+  const effectiveUnitPrice = displayPrice + customBraceletCharge;
+  const effectiveDisplayMrp = displayMrp + customBraceletCharge;
+  const discountAmount = Math.max(0, effectiveDisplayMrp - effectiveUnitPrice);
+  const discountPercent =
+    effectiveDisplayMrp > effectiveUnitPrice ? Math.round((discountAmount / effectiveDisplayMrp) * 100) : 0;
 
-  const maxAllowedQty = Math.max(1, Math.min(product.maxQty || 10, displayStock || 1));
+  const maxAllowedQty = isPreOrder
+    ? Math.max(1, product.maxQty || 10)
+    : Math.max(1, Math.min(product.maxQty || 10, displayStock || 1));
   const safeQty = Math.min(Math.max(product.minQty || 1, quantity), maxAllowedQty);
 
   const wished = wishlist.includes(product.id);
@@ -583,9 +590,9 @@ export const ProductDetailPage: React.FC = () => {
               </p>
 
               {/* Feature 3: Live Stock Indicator per SKU */}
-              <div>
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-label text-xs tabular-nums border ${
+                  className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 font-mono text-xs font-semibold tabular-nums border ${
                     variantUnavailable
                       ? 'bg-error/10 border-error/25 text-error'
                       : displayStock <= 4
@@ -593,17 +600,36 @@ export const ProductDetailPage: React.FC = () => {
                       : 'bg-success/10 border-success/25 text-success'
                   }`}
                 >
-                  {variantUnavailable
-                    ? product.stockStatus === 'pre_order'
-                      ? 'Pre-Order'
-                      : 'Out of Stock for this Variant'
-                    : displayStock <= 4
-                    ? `Limited Stock · Only ${displayStock} left (${displaySku})`
-                    : `In Stock · ${displayStock} units ready to dispatch`}
+                  <span>{displaySku}</span>
+                  <span aria-hidden="true">|</span>
+                  <span>
+                    {variantUnavailable
+                      ? product.stockStatus === 'pre_order'
+                        ? 'Pre-Order'
+                        : 'Out of Stock'
+                      : `${displayStock} ${displayStock === 1 ? 'Item' : 'Items'} Left`}
+                  </span>
                 </span>
+                {!variantUnavailable && displayStock <= 4 && (
+                  <span className="font-label text-xs text-[#8A6118] font-medium">Limited Stock</span>
+                )}
               </div>
 
-              <p className="font-body text-body-md text-light-on-surface-variant pt-1">{product.description}</p>
+              {/* Point-wise Product Description */}
+              <ul className="space-y-1.5 pt-2 text-body-md text-light-on-surface-variant">
+                {product.description
+                  .split(/\n+/)
+                  .map((line) => line.replace(/^[•\-\s]+/, '').trim())
+                  .filter(Boolean)
+                  .map((point, idx) => (
+                    <li key={idx} className="flex items-start gap-2 leading-relaxed">
+                      <span className="text-light-primary font-bold mt-0.5 shrink-0" aria-hidden="true">
+                        •
+                      </span>
+                      <span>{point}</span>
+                    </li>
+                  ))}
+              </ul>
             </div>
 
             {/* Feature 12 & 13: Dedicated Mukhi + Bead Size mm Selectors */}
@@ -630,13 +656,18 @@ export const ProductDetailPage: React.FC = () => {
                 )}
 
                 {uniqueBeadSizes.length > 0 && (
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-label text-label-sm text-light-on-surface tabular-nums">
-                        Bead Size (mm) — Selected: {activeVariant?.beadSizeMm ?? 8} mm
-                      </span>
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-title text-sm font-semibold text-light-on-surface">
+                          Bead Size (mm)
+                        </span>
+                        <span className="font-mono text-sm font-bold text-light-primary tabular-nums">
+                          {activeVariant?.beadSizeMm ?? 8} mm Selected
+                        </span>
+                      </div>
                       <span className="font-mono text-[11px] text-light-on-surface-variant">
-                        Scale: 6mm small · 8mm standard · 12mm bold
+                        Scale: 6 mm small · 8 mm standard · 12 mm bold
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -652,7 +683,7 @@ export const ProductDetailPage: React.FC = () => {
                             size="sm"
                             variant={active ? 'primary' : oos ? 'danger' : 'secondary'}
                             onClick={() => handleSelectBeadSize(mm)}
-                            className={`font-mono tabular-nums ${oos && !active ? 'line-through opacity-75' : ''}`}
+                            className={`font-mono font-semibold tabular-nums min-h-[42px] ${oos && !active ? 'line-through opacity-75' : ''}`}
                           >
                             {mm} mm {oos ? '(OOS)' : ''}
                           </GlassButton>
@@ -841,70 +872,82 @@ export const ProductDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Feature 6, 7 & 8: Add to Cart, Independent Buy Now & Wishlist */}
-            <div className="flex flex-col sm:flex-row gap-2.5">
-              <GlassButton
-                variant="primary"
-                size="lg"
-                disabled={variantUnavailable}
-                onClick={handleAddToCart}
-                className="flex-1"
-              >
-                {variantUnavailable ? 'Currently Unavailable' : 'Add to Cart'}
-              </GlassButton>
+            {/* Feature 6, 7 & 8: One-Line Action Row — Buy Now, Wishlist, Add to Cart */}
+            <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-2">
               <GlassButton
                 variant="gold"
                 size="lg"
                 disabled={variantUnavailable}
                 onClick={handleBuyNow}
-                className="flex-1"
+                className="w-full whitespace-nowrap px-2.5 sm:px-5 text-xs sm:text-sm"
               >
-                Buy Now
+                {isPreOrder ? 'Pre-Order' : 'Buy Now'}
               </GlassButton>
               <GlassButton
                 variant={wished ? 'danger' : 'secondary'}
                 size="lg"
                 onClick={() => toggleWishlist(product.id)}
                 aria-label={wished ? 'Saved in Wishlist' : 'Save to Wishlist'}
+                className="whitespace-nowrap px-2.5 sm:px-4 text-xs sm:text-sm"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   {wished ? 'favorite' : 'favorite_border'}
                 </span>
-                {wished ? 'Saved' : 'Wishlist'}
+                <span className="hidden xs:inline sm:inline">{wished ? 'Saved' : 'Wishlist'}</span>
+              </GlassButton>
+              <GlassButton
+                variant="primary"
+                size="lg"
+                disabled={variantUnavailable}
+                onClick={handleAddToCart}
+                className="w-full whitespace-nowrap px-2.5 sm:px-5 text-xs sm:text-sm"
+              >
+                {variantUnavailable
+                  ? 'Unavailable'
+                  : isPreOrder
+                  ? 'Pre-Order Cart'
+                  : 'Add to Cart'}
               </GlassButton>
             </div>
 
-            {/* Feature 11: 6-digit PIN Code Delivery Estimate & COD Checker */}
-            <div className="glass-subtle rounded-xl p-4 flex flex-col gap-3">
-              <span className="font-label text-label-sm text-light-on-surface">
-                Check Delivery Date, Shipping Fee &amp; COD Availability
-              </span>
-              <form onSubmit={handleCheckPin} className="flex flex-col sm:flex-row gap-2">
+            {/* Feature 11: 6-digit PIN Code Delivery Date & COD Checker */}
+            <div className="rounded-xl border border-[#DFDBD2] bg-[#FAF9F6] p-4 flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-title text-sm font-semibold text-[#172126]">
+                  Check Delivery Date
+                </span>
+                <span className="font-mono text-[11px] text-[#5E6A70]">Pan-India Dispatch</span>
+              </div>
+              <form onSubmit={handleCheckPin} className="flex flex-row gap-2">
                 <GlassInput
                   type="text"
                   maxLength={6}
                   value={pinInput}
                   onChange={(e) => setPinInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="Enter 6-digit PIN (e.g. 110054)"
-                  containerClassName="flex-1"
+                  placeholder="Enter 6-digit PIN (e.g. 251001)"
+                  containerClassName="flex-1 min-w-0"
                   className="font-mono tabular-nums"
                 />
-                <GlassButton type="submit" variant="primary" size="md" rounded="xl" disabled={pinChecking}>
+                <GlassButton type="submit" variant="primary" size="md" rounded="lg" disabled={pinChecking} className="shrink-0 whitespace-nowrap">
                   {pinChecking ? 'Checking...' : 'Check PIN'}
                 </GlassButton>
               </form>
               {pinResult && (
-                <div className="text-xs font-body flex flex-col gap-2">
-                  <p className={pinResult.serviceable ? 'text-success font-medium' : 'text-error font-medium'}>
-                    {pinResult.message}
+                <div className="text-xs font-body flex flex-col gap-2 pt-1 border-t border-[#E5E2DA]">
+                  <p className={pinResult.serviceable ? 'text-[#0D7A5F] font-semibold' : 'text-error font-semibold'}>
+                    {pinResult.serviceable
+                      ? `Est. Delivery by ${pinResult.estimatedDateLabel} · ${pinResult.city}, ${pinResult.state}`
+                      : pinResult.message}
                   </p>
                   {pinResult.serviceable && (
-                    <div className="flex flex-col gap-2">
+                    <div className="flex flex-col gap-1.5">
                       <ConfiguredCouriersRow activeCourierName={pinResult.courierName} compact label="Dispatched via" />
-                      <p className="text-light-on-surface-variant font-mono tabular-nums">
-                        Shipping: {pinResult.shippingFee === 0 ? 'Free' : formatINR(pinResult.shippingFee)} · COD:{' '}
-                        {pinResult.codAvailable ? `Available (+${formatINR(pinResult.codFee)})` : 'Prepaid only'}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[#4F5A60] font-mono tabular-nums">
+                        <span>Shipping: {pinResult.shippingFee === 0 ? 'Free Insured' : formatINR(pinResult.shippingFee)}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>COD: {pinResult.codAvailable ? `Available (+${formatINR(pinResult.codFee)})` : 'Prepaid only'}</span>
+                      </div>
+                      <span className="text-[11px] text-[#5E6A70]">{pinResult.dispatchSla}</span>
                     </div>
                   )}
                 </div>
@@ -1127,7 +1170,7 @@ export const ProductDetailPage: React.FC = () => {
               <div className="flex items-start justify-between border-b border-light-outline-variant/60 pb-3">
                 <div>
                   <span className="font-label text-label-sm text-light-primary uppercase tracking-wider">
-                    <strong className="font-bold">ISO</strong> 9001 Laboratory Record
+                    Verified Laboratory Record
                   </span>
                   <h2 className="font-headline text-headline-md text-light-on-surface mt-1">
                     Certificate #{product.certNumber}

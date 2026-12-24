@@ -17,12 +17,14 @@ import type {
   ConsultantProfile,
   ConsultationBooking,
   ConsultationService,
+  ConsultationSlot,
   ContactSubmission,
   CustomerRecord,
   FaqItem,
   HeroConfig,
   InHouseSale,
   JournalArticle,
+  KundaliLead,
   NewsletterSubscriber,
   Order,
   OrderStatus,
@@ -61,11 +63,11 @@ import type { AuthedRequest } from '../utils/auth.ts';
 import { buildOrderInvoicePdf } from '../utils/invoicePdf.ts';
 import { buildKundaliPdf, type KundaliPdfPayload } from '../utils/kundaliPdf.ts';
 import { isRealEnvValue, resolveUploadsDir } from '../utils/env.ts';
-import { getConfiguredFirebaseProjectId, verifyFirebaseIdToken } from '../utils/firebaseAuth.ts';
-import { evaluateCoupon } from '../utils/pricing.ts';
+import { isSmtpConfigured, sendOtpEmail } from '../utils/mailer.ts';
+import { evaluateCoupon, rehydrateAuthoritativeCartItems } from '../utils/pricing.ts';
 import { logEvent } from '../utils/logger.ts';
 import { createRateLimiter } from '../utils/rateLimit.ts';
-import { hasShiprocketCredentials, lookupPinServiceabilityServer } from '../utils/shipping.ts';
+import { createLiveShiprocketOrder, hasShiprocketCredentials, lookupPinServiceabilityServer } from '../utils/shipping.ts';
 import { isSafePublicHttpUrl } from '../utils/urlGuard.ts';
 
 const adminLoginFailures = new Map<string, { count: number; lockedUntil: number }>();
@@ -141,9 +143,6 @@ export function createApiV1Router(store: StoreDatabase): Router {
         isRealEnvValue(process.env.PAYU_MERCHANT_KEY) &&
         isRealEnvValue(process.env.PAYU_MERCHANT_SALT)
     ),
-    razorpayConfigured: Boolean(
-      isRealEnvValue(process.env.RAZORPAY_KEY_ID) && isRealEnvValue(process.env.RAZORPAY_KEY_SECRET)
-    ),
     shiprocketConfigured: hasShiprocketCredentials(),
     smsConfigured: Boolean(process.env.SMS_DRIVER === 'msg91' && isRealEnvValue(process.env.MSG91_AUTH_KEY)),
     whatsappConfigured: Boolean(
@@ -151,8 +150,7 @@ export function createApiV1Router(store: StoreDatabase): Router {
         isRealEnvValue(process.env.WHATSAPP_PHONE_NUMBER_ID) &&
         isRealEnvValue(process.env.WHATSAPP_ACCESS_TOKEN)
     ),
-    googleOAuthConfigured: Boolean(isRealEnvValue(process.env.GOOGLE_CLIENT_ID) || getConfiguredFirebaseProjectId()),
-    firebaseAuthConfigured: Boolean(getConfiguredFirebaseProjectId()),
+    googleOAuthConfigured: Boolean(isRealEnvValue(process.env.GOOGLE_CLIENT_ID)),
     ga4Configured: Boolean(
       sanitizeGa4IdServer(store.getKv<StudioSettings>('studio_settings', INITIAL_SETTINGS).ga4MeasurementId) ||
         sanitizeGa4IdServer(process.env.GA4_MEASUREMENT_ID)
@@ -161,9 +159,6 @@ export function createApiV1Router(store: StoreDatabase): Router {
       isRealEnvValue(process.env.SMTP_HOST) &&
         isRealEnvValue(process.env.SMTP_USER) &&
         isRealEnvValue(process.env.SMTP_PASS)
-    ),
-    imageTo3dConfigured: Boolean(
-      isRealEnvValue(process.env.IMAGE_TO_3D_ENDPOINT) && isRealEnvValue(process.env.IMAGE_TO_3D_API_KEY)
     ),
     googleBusinessReviewConfigured: Boolean(
       isRealEnvValue(process.env.GOOGLE_BUSINESS_REVIEW_URL) ||
@@ -481,8 +476,53 @@ export function createApiV1Router(store: StoreDatabase): Router {
       )
       .run(challengeId, target, otpHash, expiresAt, new Date().toISOString());
 
-    let delivery: 'msg91' | 'preview' = 'preview';
-    if (process.env.SMS_DRIVER === 'msg91' && isRealEnvValue(process.env.MSG91_AUTH_KEY) && phone) {
+    let delivery: 'smtp' | 'whatsapp' | 'msg91' | 'preview' = 'preview';
+    const isEmailTarget = Boolean(email?.trim()) || target.includes('@');
+
+    if (isEmailTarget && isSmtpConfigured()) {
+      const sent = await sendOtpEmail(target, otp, 'Account Login');
+      if (sent.ok) delivery = 'smtp';
+    } else if (
+      !isEmailTarget &&
+      process.env.MESSAGING_DRIVER === 'whatsapp_cloud' &&
+      isRealEnvValue(process.env.WHATSAPP_PHONE_NUMBER_ID) &&
+      isRealEnvValue(process.env.WHATSAPP_ACCESS_TOKEN) &&
+      isRealEnvValue(process.env.WHATSAPP_OTP_TEMPLATE_NAME) &&
+      phone
+    ) {
+      try {
+        const cleanPhone = phone.replace(/\D/g, '');
+        const waResp = await fetch(
+          `https://graph.facebook.com/v20.0/${process.env.WHATSAPP_PHONE_NUMBER_ID!.trim()}/messages`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN!.trim()}`,
+            },
+            body: JSON.stringify({
+              messaging_product: 'whatsapp',
+              to: cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone,
+              type: 'template',
+              template: {
+                name: process.env.WHATSAPP_OTP_TEMPLATE_NAME!.trim(),
+                language: { code: 'en' },
+                components: [
+                  {
+                    type: 'body',
+                    parameters: [{ type: 'text', text: otp }],
+                  },
+                ],
+              },
+            }),
+            signal: AbortSignal.timeout(5000),
+          }
+        );
+        if (waResp.ok) delivery = 'whatsapp';
+      } catch {
+        delivery = 'preview';
+      }
+    } else if (process.env.SMS_DRIVER === 'msg91' && isRealEnvValue(process.env.MSG91_AUTH_KEY) && phone) {
       try {
         const cleanPhone = phone.replace(/\D/g, '');
         const resp = await fetch('https://control.msg91.com/api/v5/otp', {
@@ -504,11 +544,13 @@ export function createApiV1Router(store: StoreDatabase): Router {
       }
     }
 
-    if (delivery !== 'msg91' && process.env.NODE_ENV === 'production') {
+    if (delivery === 'preview' && process.env.NODE_ENV === 'production') {
       store.db.prepare('DELETE FROM otp_challenges WHERE id = ?').run(challengeId);
       res.status(503).json({
         success: false,
-        message: 'SMS OTP delivery is not configured yet. Please configure MSG91 credentials or sign in with email.',
+        message: isEmailTarget
+          ? 'Email OTP delivery is not configured yet. Configure SMTP_HOST, SMTP_USER, and SMTP_PASS (Gmail or Hostinger) or sign in with Google.'
+          : 'Mobile/WhatsApp OTP is not configured yet. Please use Free Email OTP or Google Sign-In.',
       });
       return;
     }
@@ -621,79 +663,43 @@ export function createApiV1Router(store: StoreDatabase): Router {
 
   router.post('/auth/google', authRateLimit, async (req: Request, res: Response) => {
     const { idToken, email, name } = req.body as { idToken?: string; email?: string; name?: string };
-    const firebaseProjectId = getConfiguredFirebaseProjectId();
     const hasGoogleClientId = isRealEnvValue(process.env.GOOGLE_CLIENT_ID);
     let verifiedEmail = email?.trim().toLowerCase() || '';
     let verifiedName = name?.trim() || '';
     let verifiedUid = '';
 
-    if (firebaseProjectId) {
-      if (!idToken) {
-        if (!hasGoogleClientId && process.env.NODE_ENV !== 'production' && verifiedEmail) {
-          // Local dev fallback only when caller explicitly tests without token
-        } else {
-          res.status(400).json({ success: false, message: 'Google Sign-In ID token is required.' });
-          return;
-        }
-      } else {
-        try {
-          const verified = await verifyFirebaseIdToken(idToken);
-          if (verified.ok) {
-            verifiedEmail = verified.user.email;
-            verifiedName = verified.user.name;
-            verifiedUid = verified.user.uid;
-          } else if (hasGoogleClientId) {
-            const resp = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`, {
-              signal: AbortSignal.timeout(4000),
-            });
-            if (!resp.ok) {
-              res.status(401).json({ success: false, message: verified.reason });
-              return;
-            }
-            const payload = (await resp.json()) as { aud?: string; email?: string; name?: string; sub?: string };
-            if (payload.aud !== process.env.GOOGLE_CLIENT_ID!.trim() || !payload.email) {
-              res.status(401).json({ success: false, message: 'Google client audience mismatch.' });
-              return;
-            }
-            verifiedEmail = payload.email.toLowerCase();
-            verifiedName = payload.name || verifiedEmail.split('@')[0];
-            verifiedUid = payload.sub || '';
-          } else {
-            res.status(401).json({ success: false, message: verified.reason });
-            return;
-          }
-        } catch (err) {
-          res.status(401).json({
-            success: false,
-            message: err instanceof Error ? err.message : 'Unable to verify Google Sign-In token.',
-          });
-          return;
-        }
-      }
-    } else if (hasGoogleClientId) {
+    if (hasGoogleClientId) {
       if (!idToken) {
         res.status(400).json({ success: false, message: 'Google ID token is required.' });
         return;
       }
-      const resp = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`, {
-        signal: AbortSignal.timeout(4000),
-      });
-      if (!resp.ok) {
-        res.status(401).json({ success: false, message: 'Invalid Google credential token.' });
+      try {
+        const resp = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`, {
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!resp.ok) {
+          res.status(401).json({ success: false, message: 'Invalid or expired Google credential token.' });
+          return;
+        }
+        const payload = (await resp.json()) as { aud?: string; email?: string; name?: string; sub?: string };
+        if (payload.aud !== process.env.GOOGLE_CLIENT_ID!.trim() || !payload.email) {
+          res.status(401).json({ success: false, message: 'Google client audience mismatch.' });
+          return;
+        }
+        verifiedEmail = payload.email.toLowerCase();
+        verifiedName = payload.name || verifiedEmail.split('@')[0];
+        verifiedUid = payload.sub || '';
+      } catch (err) {
+        res.status(401).json({
+          success: false,
+          message: err instanceof Error ? err.message : 'Unable to verify Google Sign-In token.',
+        });
         return;
       }
-      const payload = (await resp.json()) as { aud?: string; email?: string; name?: string; sub?: string };
-      if (payload.aud !== process.env.GOOGLE_CLIENT_ID!.trim() || !payload.email) {
-        res.status(401).json({ success: false, message: 'Google client audience mismatch.' });
-        return;
-      }
-      verifiedEmail = payload.email.toLowerCase();
-      verifiedName = payload.name || verifiedEmail.split('@')[0];
-      verifiedUid = payload.sub || '';
     } else if (process.env.NODE_ENV === 'production') {
       res.status(503).json({
         success: false,
-        message: 'Google Sign-In is not configured on this server yet.',
+        message: 'Google Sign-In is not configured on this server yet. Set GOOGLE_CLIENT_ID.',
       });
       return;
     }
@@ -714,6 +720,7 @@ export function createApiV1Router(store: StoreDatabase): Router {
         role: 'CUSTOMER',
         name: resolvedName,
         email: verifiedEmail,
+        authProvider: 'Google OAuth',
       },
       getJwtSigningSecret(store)
     );
@@ -777,7 +784,7 @@ export function createApiV1Router(store: StoreDatabase): Router {
     });
   });
 
-  router.post('/auth/admin/login', authRateLimit, (req: Request, res: Response) => {
+  router.post('/auth/admin/login', authRateLimit, async (req: Request, res: Response) => {
     const { email, password, requestedRole } = req.body as {
       email?: string;
       password?: string;
@@ -807,10 +814,16 @@ export function createApiV1Router(store: StoreDatabase): Router {
     let verified = false;
     let role: 'ADMIN' | 'SUPPORT' = requestedRole === 'Support Staff' ? 'SUPPORT' : 'ADMIN';
 
+    const configuredAdminEmail = (
+      isRealEnvValue(process.env.ADMIN_EMAIL)
+        ? process.env.ADMIN_EMAIL!.trim()
+        : 'support@astrologicalsolutions.in'
+    ).toLowerCase();
+
     if (acct) {
       verified = verifyPassword(password, acct.password_hash);
       role = acct.role;
-    } else if (envPass) {
+    } else if (envPass && cleanEmail === configuredAdminEmail) {
       const a = Buffer.from(password);
       const b = Buffer.from(envPass);
       verified = a.length === b.length && crypto.timingSafeEqual(a, b);
@@ -838,7 +851,7 @@ export function createApiV1Router(store: StoreDatabase): Router {
       .run(challengeId, `admin:${cleanEmail}:${role}`, hashPassword(code), Date.now() + 10 * 60 * 1000, new Date().toISOString());
 
     const isProd = process.env.NODE_ENV === 'production';
-    const smtpReady = integrationsStatus().smtpConfigured;
+    const smtpReady = isSmtpConfigured();
     if (isProd && !smtpReady) {
       store.db.prepare('DELETE FROM otp_challenges WHERE id = ?').run(challengeId);
       res.status(503).json({
@@ -846,6 +859,18 @@ export function createApiV1Router(store: StoreDatabase): Router {
         message: 'Admin 2FA email delivery is not configured yet. Configure SMTP_HOST, SMTP_USER, and SMTP_PASS on the server.',
       });
       return;
+    }
+
+    if (smtpReady) {
+      const sent = await sendOtpEmail(cleanEmail, code, 'Admin Portal 2FA');
+      if (!sent.ok && isProd) {
+        store.db.prepare('DELETE FROM otp_challenges WHERE id = ?').run(challengeId);
+        res.status(502).json({
+          success: false,
+          message: `Failed to send Admin 2FA email via SMTP: ${sent.error || 'Unknown error'}`,
+        });
+        return;
+      }
     }
 
     res.json({
@@ -1079,101 +1104,7 @@ export function createApiV1Router(store: StoreDatabase): Router {
     res.status(201).json({ success: true, data: { url, mime, filename: filename || safeName } });
   });
 
-  // 3B. Product 3D Asset Generation & Approval Pipeline
-  router.post('/products/:id/3d/generate', staffGuard, async (req: AuthedRequest, res: Response) => {
-    const prod = store.getProductById(req.params.id);
-    if (!prod) {
-      res.status(404).json({ success: false, message: 'Product not found.' });
-      return;
-    }
-    const sourceImageUrl = String((req.body as { sourceImageUrl?: string })?.sourceImageUrl || prod.imageUrl || '').trim();
-    const provider = (process.env.IMAGE_TO_3D_PROVIDER || '').trim() || 'external-api';
-    const endpoint = (process.env.IMAGE_TO_3D_ENDPOINT || '').trim();
-    const apiKey = (process.env.IMAGE_TO_3D_API_KEY || '').trim();
-
-    if (!sourceImageUrl) {
-      res.status(400).json({ success: false, message: 'Product has no source image URL to generate a 3D model from.' });
-      return;
-    }
-
-    if (!isRealEnvValue(endpoint) || !isRealEnvValue(apiKey)) {
-      const asset: Product3DAsset = {
-        status: 'failed',
-        sourceImageUrl,
-        provider: 'unconfigured',
-        notes:
-          'External image-to-3D generation service is not configured. Set IMAGE_TO_3D_ENDPOINT and IMAGE_TO_3D_API_KEY on the server, or upload/attach an approved .glb/.gltf URL manually.',
-        generatedAt: new Date().toISOString(),
-      };
-      const saved = store.upsertProduct({ ...prod, model3d: asset });
-      store.addAuditLog(`3D generation requested for ${prod.sku} (service unconfigured)`, req.auth?.name || 'Admin');
-      res.status(200).json({
-        success: true,
-        configured: false,
-        data: saved,
-        message: asset.notes,
-      });
-      return;
-    }
-
-    if (!isSafePublicHttpUrl(endpoint) || !isSafePublicHttpUrl(sourceImageUrl)) {
-      res.status(400).json({
-        success: false,
-        message: 'Configured 3D endpoint and source image URL must be valid public HTTP(S) URLs.',
-      });
-      return;
-    }
-
-    try {
-      const upstream = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          imageUrl: sourceImageUrl,
-          productId: prod.id,
-          sku: prod.sku,
-          format: 'glb',
-        }),
-        signal: AbortSignal.timeout(15000),
-      });
-      const json = (await upstream.json().catch(() => ({}))) as { jobId?: string; id?: string; modelUrl?: string; message?: string };
-      if (!upstream.ok) {
-        const failedAsset: Product3DAsset = {
-          status: 'failed',
-          sourceImageUrl,
-          provider,
-          notes: json.message || `3D provider returned HTTP ${upstream.status}`,
-          generatedAt: new Date().toISOString(),
-        };
-        const saved = store.upsertProduct({ ...prod, model3d: failedAsset });
-        res.status(502).json({ success: false, data: saved, message: failedAsset.notes });
-        return;
-      }
-      const asset: Product3DAsset = {
-        status: json.modelUrl ? 'draft' : 'generating',
-        modelUrl: json.modelUrl,
-        sourceImageUrl,
-        provider,
-        jobId: json.jobId || json.id,
-        notes: json.modelUrl ? 'Draft 3D model generated. Inspect carefully before approving for storefront.' : 'Generation job submitted to configured 3D provider.',
-        generatedAt: new Date().toISOString(),
-      };
-      const saved = store.upsertProduct({ ...prod, model3d: asset });
-      store.addAuditLog(`Started image-to-3D generation for ${prod.sku} (${asset.status})`, req.auth?.name || 'Admin');
-      res.json({ success: true, configured: true, data: saved });
-    } catch (err) {
-      const notes = err instanceof Error ? err.message : 'Unable to contact 3D generation endpoint.';
-      const saved = store.upsertProduct({
-        ...prod,
-        model3d: { status: 'failed', sourceImageUrl, provider, notes, generatedAt: new Date().toISOString() },
-      });
-      res.status(502).json({ success: false, data: saved, message: notes });
-    }
-  });
-
+  // 3B. Product 3D Inspection Asset Approval Pipeline
   router.put('/products/:id/3d/status', staffGuard, (req: AuthedRequest, res: Response) => {
     const prod = store.getProductById(req.params.id);
     if (!prod) {
@@ -1226,13 +1157,19 @@ export function createApiV1Router(store: StoreDatabase): Router {
         ((customerPhone && o.customerPhone === customerPhone) ||
           (customerEmail && o.customerEmail.toLowerCase() === customerEmail.toLowerCase()))
     );
+    const safeItems = Array.isArray(items) && items.length > 0 ? rehydrateAuthoritativeCartItems(items, products) : [];
+    const effectiveSubtotal =
+      safeItems.length > 0
+        ? safeItems.reduce((sum, item) => sum + (item.unitPrice + (item.customSizeCharge ?? 0)) * item.quantity, 0)
+        : Number(subtotal || 0);
+
     const localMatched = coupons.some((c) => c.code.toUpperCase() === String(code || '').trim().toUpperCase());
     if (!localMatched && code?.trim()) {
       const remote = await callHostingerApi<{ discountAmount?: number; valid?: boolean; coupon?: { code?: string; type?: string; value?: number } }>(
         '/coupons/validate',
         {
           method: 'POST',
-          body: JSON.stringify({ code: code.trim(), orderAmount: Number(subtotal || 0) }),
+          body: JSON.stringify({ code: code.trim(), orderAmount: effectiveSubtotal }),
         }
       );
       if (remote.ok && remote.data) {
@@ -1243,13 +1180,13 @@ export function createApiV1Router(store: StoreDatabase): Router {
             valid: remote.data.valid !== false && discount > 0,
             discount,
             freeShipping: false,
-            message: discount > 0 ? `Applied Hostinger coupon ${code.trim().toUpperCase()} (-₹${discount})` : 'Coupon validated.',
+            message: discount > 0 ? `Applied coupon ${code.trim().toUpperCase()} (-₹${discount})` : 'Coupon validated.',
           },
         });
         return;
       }
     }
-    const result = evaluateCoupon(coupons, code, items || [], products, Number(subtotal || 0), isFirstOrder);
+    const result = evaluateCoupon(coupons, code, safeItems, products, effectiveSubtotal, isFirstOrder);
     res.json({ success: true, data: result });
   });
 
@@ -1362,6 +1299,9 @@ export function createApiV1Router(store: StoreDatabase): Router {
     if (body.faqs) store.setKv('faqs', body.faqs);
     if (body.seoConfigs) store.setKv('seo_configs', body.seoConfigs);
     if (body.promoPopup) store.setKv('promo_popup', body.promoPopup);
+    if (body.bestSellerMode === 'auto' || body.bestSellerMode === 'manual') {
+      store.setKv('best_seller_mode', body.bestSellerMode);
+    }
     store.addAuditLog('Updated studio configuration & CMS settings', req.auth?.name || 'Admin');
     res.json({ success: true });
   });
@@ -1426,6 +1366,11 @@ export function createApiV1Router(store: StoreDatabase): Router {
         return;
       }
 
+      const decoded = getDecodedAuth(req);
+      const googleFirstSignInVerified = Boolean(
+        body.applyFirstSignInDiscount && decoded?.authProvider === 'Google OAuth'
+      );
+
       const { order, duplicate } = store.createOrderTransactional({
         idempotencyKey: body.idempotencyKey,
         customerName: body.customerName,
@@ -1437,7 +1382,7 @@ export function createApiV1Router(store: StoreDatabase): Router {
         },
         items: body.items,
         couponCode: body.couponCode,
-        applyFirstSignInDiscount: Boolean(body.applyFirstSignInDiscount),
+        applyFirstSignInDiscount: googleFirstSignInVerified,
         originalShippingFare: pinCheck.originalFare ?? rules.restOfIndiaRate,
         paymentMethod: body.paymentMethod,
         simulatePaymentFailure: process.env.NODE_ENV !== 'production' && Boolean(body.simulatePaymentFailure),
@@ -1462,6 +1407,14 @@ export function createApiV1Router(store: StoreDatabase): Router {
     }
     if (!isOrderAuthorized(req, existing)) {
       res.status(403).json({ success: false, message: 'Not authorized to cancel this order.' });
+      return;
+    }
+    const cancellableByCustomer = new Set<OrderStatus>(['Order Placed', 'Order Confirmed', 'Processing', 'Packed']);
+    if (!isStaffAuth(req) && !cancellableByCustomer.has(existing.status)) {
+      res.status(409).json({
+        success: false,
+        message: `Orders in "${existing.status}" status cannot be cancelled online. Please request a return or contact support.`,
+      });
       return;
     }
     const { reason } = (req.body || {}) as { reason?: string };
@@ -1572,6 +1525,22 @@ export function createApiV1Router(store: StoreDatabase): Router {
     if (!isOrderAuthorized(req, ord)) {
       res.status(403).json({ success: false, message: 'Not authorized to modify this order.' });
       return;
+    }
+    if (!isStaffAuth(req)) {
+      if (ord.status !== 'Delivered') {
+        res.status(409).json({
+          success: false,
+          message: 'Return or replacement requests can only be submitted after the order is Delivered.',
+        });
+        return;
+      }
+      if (ord.createdAt && Date.now() - new Date(ord.createdAt).getTime() > 7 * 86400_000) {
+        res.status(409).json({
+          success: false,
+          message: 'The 7-day return and replacement window for this order has expired.',
+        });
+        return;
+      }
     }
     const { type, reason, photoNote, adminStatus, reverseAwb } = req.body as ReturnReplacementRequest;
     const updated: Order = {
@@ -1802,11 +1771,39 @@ export function createApiV1Router(store: StoreDatabase): Router {
 
   router.post('/consultations', publicFormLimit, (req: Request, res: Response) => {
     const body = req.body as Omit<ConsultationBooking, 'id' | 'createdAt' | 'status'>;
+    if (!body?.date || !body?.slotLabel || !body?.service || !body?.customerName || !body?.customerPhone) {
+      res.status(400).json({ success: false, message: 'Service, date, slot, name, and phone are required.' });
+      return;
+    }
+    const blockedDates = store.getKv<string[]>('blocked_dates', []);
+    if (blockedDates.includes(body.date)) {
+      res.status(409).json({ success: false, message: 'Selected consultation date is blocked. Please pick another date.' });
+      return;
+    }
+    const slots = store.getKv<ConsultationSlot[]>('consultation_slots', []);
+    const matchedSlot = slots.find((s) => s.timeLabel === body.slotLabel);
+    if (matchedSlot) {
+      const existingOnSlot = (
+        store.db
+          .prepare('SELECT data_json FROM consultations WHERE date = ? AND status != ?')
+          .all(body.date, 'Cancelled') as { data_json: string }[]
+      )
+        .map((r) => JSON.parse(r.data_json) as ConsultationBooking)
+        .filter((b) => b.slotLabel === body.slotLabel).length;
+      if (existingOnSlot >= Math.max(1, matchedSlot.maxCapacity)) {
+        res.status(409).json({
+          success: false,
+          message: `The ${body.slotLabel} slot on ${body.date} is full. Please choose another time slot.`,
+        });
+        return;
+      }
+    }
+
     const booking: ConsultationBooking = {
       ...body,
       id: `CON-${Math.floor(1000 + Math.random() * 8999)}`,
-      paymentStatus: 'Enquiry Pending',
-      status: 'Pending Admin Review',
+      paymentStatus: body.paymentMode === 'Online Gateway' && process.env.NODE_ENV !== 'production' ? 'Paid' : 'Enquiry Pending',
+      status: body.paymentMode === 'Online Gateway' && process.env.NODE_ENV !== 'production' ? 'Confirmed' : 'Pending Admin Review',
       createdAt: new Date().toISOString(),
     };
     store.db
@@ -1816,24 +1813,55 @@ export function createApiV1Router(store: StoreDatabase): Router {
     res.status(201).json({ success: true, data: booking });
   });
 
-  router.put('/consultations/:id/status', staffGuard, (req: Request, res: Response) => {
+  router.put('/consultations/:id/status', (req: Request, res: Response) => {
     const row = store.db.prepare('SELECT data_json FROM consultations WHERE id = ?').get(req.params.id) as { data_json?: string } | undefined;
     if (!row?.data_json) {
-      res.status(404).json({ success: false });
+      res.status(404).json({ success: false, message: 'Consultation booking not found.' });
       return;
     }
     const existing = JSON.parse(row.data_json) as ConsultationBooking;
+    const decoded = getDecodedAuth(req);
+    const staff = Boolean(decoded && (decoded.role === 'ADMIN' || decoded.role === 'SUPPORT'));
+    const customerOwner = Boolean(
+      decoded &&
+        ((decoded.email && existing.customerEmail && decoded.email.toLowerCase() === existing.customerEmail.toLowerCase()) ||
+          (decoded.phone && existing.customerPhone && decoded.phone.replace(/\D/g, '') === existing.customerPhone.replace(/\D/g, '')))
+    );
+    if (!staff && !customerOwner) {
+      res.status(403).json({ success: false, message: 'Sign in with the booking email or phone to update this consultation.' });
+      return;
+    }
+
     const body = (req.body || {}) as Partial<ConsultationBooking>;
+    const customerAllowedStatuses = new Set<ConsultationBooking['status']>(['Rescheduled', 'Cancelled']);
+    const nextStatus =
+      body.status && (staff || customerAllowedStatuses.has(body.status)) ? body.status : existing.status;
+
+    if (!staff && body.date && body.date !== existing.date) {
+      const blockedDates = store.getKv<string[]>('blocked_dates', []);
+      if (blockedDates.includes(body.date)) {
+        res.status(409).json({ success: false, message: 'Selected reschedule date is unavailable.' });
+        return;
+      }
+    }
+
     const next: ConsultationBooking = {
       ...existing,
-      ...(body.status ? { status: body.status } : {}),
+      status: nextStatus,
       ...(body.date ? { date: body.date } : {}),
       ...(body.slotLabel ? { slotLabel: body.slotLabel } : {}),
-      ...(body.paymentStatus ? { paymentStatus: body.paymentStatus } : {}),
+      ...(staff && body.paymentStatus ? { paymentStatus: body.paymentStatus } : {}),
+      ...(typeof body.feedbackRating === 'number'
+        ? { feedbackRating: Math.min(5, Math.max(1, Math.round(body.feedbackRating))) }
+        : {}),
+      ...(body.feedbackComment !== undefined ? { feedbackComment: String(body.feedbackComment).slice(0, 800) } : {}),
       id: existing.id,
       createdAt: existing.createdAt,
     };
-    store.db.prepare('UPDATE consultations SET status = ?, data_json = ? WHERE id = ?').run(next.status, JSON.stringify(next), req.params.id);
+    store.db
+      .prepare('UPDATE consultations SET status = ?, date = ?, data_json = ? WHERE id = ?')
+      .run(next.status, next.date, JSON.stringify(next), req.params.id);
+    store.addAuditLog(`Updated consultation ${next.id} -> ${next.status}`, staff ? 'Consultations' : 'Customer Self-Service');
     res.json({ success: true, data: next });
   });
 
@@ -2143,6 +2171,23 @@ export function createApiV1Router(store: StoreDatabase): Router {
     res.json({ success: true, data: next });
   });
 
+  router.post('/newsletter/unsubscribe', publicFormLimit, (req: Request, res: Response) => {
+    const targetEmail = String((req.body as { email?: string })?.email || '').trim().toLowerCase();
+    if (!targetEmail || !targetEmail.includes('@')) {
+      res.status(400).json({ success: false, message: 'Valid email is required.' });
+      return;
+    }
+    const row = store.db.prepare('SELECT data_json FROM newsletter_subscribers WHERE email = ?').get(targetEmail) as { data_json?: string } | undefined;
+    if (!row?.data_json) {
+      res.status(404).json({ success: false, message: 'Subscriber not found.' });
+      return;
+    }
+    const existing = JSON.parse(row.data_json) as NewsletterSubscriber;
+    const next: NewsletterSubscriber = { ...existing, status: 'Unsubscribed' };
+    store.db.prepare('UPDATE newsletter_subscribers SET data_json = ? WHERE email = ?').run(JSON.stringify(next), targetEmail);
+    res.json({ success: true, data: next });
+  });
+
   router.patch('/newsletter/:email/unsubscribe', staffGuard, (req: Request, res: Response) => {
     const targetEmail = decodeURIComponent(req.params.email).trim().toLowerCase();
     const row = store.db.prepare('SELECT data_json FROM newsletter_subscribers WHERE email = ?').get(targetEmail) as { data_json?: string } | undefined;
@@ -2421,13 +2466,13 @@ export function createApiV1Router(store: StoreDatabase): Router {
     }
     const txnid = String(payload.txnid || '');
     const isPaid = forcedOutcome ? forcedOutcome === 'success' : payload.status === 'success';
-    const ord = txnid ? store.getOrderById(txnid) : undefined;
-    if (ord) {
-      store.saveOrder({
-        ...ord,
-        paymentStatus: isPaid ? 'Paid' : 'Failed',
-        status: isPaid ? 'Order Confirmed' : ord.status,
-      });
+    if (txnid) {
+      store.reconcileOrderPaymentTransactional(
+        txnid,
+        isPaid,
+        String(payload.mihpayid || payload.bank_ref_num || txnid),
+        'PayU'
+      );
     }
     if (forcedOutcome) {
       res.redirect(302, `/#/payment-status?orderId=${encodeURIComponent(txnid)}&status=${isPaid ? 'success' : 'failure'}`);
@@ -2439,91 +2484,6 @@ export function createApiV1Router(store: StoreDatabase): Router {
   router.post('/payments/payu/webhook', handlePayuResultCallback());
   router.post('/payments/payu/success', handlePayuResultCallback('success'));
   router.post('/payments/payu/failure', handlePayuResultCallback('failure'));
-
-  router.post('/payments/razorpay/initiate', paymentRateLimit, async (req: Request, res: Response) => {
-    const keyId = process.env.RAZORPAY_KEY_ID?.trim() || '';
-    const keySecret = process.env.RAZORPAY_KEY_SECRET?.trim() || '';
-    if (!isRealEnvValue(keyId) || !isRealEnvValue(keySecret)) {
-      res.json({
-        success: true,
-        configured: false,
-        mode: 'unconfigured',
-        message: 'Razorpay is in placeholder/unconfigured mode until live RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET are provided.',
-      });
-      return;
-    }
-    const { orderId } = req.body as { orderId?: string; amount?: number };
-    const dbOrder = orderId ? store.getOrderById(orderId) : undefined;
-    if (!dbOrder) {
-      res.status(404).json({ success: false, message: 'Order not found for Razorpay payment initiation.' });
-      return;
-    }
-    if (!isOrderAuthorized(req, dbOrder)) {
-      res.status(403).json({ success: false, message: 'Not authorized to initiate payment for this order.' });
-      return;
-    }
-    // Always enforce authoritative server-side order amount
-    const amountPaise = Math.max(100, Math.round(Number(dbOrder.amount || 0) * 100));
-    try {
-      const authHeader = `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`;
-      const rzpResp = await fetch('https://api.razorpay.com/v1/orders', {
-        method: 'POST',
-        headers: {
-          Authorization: authHeader,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          amount: amountPaise,
-          currency: 'INR',
-          receipt: orderId || `rcpt-${Date.now()}`,
-        }),
-        signal: AbortSignal.timeout(6000),
-      });
-      const rzpData = await rzpResp.json();
-      if (!rzpResp.ok) {
-        res.status(502).json({ success: false, message: 'Razorpay order creation failed.', details: rzpData });
-        return;
-      }
-      res.json({ success: true, configured: true, keyId, razorpayOrder: rzpData });
-    } catch {
-      res.status(502).json({ success: false, message: 'Unable to reach Razorpay API.' });
-    }
-  });
-
-  router.post('/payments/razorpay/webhook', (req: Request, res: Response) => {
-    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim() || '';
-    if (!isRealEnvValue(webhookSecret)) {
-      res.status(503).json({ success: false, message: 'Razorpay webhook secret is not configured.' });
-      return;
-    }
-    const sig = String(req.headers['x-razorpay-signature'] || '');
-    const rawBuf = (req as Request & { rawBody?: Buffer }).rawBody;
-    const rawPayload = rawBuf ? rawBuf.toString('utf8') : JSON.stringify(req.body || {});
-    const expected = crypto.createHmac('sha256', webhookSecret).update(rawPayload).digest('hex');
-    const sigBuf = Buffer.from(sig);
-    const expBuf = Buffer.from(expected);
-    if (!sig || sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
-      res.status(401).json({ success: false, message: 'Razorpay webhook signature verification failed.' });
-      return;
-    }
-    const event = String((req.body as { event?: string })?.event || '');
-    const receipt = String((req.body as { payload?: { order?: { entity?: { receipt?: string } } } })?.payload?.order?.entity?.receipt || '');
-    if (receipt) {
-      const ord = store.getOrderById(receipt);
-      if (ord) {
-        const paid = event === 'payment.captured' || event === 'order.paid';
-        const failed = event === 'payment.failed';
-        if (paid || failed) {
-          store.saveOrder({
-            ...ord,
-            paymentStatus: paid ? 'Paid' : 'Failed',
-            status: paid ? 'Order Confirmed' : ord.status,
-          });
-        }
-      }
-    }
-    res.json({ success: true });
-  });
 
   router.post('/orders/:id/shiprocket/create', staffGuard, async (req: Request, res: Response) => {
     const ord = store.getOrderById(req.params.id);
@@ -2542,11 +2502,31 @@ export function createApiV1Router(store: StoreDatabase): Router {
       });
       return;
     }
-    const assignedAwb = manualAwb || (srConfigured ? `SR-${Date.now().toString().slice(-7)}` : `MOCK-SR-${Date.now().toString().slice(-6)}`);
+
+    let assignedAwb = manualAwb?.trim() || '';
+    let assignedCourier = courierName?.trim() || ord.courierName;
+    if (!assignedAwb && srConfigured) {
+      const liveShipment = await createLiveShiprocketOrder(ord);
+      if (!liveShipment.ok || !liveShipment.awb) {
+        res.status(502).json({
+          success: false,
+          shiprocketLive: true,
+          message: liveShipment.message || 'Shiprocket order dispatch request failed.',
+        });
+        return;
+      }
+      assignedAwb = liveShipment.awb;
+      if (!courierName && liveShipment.courierName) {
+        assignedCourier = liveShipment.courierName;
+      }
+    } else if (!assignedAwb) {
+      assignedAwb = `MOCK-SR-${Date.now().toString().slice(-6)}`;
+    }
+
     const updated: Order = {
       ...ord,
       awb: assignedAwb,
-      courierName: courierName || ord.courierName,
+      courierName: assignedCourier,
       status: 'Shipped',
       timeline: ord.timeline.map((t) => (['Order Placed', 'Order Confirmed', 'Processing', 'Shipped'].includes(t.stage) ? { ...t, done: true } : t)),
     };
@@ -2813,7 +2793,73 @@ export function createApiV1Router(store: StoreDatabase): Router {
     res.status(201).json({ success: true, data: saved });
   });
 
-  // 26. Free Kundali PDF Export (Vector North Indian Chart via pdfkit)
+  // 26. Kundali Maker: Lead Recording, PDF Export & Admin Access
+  router.post('/kundali/leads', pdfRateLimit, (req: Request, res: Response) => {
+    try {
+      const body = (req.body || {}) as Partial<KundaliLead>;
+      if (!body.dob || !body.tob) {
+        res.status(400).json({ success: false, message: 'Date and time of birth are required.' });
+        return;
+      }
+      const recorded = store.recordKundaliLead(body);
+      store.addAuditLog(`Kundali generated for ${recorded.name} (${recorded.place})`, 'Storefront Lead');
+      res.status(201).json({ success: true, data: recorded });
+    } catch (err) {
+      res.status(500).json({ success: false, message: (err as Error).message || 'Could not record Kundali lead.' });
+    }
+  });
+
+  router.get('/kundali/leads', staffGuard, (req: Request, res: Response) => {
+    const limit = Math.min(500, Math.max(1, Number(req.query.limit) || 150));
+    const leads = store.getKundaliLeads(limit);
+    res.json({ success: true, data: leads });
+  });
+
+  router.get('/kundali/leads/:id/pdf', staffGuard, async (req: Request, res: Response) => {
+    try {
+      const lead = store.getKundaliLeadById(req.params.id);
+      if (!lead) {
+        res.status(404).json({ success: false, message: 'Kundali lead not found.' });
+        return;
+      }
+      const payload: KundaliPdfPayload = {
+        name: lead.name,
+        gender: lead.gender,
+        dob: lead.dob,
+        tob: lead.tob,
+        place: lead.place,
+        lat: lead.lat,
+        lon: lead.lon,
+        ayanamsa: lead.ayanamsa || 24.0,
+        lagnaIndex: lead.lagnaIndex || 0,
+        lagnaName: lead.lagnaName,
+        lagnaDeg: lead.lagnaDeg || 0,
+        moonName: lead.moonName,
+        sunName: lead.sunName || '',
+        nakshatra: lead.nakshatra,
+        pada: lead.pada || 1,
+        mulank: lead.mulank || 1,
+        bhagyank: lead.bhagyank || 1,
+        planets: (lead.planets || []).map((p) => ({
+          code: p.code,
+          name: p.name,
+          rashi: p.rashi,
+          degreeInRashi: p.degreeInRashi || 0,
+          house: p.house || 1,
+          nakshatra: p.nakshatra || '',
+          pada: p.pada || 1,
+        })),
+      };
+      const pdfBuffer = await buildKundaliPdf(payload);
+      const safeFile = lead.name.replace(/[^a-zA-Z0-9_-]+/g, '_') || 'Kundali';
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="Kundali_${safeFile}_${lead.dob}.pdf"`);
+      res.send(pdfBuffer);
+    } catch (err) {
+      res.status(500).json({ success: false, message: (err as Error).message || 'Could not export Kundali PDF.' });
+    }
+  });
+
   router.post('/kundali/pdf', pdfRateLimit, async (req: Request, res: Response) => {
     try {
       const body = (req.body || {}) as Partial<KundaliPdfPayload>;
@@ -2849,6 +2895,29 @@ export function createApiV1Router(store: StoreDatabase): Router {
           pada: Math.max(1, Math.min(4, Math.trunc(Number(p.pada) || 1))),
         })),
       };
+
+      // Automatically persist lead into database for admin retrieval
+      store.recordKundaliLead({
+        name: safePayload.name,
+        gender: safePayload.gender,
+        dob: safePayload.dob,
+        tob: safePayload.tob,
+        place: safePayload.place,
+        lat: safePayload.lat,
+        lon: safePayload.lon,
+        ayanamsa: safePayload.ayanamsa,
+        lagnaName: safePayload.lagnaName,
+        lagnaIndex: safePayload.lagnaIndex,
+        lagnaDeg: safePayload.lagnaDeg,
+        moonName: safePayload.moonName,
+        sunName: safePayload.sunName,
+        nakshatra: safePayload.nakshatra,
+        pada: safePayload.pada,
+        mulank: safePayload.mulank,
+        bhagyank: safePayload.bhagyank,
+        planets: safePayload.planets,
+      });
+
       const pdfBuffer = await buildKundaliPdf(safePayload);
       const safeFile = safePayload.name.replace(/[^a-zA-Z0-9_-]+/g, '_') || 'Kundali';
       res.setHeader('Content-Type', 'application/pdf');

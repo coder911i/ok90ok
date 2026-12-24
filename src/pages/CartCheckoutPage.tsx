@@ -9,6 +9,24 @@ import { formatINR } from '../data/seedData';
 import { apiClient, calculateGstBreakdown, setInMemoryAuthToken } from '../services/apiClient';
 import { Order, PaymentMethod, PinServiceabilityResult } from '../types/store';
 
+function submitPayuHostedForm(action: string, params: Record<string, string>): boolean {
+  if (!action || !action.startsWith('https://')) return false;
+  const form = document.createElement('form');
+  form.method = 'POST';
+  form.action = action;
+  form.style.display = 'none';
+  for (const [k, v] of Object.entries(params)) {
+    const input = document.createElement('input');
+    input.type = 'hidden';
+    input.name = k;
+    input.value = String(v ?? '');
+    form.appendChild(input);
+  }
+  document.body.appendChild(form);
+  form.submit();
+  return true;
+}
+
 const INDIAN_STATES = [
   { name: 'Uttar Pradesh', code: 'UP' },
   { name: 'Delhi', code: 'DL' },
@@ -48,6 +66,7 @@ export const CartCheckoutPage: React.FC = () => {
     downloadOrderInvoice,
     placeOrder,
     retryOrderPayment,
+    getOrderKey,
     signInWithGoogle,
     signInWithOtp,
     navigate,
@@ -308,6 +327,24 @@ export const CartCheckoutPage: React.FC = () => {
       return;
     }
     if (result.order) {
+      if (result.order.paymentMethod !== 'COD' && result.order.paymentStatus === 'Pending Payment') {
+        const payuRes = await apiClient.initiatePayU(
+          {
+            orderId: result.order.id,
+            amount: result.order.amount,
+            productinfo: result.order.productName,
+            firstname: result.order.customerName,
+            email: result.order.customerEmail,
+            phone: result.order.customerPhone,
+          },
+          getOrderKey(result.order.id) || idempotencyKey
+        );
+        if (payuRes.ok && payuRes.data?.configured && payuRes.data.action && payuRes.data.params) {
+          if (submitPayuHostedForm(payuRes.data.action, payuRes.data.params)) {
+            return;
+          }
+        }
+      }
       setFailedOrder(null);
       setConfirmedOrder(result.order);
       setIdempotencyKey(`ord-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
@@ -317,6 +354,24 @@ export const CartCheckoutPage: React.FC = () => {
   const handleRetryPayment = async () => {
     if (!failedOrder) return;
     setIsPlacing(true);
+    if (retryMethod !== 'COD') {
+      const payuRes = await apiClient.initiatePayU(
+        {
+          orderId: failedOrder.id,
+          amount: failedOrder.amount,
+          productinfo: failedOrder.productName,
+          firstname: failedOrder.customerName,
+          email: failedOrder.customerEmail,
+          phone: failedOrder.customerPhone,
+        },
+        getOrderKey(failedOrder.id)
+      );
+      if (payuRes.ok && payuRes.data?.configured && payuRes.data.action && payuRes.data.params) {
+        if (submitPayuHostedForm(payuRes.data.action, payuRes.data.params)) {
+          return;
+        }
+      }
+    }
     const retried = await retryOrderPayment(failedOrder.id, retryMethod);
     setIsPlacing(false);
     if (retried) {

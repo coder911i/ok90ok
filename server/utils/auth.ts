@@ -9,6 +9,7 @@ export interface AuthTokenPayload {
   name: string;
   email?: string;
   phone?: string;
+  authProvider?: 'Guest' | 'Google OAuth' | 'Mobile OTP' | 'Email & Password';
   exp: number;
 }
 
