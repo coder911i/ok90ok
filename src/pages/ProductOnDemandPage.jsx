@@ -204,7 +204,7 @@ const ProductOnDemandPage = () => {
     className={`rounded-xl border p-3.5 text-xs font-body flex flex-col gap-2 ${decisionFeedback.ok ? "bg-success/10 border-success/30 text-success" : "bg-error/10 border-error/30 text-error"}`}
   >
                 <span>{decisionFeedback.msg}</span>
-                {decisionFeedback.ok && <GlassButton size="xs" variant="primary" onClick={() => navigate("orders")} className="self-start">
+                {decisionFeedback.ok && <GlassButton size="xs" rounded="full" variant="primary" onClick={() => navigate("orders")} className="self-center">
                     Track Order in My Orders &rarr;
                   </GlassButton>}
               </div>}

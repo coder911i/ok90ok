@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ConsultationTypesShowcase } from "../components/ConsultationStickArt";
 import { SmartImage } from "../components/SmartImage";
 import { StorefrontLayout } from "../components/StorefrontLayout";
 import { GlassButton } from "../components/ui/GlassButton";
@@ -45,7 +46,16 @@ const ConsultationPage = () => {
   const [customNotes, setCustomNotes] = useState("");
   const [errorMsg, setErrorMsg] = useState(null);
   const [confirmedBooking, setConfirmedBooking] = useState(null);
+  const bookingFormRef = useRef(null);
   const isDateBlocked = selectedDate ? blockedDates.includes(selectedDate) : false;
+  const handleSelectService = (svcId) => {
+    setActiveService(svcId);
+    const chosen = visibleServices.find((s) => s.id === svcId);
+    if (chosen?.modes?.[0]) setMode(chosen.modes[0]);
+    setTimeout(() => {
+      bookingFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  };
   const handleSubmit = (e) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -94,57 +104,14 @@ const ConsultationPage = () => {
   return <StorefrontLayout>
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-3 sm:px-6 lg:px-8 py-8 md:py-10 flex flex-col gap-8 md:gap-10">
         {
-    /* Hero */
+    /* Unified 2D Stick-Art Consultation Types Showcase */
   }
-        <section className="glass-card-elevated rounded-2xl p-6 md:p-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="max-w-2xl">
-            <span className="font-label text-label-sm text-light-primary uppercase tracking-wider">
-              Vaidik Vidhya Advisory
-            </span>
-            <h1 className="font-display text-display-md-mobile md:text-display-md text-light-on-surface mt-1">
-              Astrology, Numerology &amp; Vastu Consultations
-            </h1>
-            <p className="font-body text-body-md text-light-on-surface-variant mt-2">
-              Separate, transparent advisory sessions by seasoned Vaidik scholars. Birth data is protected under our
-              Privacy Policy; consultations offer traditional chart guidance without guaranteed-outcome claims.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <GlassButton variant="secondary" size="sm" onClick={() => navigate("navagraha")}>
-              Navagraha Guide
-            </GlassButton>
-            <GlassButton variant="outline" size="sm" onClick={() => navigate("solar-system")}>
-              3D Transit Map
-            </GlassButton>
-          </div>
-        </section>
-
-        {
-    /* Service Selector Cards */
-  }
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {visibleServices.map((svc) => {
-    const active = svc.id === activeService;
-    return <button
-      key={svc.id}
-      type="button"
-      onClick={() => {
-        setActiveService(svc.id);
-        setMode(svc.modes[0]);
-      }}
-      className={`rounded-2xl border p-5 text-left flex flex-col justify-between gap-3 transition-all cursor-pointer ${active ? "border-light-primary bg-light-primary-container/90 shadow-md ring-1 ring-light-primary/30" : "glass-card hover:border-light-primary/50"}`}
-    >
-                <div>
-                  <span className="font-mono text-mono-sm text-light-primary tabular-nums">{svc.durationMinutes} min · {svc.modes.join(" / ")}</span>
-                  <h2 className="font-title text-title-lg text-light-on-surface mt-1">{svc.title}</h2>
-                  <p className="font-body text-body-md text-light-on-surface-variant mt-1">{svc.description}</p>
-                </div>
-                <span className="font-mono text-mono-md font-semibold text-light-primary tabular-nums">
-                  {formatINR(svc.price)}
-                </span>
-              </button>;
-  })}
-        </section>
+        <ConsultationTypesShowcase
+    services={visibleServices}
+    activeService={activeService}
+    onSelectService={handleSelectService}
+    onOpenTools={(target) => navigate(target)}
+  />
 
         {confirmedBooking ? <section className="glass-card-elevated rounded-2xl p-6 sm:p-8 flex flex-col gap-5 max-w-2xl mx-auto w-full text-center">
             <span className="w-14 h-14 mx-auto rounded-full bg-success/15 text-success flex items-center justify-center">
@@ -232,8 +199,9 @@ const ConsultationPage = () => {
     /* Booking & Birth Details Form */
   }
             <form
+    ref={bookingFormRef}
     onSubmit={handleSubmit}
-    className="lg:col-span-7 glass-card-elevated rounded-2xl p-5 sm:p-8 flex flex-col gap-5"
+    className="lg:col-span-7 glass-card-elevated rounded-2xl p-5 sm:p-8 flex flex-col gap-5 scroll-mt-24"
   >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant/60 pb-3">
                 <h2 className="font-headline text-headline-md text-light-on-surface">
@@ -347,10 +315,11 @@ const ConsultationPage = () => {
     placeholder="Describe extended family charts, commercial Vastu blueprints, or preferred timing..."
   />}
 
-              <div className="flex flex-wrap gap-2.5">
+              <div className="flex flex-wrap justify-center gap-2.5">
                 {["Online Gateway", "Enquiry Only"].map((pm) => <GlassButton
     key={pm}
     size="sm"
+    rounded="full"
     variant={paymentMode === pm ? "primary" : "secondary"}
     onClick={() => setPaymentMode(pm)}
     className="tabular-nums"
@@ -379,11 +348,13 @@ const ConsultationPage = () => {
                 </span>
               </label>
 
-              {errorMsg && <p className="font-body text-body-md text-error">{errorMsg}</p>}
+              {errorMsg && <p className="font-body text-body-md text-error text-center">{errorMsg}</p>}
 
-              <GlassButton type="submit" variant="primary" size="lg" className="self-start tabular-nums">
-                {paymentMode === "Online Gateway" ? `Confirm & Pay ${formatINR(serviceObj?.price ?? 1100)}` : "Submit Consultation Request"}
-              </GlassButton>
+              <div className="flex justify-center pt-1">
+                <GlassButton type="submit" variant="primary" size="lg" rounded="full" className="mx-auto tabular-nums px-8">
+                  {paymentMode === "Online Gateway" ? `Confirm & Pay ${formatINR(serviceObj?.price ?? 1100)}` : "Submit Consultation Request"}
+                </GlassButton>
+              </div>
             </form>
           </section>}
       </main>

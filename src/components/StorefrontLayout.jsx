@@ -21,6 +21,7 @@ import { CartDrawer } from "./CartDrawer";
 import { GeminiChatWidget } from "./GeminiChatWidget";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { SmartImage } from "./SmartImage";
+import { WelcomeSignInPopup } from "./WelcomeSignInPopup";
 import { formatCouponBenefit, getActiveCoupons } from "./ui/CouponBadgeStrip";
 import { GlassButton } from "./ui/GlassButton";
 import { GlassInput } from "./ui/GlassInput";
@@ -213,7 +214,7 @@ const StorefrontLayout = ({ children, hideFooter = false }) => {
     }
     return true;
   };
-  const showPromoModal = promoEligible && isPromoScheduled && !route.startsWith("admin-") && route !== "solar-system" && checkPromoFrequencyAllowed();
+  const showPromoModal = promoEligible && isPromoScheduled && !route.startsWith("admin-") && checkPromoFrequencyAllowed();
   const dismissPromoModal = () => {
     setPromoDismissed(true);
     const stamp = promoPopup.updatedAt || "v1";
@@ -543,23 +544,33 @@ const StorefrontLayout = ({ children, hideFooter = false }) => {
                 expand_more
               </span>
             </button>
-            {servicesMenuOpen && <div className="absolute left-1/2 -translate-x-1/2 top-full mt-1 w-64 bg-white border border-[#E8E0D4] rounded-[12px] shadow-[0_18px_40px_-14px_rgba(34,28,24,0.2)] py-2 z-50">
-                {[
-    { label: "Astrology Consultations", route: "astrology", sub: "Astrology" },
-    { label: "Numerology Guidance", route: "numerology", sub: "Numerology" },
-    { label: "Vastu Solutions", route: "vastu", sub: "Vastu" },
-    { label: "Product on Demand", route: "product-on-demand" }
-  ].map((item) => <button
-    key={item.route}
+            {servicesMenuOpen && <div className="absolute left-1/2 -translate-x-1/2 top-full mt-1 w-72 bg-white border border-[#E8E0D4] rounded-[12px] shadow-[0_18px_40px_-14px_rgba(34,28,24,0.2)] py-2 z-50">
+                <button
     type="button"
     onClick={() => {
       setServicesMenuOpen(false);
-      navigate(item.route, item.sub ? { consultationService: item.sub } : void 0);
+      navigate("astrology", { consultationService: "Astrology" });
+    }}
+    className="w-full px-4 py-2.5 text-left hover:bg-[#FDFBF5] transition-colors cursor-pointer group"
+  >
+                  <span className="block font-title text-[13px] font-semibold text-[#221C18] group-hover:text-[#8B4726]">
+                    Our Consultation Services
+                  </span>
+                  <span className="block font-body text-[11px] text-[#7A7168] mt-0.5">
+                    Astrology · Numerology · Mobile · Vastu
+                  </span>
+                </button>
+                <div className="my-1 border-t border-[#F0EBE2]" />
+                <button
+    type="button"
+    onClick={() => {
+      setServicesMenuOpen(false);
+      navigate("product-on-demand");
     }}
     className="w-full px-4 py-2 text-left font-body text-[12.5px] text-[#221C18] hover:bg-[#FDFBF5] hover:text-[#8B4726] transition-colors cursor-pointer"
   >
-                    {item.label}
-                  </button>)}
+                  Product on Demand
+                </button>
               </div>}
           </div>
 
@@ -572,7 +583,7 @@ const StorefrontLayout = ({ children, hideFooter = false }) => {
       setServicesMenuOpen(false);
       setShopMenuOpen(false);
     }}
-    className={`inline-flex items-center gap-1 font-label text-[11.5px] font-medium uppercase tracking-[0.08em] py-2 transition-colors cursor-pointer ${["kundali", "navagraha", "solar-system"].includes(route) ? "text-[#8B4726] font-semibold" : "text-[#221C18] hover:text-[#8B4726]"}`}
+    className={`inline-flex items-center gap-1 font-label text-[11.5px] font-medium uppercase tracking-[0.08em] py-2 transition-colors cursor-pointer ${["kundali", "numerology"].includes(route) ? "text-[#8B4726] font-semibold" : "text-[#221C18] hover:text-[#8B4726]"}`}
   >
               <span>ASTROLOGY TOOLS</span>
               <span className="material-symbols-outlined text-[15px]" aria-hidden="true">
@@ -582,8 +593,6 @@ const StorefrontLayout = ({ children, hideFooter = false }) => {
             {toolsMenuOpen && <div className="absolute left-1/2 -translate-x-1/2 top-full mt-1 w-64 bg-white border border-[#E8E0D4] rounded-[12px] shadow-[0_18px_40px_-14px_rgba(34,28,24,0.2)] py-2 z-50">
                 {[
     { label: "Free Kundali Maker", route: "kundali" },
-    { label: "Navagraha Guide", route: "navagraha" },
-    { label: "3D Solar System", route: "solar-system" },
     { label: "Mobile Numerology", route: "numerology" }
   ].map((item) => <button
     key={item.label}
@@ -830,31 +839,30 @@ const StorefrontLayout = ({ children, hideFooter = false }) => {
             <div className="divide-y divide-[#F0EBE2] text-[13.5px] font-title font-medium text-[#221C18]">
               {[
     { label: "Home", route: "home" },
-    { label: "Astrology Consultations", route: "astrology" },
-    { label: "Numerology Guidance", route: "numerology" },
-    { label: "Vastu Solutions", route: "vastu" },
+    { label: "Our Consultation Services", route: "astrology", matchRoutes: ["astrology", "numerology", "vastu"] },
     { label: "Free Kundali Maker", route: "kundali" },
-    { label: "Navagraha Guide", route: "navagraha" },
-    { label: "3D Solar System", route: "solar-system" },
     { label: "Learn / Knowledge Journal", route: "journal" },
     { label: "Shop All Products", route: "shop" },
     { label: "Product on Demand", route: "product-on-demand" },
     { label: "About Us", route: "about" },
     { label: "Contact Us", route: "contact" }
-  ].map((item) => <button
+  ].map((item) => {
+    const isActive = item.matchRoutes ? item.matchRoutes.includes(route) : route === item.route;
+    return <button
     key={item.route}
     type="button"
     onClick={() => {
       setMobileMenuOpen(false);
-      navigate(item.route);
+      navigate(item.route, item.route === "astrology" ? { consultationService: "Astrology" } : void 0);
     }}
-    className={`w-full py-2.5 flex items-center justify-between cursor-pointer ${route === item.route ? "text-[#8B4726] font-semibold" : "text-[#221C18]"}`}
+    className={`w-full py-2.5 flex items-center justify-between cursor-pointer ${isActive ? "text-[#8B4726] font-semibold" : "text-[#221C18]"}`}
   >
                   <span>{item.label}</span>
                   <span className="material-symbols-outlined text-[16px] text-[#9A9086]" aria-hidden="true">
                     chevron_right
                   </span>
-                </button>)}
+                </button>;
+  })}
             </div>
 
             {visibleCategories.length > 0 && <div className="pt-2">
@@ -1026,23 +1034,13 @@ const StorefrontLayout = ({ children, hideFooter = false }) => {
               </h3>
               <ul className="flex flex-col gap-1.5 font-body text-[12.5px] text-[#D5CEC2]">
                 <li>
-                  <button type="button" onClick={() => navigate("astrology")} className="hover:text-white cursor-pointer">
-                    Astrology Services
+                  <button type="button" onClick={() => navigate("astrology", { consultationService: "Astrology" })} className="hover:text-white cursor-pointer">
+                    Our Consultation Services
                   </button>
                 </li>
                 <li>
                   <button type="button" onClick={() => navigate("kundali")} className="hover:text-white cursor-pointer">
                     Free Kundali Maker
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => navigate("numerology")} className="hover:text-white cursor-pointer">
-                    Numerology
-                  </button>
-                </li>
-                <li>
-                  <button type="button" onClick={() => navigate("vastu")} className="hover:text-white cursor-pointer">
-                    Vastu Solutions
                   </button>
                 </li>
                 <li>
@@ -1215,6 +1213,9 @@ const StorefrontLayout = ({ children, hideFooter = false }) => {
             </div>
           </div>
         </div>}
+      <WelcomeSignInPopup
+        blocked={Boolean(showPromoModal) || route === "auth" || route.startsWith("admin-")}
+      />
     </div>;
 };
 export {

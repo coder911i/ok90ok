@@ -780,8 +780,9 @@ const ShopByRashiBanner = ({
                 </div>}
             </div>
 
-            <div className="flex flex-wrap items-center justify-center sm:justify-between gap-2.5 border-t border-[#EAE0CB] pt-4">
-              <button
+            <div className="flex flex-wrap items-center justify-center gap-2.5 border-t border-[#EAE0CB] pt-4">
+              <div className="w-full flex flex-wrap items-center justify-center gap-2.5">
+                <button
     type="button"
     onClick={() => {
       const cat = selectedRashi.preferredCategories[0] ?? "All";
@@ -790,9 +791,8 @@ const ShopByRashiBanner = ({
     }}
     className="rounded-full bg-[linear-gradient(90deg,#0D1B2A_0%,#164452_100%)] text-white px-5 py-2.5 font-label text-[11.5px] font-semibold uppercase tracking-[0.06em] border border-[#C59A45] cursor-pointer"
   >
-                Shop {selectedRashi.en} Matches →
-              </button>
-              <div className="flex flex-wrap gap-2">
+                  Shop {selectedRashi.en} Matches →
+                </button>
                 <button
     type="button"
     onClick={() => {
@@ -884,6 +884,8 @@ const ShopByRashiBanner = ({
     </section>;
 };
 export {
+  CornerMandala,
   RashiEmblemSvg,
-  ShopByRashiBanner
+  ShopByRashiBanner,
+  StarSparkle
 };

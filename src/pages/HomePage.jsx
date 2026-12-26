@@ -637,46 +637,32 @@ const HomePage = () => {
     /* 9. Single Consolidated Consultancy & Astrology Services Banner (all flows live on their dedicated pages) */
   }
       <section className="max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="rounded-[18px] bg-[#221C18] border border-[#3A2F27] text-[#FDFBF5] p-6 sm:p-9 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="max-w-xl flex flex-col gap-1.5">
+        <div className="rounded-[18px] bg-[#221C18] border border-[#3A2F27] text-[#FDFBF5] p-6 sm:p-9 flex flex-col items-center text-center gap-5">
+          <div className="max-w-2xl flex flex-col items-center gap-1.5">
             <span className="font-label text-[10.5px] uppercase tracking-[0.14em] text-[#C3A362] font-semibold">
-              Dedicated Advisory Desk
+              Our Consultation Services
             </span>
-            <h2 className="font-headline text-[24px] sm:text-[30px] leading-snug font-normal text-white">
-              Need Personal Astrology, Kundali or Vastu Guidance?
+            <h2 className="font-headline text-[24px] sm:text-[32px] leading-snug font-normal text-white">
+              Need Personal Astrology, Numerology or Vastu Guidance?
             </h2>
             <p className="font-body text-[13.5px] text-[#CFC6BA] leading-relaxed">
-              Every consultation and calculator lives on its own dedicated page — keeping our storefront focused on authentic products.
+              Explore all consultation types together in one place — with simple guides, transparent fees, and easy booking.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="w-full flex flex-wrap items-center justify-center gap-2.5">
             <button
     type="button"
     onClick={() => navigate("astrology", { consultationService: "Astrology" })}
-    className="rounded-full bg-[#C3A362] hover:bg-[#D4B473] text-[#1E160E] px-5 py-2.5 font-label text-[11.5px] font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer whitespace-nowrap"
+    className="rounded-full bg-[#C3A362] hover:bg-[#D4B473] text-[#1E160E] px-6 py-2.5 font-label text-[11.5px] font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer whitespace-nowrap"
   >
-              Book Consultation →
+              Our Consultation Services →
             </button>
             <button
     type="button"
     onClick={() => navigate("kundali")}
-    className="rounded-full border border-white/25 hover:border-[#C3A362] text-white hover:text-[#F6E2B8] px-4 py-2.5 font-label text-[11.5px] font-medium transition-colors cursor-pointer whitespace-nowrap"
+    className="rounded-full border border-white/25 hover:border-[#C3A362] text-white hover:text-[#F6E2B8] px-5 py-2.5 font-label text-[11.5px] font-medium transition-colors cursor-pointer whitespace-nowrap"
   >
               Free Kundali
-            </button>
-            <button
-    type="button"
-    onClick={() => navigate("numerology", { consultationService: "Numerology" })}
-    className="rounded-full border border-white/25 hover:border-[#C3A362] text-white hover:text-[#F6E2B8] px-4 py-2.5 font-label text-[11.5px] font-medium transition-colors cursor-pointer whitespace-nowrap"
-  >
-              Numerology
-            </button>
-            <button
-    type="button"
-    onClick={() => navigate("vastu", { consultationService: "Vastu" })}
-    className="rounded-full border border-white/25 hover:border-[#C3A362] text-white hover:text-[#F6E2B8] px-4 py-2.5 font-label text-[11.5px] font-medium transition-colors cursor-pointer whitespace-nowrap"
-  >
-              Vastu
             </button>
           </div>
         </div>

@@ -30,13 +30,14 @@ const JournalListingPage = () => {
               रुद्राक्ष पहचान, रत्न जानकारी और वैदिक परंपराओं पर वास्तविक लेख — Acharya Maniesh RK Sharma द्वारा।
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap justify-center gap-2">
             {filters.map((f) => {
     const active = catFilter === f.id;
     return <GlassButton
       key={f.id}
       type="button"
       size="sm"
+      rounded="full"
       variant={active ? "primary" : "secondary"}
       onClick={() => setCatFilter(f.id)}
     >
@@ -69,11 +70,12 @@ const JournalListingPage = () => {
                 </h2>
                 <p className="font-body text-body-md text-light-on-surface-variant">{featured.excerpt}</p>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-light-outline-variant/70">
+              <div className="flex flex-col items-center gap-3 pt-4 border-t border-light-outline-variant/70 text-center">
                 <span className="font-mono text-mono-md text-light-on-surface-variant">By {featured.author}</span>
                 <GlassButton
     type="button"
     variant="primary"
+    rounded="full"
     onClick={() => navigate("article", { articleSlug: featured.slug })}
   >
                   Read Article
@@ -105,15 +107,18 @@ const JournalListingPage = () => {
                     <h3 className="font-title text-title-lg text-light-on-surface">{article.title}</h3>
                     <p className="font-body text-body-md text-light-on-surface-variant">{article.excerpt}</p>
                   </div>
-                  <GlassButton
+                  <div className="flex justify-center">
+                    <GlassButton
     type="button"
     size="sm"
+    rounded="full"
     variant="outline"
     onClick={() => navigate("article", { articleSlug: article.slug })}
-    className="self-start"
+    className="mx-auto"
   >
-                    Read Full Guide
-                  </GlassButton>
+                      Read Full Guide
+                    </GlassButton>
+                  </div>
                 </div>
               </article>)}
           </div>}

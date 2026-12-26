@@ -127,10 +127,12 @@ const ContactPage = () => {
     onChange={(e) => setMessage(e.target.value)}
     placeholder="How can we assist you?"
   />
-              <GlassButton type="submit" size="lg" variant="primary" className="self-start">
-                Submit Request
-              </GlassButton>
-            </form> : <div className="glass-subtle rounded-xl p-6 flex flex-col gap-3">
+              <div className="flex justify-center pt-1">
+                <GlassButton type="submit" size="lg" rounded="full" variant="primary">
+                  Submit Request
+                </GlassButton>
+              </div>
+            </form> : <div className="glass-subtle rounded-xl p-6 flex flex-col items-center text-center gap-3">
               <span className="font-mono text-mono-md text-light-primary tabular-nums">
                 Ticket {submittedTicket.id} Received
               </span>
@@ -141,8 +143,9 @@ const ContactPage = () => {
               <GlassButton
     type="button"
     variant="primary"
+    rounded="full"
     onClick={() => setSubmittedTicket(null)}
-    className="self-start mt-2"
+    className="mt-2"
   >
                 Submit Another Request
               </GlassButton>

@@ -1,3 +1,5 @@
+import { AstroDatePicker } from "./AstroDatePicker";
+
 const GlassInput = ({
   label,
   helperText,
@@ -6,8 +8,34 @@ const GlassInput = ({
   leadingIcon,
   containerClassName = "",
   className = "",
+  type,
+  value,
+  onChange,
+  min,
+  max,
+  required,
+  placeholder,
+  name,
   ...rest
 }) => {
+  if (type === "date") {
+    return (
+      <AstroDatePicker
+        label={label}
+        value={typeof value === "string" ? value : ""}
+        onChange={(iso) => onChange?.({ target: { value: iso, name: name || "" } })}
+        minDate={typeof min === "string" ? min : undefined}
+        maxDate={typeof max === "string" ? max : undefined}
+        required={required}
+        helperText={helperText}
+        errorText={errorText}
+        dark={dark}
+        placeholder={placeholder || "Select date"}
+        containerClassName={containerClassName}
+        className={className}
+      />
+    );
+  }
   return <label className={`flex flex-col gap-1 min-w-0 ${containerClassName}`}>
       {label && <span
     className={`font-label text-[11.5px] font-medium ${dark ? "text-dark-on-surface-variant" : "text-[#221C18]"}`}
@@ -22,6 +50,14 @@ const GlassInput = ({
             {leadingIcon}
           </span>}
         <input
+    type={type}
+    name={name}
+    value={value}
+    onChange={onChange}
+    min={min}
+    max={max}
+    required={required}
+    placeholder={placeholder}
     className={`${dark ? "glass-input-dark" : "glass-input"} ${leadingIcon ? "pl-9 pr-3" : "px-3"} py-2 font-body text-[13px] ${errorText ? "border-error focus:border-error" : ""} ${className}`}
     {...rest}
   />

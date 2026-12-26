@@ -113,8 +113,6 @@ const VALID_ROUTES = [
   "profile",
   "contact",
   "faq",
-  "navagraha",
-  "solar-system",
   "numerology",
   "vastu",
   "astrology",

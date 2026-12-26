@@ -165,14 +165,14 @@ const PaymentStatusPage = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <GlassButton variant="primary" size="md" onClick={() => void downloadOrderInvoice(order.id)}>
+          <div className="flex flex-wrap justify-center gap-3">
+            <GlassButton variant="primary" size="md" rounded="full" onClick={() => void downloadOrderInvoice(order.id)}>
               Download GST Invoice (PDF)
             </GlassButton>
-            <GlassButton variant="outline" size="md" onClick={() => navigate("orders")}>
+            <GlassButton variant="outline" size="md" rounded="full" onClick={() => navigate("orders")}>
               Track in My Orders
             </GlassButton>
-            <GlassButton variant="secondary" size="md" onClick={() => navigate("shop")}>
+            <GlassButton variant="secondary" size="md" rounded="full" onClick={() => navigate("shop")}>
               Continue Shopping
             </GlassButton>
           </div>

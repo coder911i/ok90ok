@@ -178,8 +178,6 @@ async function createApp(options) {
       { path: "/#/kundali", priority: "0.9", changefreq: "weekly" },
       { path: "/#/numerology", priority: "0.8", changefreq: "weekly" },
       { path: "/#/vastu", priority: "0.8", changefreq: "weekly" },
-      { path: "/#/navagraha", priority: "0.7", changefreq: "monthly" },
-      { path: "/#/solar-system", priority: "0.7", changefreq: "monthly" },
       { path: "/#/journal", priority: "0.8", changefreq: "weekly" },
       { path: "/#/shop", priority: "0.9", changefreq: "daily" },
       { path: "/#/product-on-demand", priority: "0.7", changefreq: "monthly" },

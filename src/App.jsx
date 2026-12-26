@@ -23,7 +23,6 @@ const FaqPage = lazy(() => import("./pages/FaqPage").then((m) => ({ default: m.F
 const JournalListingPage = lazy(() => import("./pages/JournalListingPage").then((m) => ({ default: m.JournalListingPage })));
 const KundaliPage = lazy(() => import("./pages/KundaliPage").then((m) => ({ default: m.KundaliPage })));
 const LegalPage = lazy(() => import("./pages/LegalPage").then((m) => ({ default: m.LegalPage })));
-const NavagrahaHubPage = lazy(() => import("./pages/NavagrahaHubPage").then((m) => ({ default: m.NavagrahaHubPage })));
 const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
 const NumerologyVastuPage = lazy(() => import("./pages/NumerologyVastuPage").then((m) => ({ default: m.NumerologyVastuPage })));
 const OrdersPage = lazy(() => import("./pages/OrdersPage").then((m) => ({ default: m.OrdersPage })));
@@ -32,7 +31,6 @@ const ProductDetailPage = lazy(() => import("./pages/ProductDetailPage").then((m
 const ProductOnDemandPage = lazy(() => import("./pages/ProductOnDemandPage").then((m) => ({ default: m.ProductOnDemandPage })));
 const ProfilePage = lazy(() => import("./pages/ProfilePage").then((m) => ({ default: m.ProfilePage })));
 const ShopPage = lazy(() => import("./pages/ShopPage").then((m) => ({ default: m.ShopPage })));
-const SolarSystemPage = lazy(() => import("./pages/SolarSystemPage").then((m) => ({ default: m.SolarSystemPage })));
 const WishlistPage = lazy(() => import("./pages/WishlistPage").then((m) => ({ default: m.WishlistPage })));
 const RouteFallback = () => <div className="min-h-screen flex flex-col items-center justify-center bg-[#f8f9fc] text-[#1f2937] px-6">
     <img src="/favicon.png" alt="AstroLogical Solutions" className="w-12 h-12 object-contain mb-4 opacity-90" />
@@ -68,10 +66,6 @@ const AppRouter = () => {
         return <ContactPage />;
       case "faq":
         return <FaqPage />;
-      case "navagraha":
-        return <NavagrahaHubPage />;
-      case "solar-system":
-        return <SolarSystemPage />;
       case "astrology":
         return <ConsultationPage />;
       case "kundali":

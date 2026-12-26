@@ -24,6 +24,13 @@ var vite_config_default = defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
           }
+          // Mirror dist/ -> build/ so hosting platforms configured with
+          // "Output directory: build" succeed while server.js keeps using dist/.
+          const buildDir = path.resolve(import.meta.dirname, "build");
+          if (fs.existsSync(distDir)) {
+            fs.rmSync(buildDir, { recursive: true, force: true });
+            fs.cpSync(distDir, buildDir, { recursive: true, force: true });
+          }
         }
       }
     ],

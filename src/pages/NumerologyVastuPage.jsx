@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ConsultationMiniStrip } from "../components/ConsultationStickArt";
 import { SmartImage } from "../components/SmartImage";
 import { StorefrontLayout } from "../components/StorefrontLayout";
 import { GlassButton } from "../components/ui/GlassButton";
@@ -38,8 +39,8 @@ const NumerologyVastuPage = () => {
         {
     /* Intro */
   }
-        <section className="glass-card-elevated rounded-2xl p-6 md:p-10 flex flex-wrap items-end justify-between gap-6">
-          <div className="max-w-2xl flex flex-col gap-3">
+        <section className="glass-card-elevated rounded-2xl p-6 md:p-10 flex flex-col items-center text-center gap-6">
+          <div className="max-w-2xl flex flex-col items-center gap-3">
             <span className="font-label text-label-sm text-light-primary uppercase tracking-wider">
               {route === "vastu" ? "Vastu Shastra & Spatial Energy" : "Sacred Numbers & Spatial Harmony"}
             </span>
@@ -51,10 +52,11 @@ const NumerologyVastuPage = () => {
               pair with crystals, Yantras, and Vedic essentials. Book a private Vaidik consultation for personalized guidance.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2.5">
+          <div className="w-full flex flex-wrap items-center justify-center gap-3">
             <GlassButton
     variant="primary"
     size="md"
+    rounded="full"
     onClick={() => navigate("astrology", { consultationService: route === "vastu" ? "Vastu" : "Numerology" })}
   >
               Book {route === "vastu" ? "Vastu" : "Numerology"} Consultation
@@ -62,11 +64,13 @@ const NumerologyVastuPage = () => {
             <GlassButton
     variant="outline"
     size="md"
+    rounded="full"
     onClick={() => navigate("astrology", { consultationService: "Mobile Numerology" })}
   >
               Book Mobile Numerology
             </GlassButton>
           </div>
+          <ConsultationMiniStrip onPick={(svc) => navigate("astrology", { consultationService: svc })} />
         </section>
 
         {
@@ -135,10 +139,11 @@ const NumerologyVastuPage = () => {
             <span className="font-label text-label-sm text-light-on-primary-container uppercase tracking-wider">{info.planet}</span>
             <h3 className="font-headline text-headline-lg text-light-on-primary-container">{info.title}</h3>
             <p className="font-body text-body-md text-light-on-primary-container">{info.desc}</p>
-            <div className="pt-2 flex flex-wrap items-center gap-3">
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
               <GlassButton
     variant="primary"
     size="md"
+    rounded="full"
     onClick={() => navigate("shop", { searchQuery: info.productQuery })}
   >
                 Shop Matching Artifacts
@@ -146,6 +151,7 @@ const NumerologyVastuPage = () => {
               <GlassButton
     variant="secondary"
     size="md"
+    rounded="full"
     onClick={() => navigate("astrology", { consultationService: "Numerology" })}
   >
                 Book Numerology Reading
@@ -158,7 +164,7 @@ const NumerologyVastuPage = () => {
     /* Vastu Directional Zones */
   }
         <section className="flex flex-col gap-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-col items-center text-center gap-4">
             <div>
               <span className="font-label text-label-sm text-light-primary uppercase tracking-wider">Spatial Energy</span>
               <h2 className="font-headline text-headline-lg text-light-on-surface mt-1">
@@ -168,6 +174,7 @@ const NumerologyVastuPage = () => {
             <GlassButton
     variant="outline"
     size="sm"
+    rounded="full"
     onClick={() => navigate("astrology", { consultationService: "Vastu" })}
   >
               Schedule Home / Office Vastu Audit

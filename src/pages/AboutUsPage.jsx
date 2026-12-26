@@ -19,13 +19,14 @@ const AboutUsPage = () => {
               Vaidik Vidhya scholarship with curated gemstones, Rudraksha, malas, puja and Vastu products, transparent
               MRP/GST disclosures, and insured pan-India fulfillment.
             </p>
-            <div className="flex flex-wrap gap-3 pt-2">
-              <GlassButton type="button" variant="primary" onClick={() => navigate("shop")}>
+            <div className="w-full flex flex-wrap items-center justify-center gap-3 pt-2">
+              <GlassButton type="button" variant="primary" rounded="full" onClick={() => navigate("shop")}>
                 Explore Products
               </GlassButton>
               <GlassButton
     type="button"
     variant="outline"
+    rounded="full"
     onClick={() => navigate("astrology", { consultationService: "Astrology" })}
   >
                 Book Consultation
@@ -75,18 +76,18 @@ const AboutUsPage = () => {
           </article>
         </section>
 
-        <section className="glass-card rounded-2xl p-5 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
+        <section className="glass-card rounded-2xl p-5 sm:p-7 flex flex-col items-center text-center gap-4">
+          <div className="max-w-2xl">
             <h2 className="font-headline text-headline-md text-light-on-surface">Looking for a Custom Specification?</h2>
             <p className="font-body text-body-md text-light-on-surface-variant mt-1">
               Submit custom gemstone settings, mala specifications, or curated puja kits via Product on Demand.
             </p>
           </div>
-          <div className="flex flex-wrap gap-3 shrink-0">
-            <GlassButton type="button" variant="primary" onClick={() => navigate("product-on-demand")}>
+          <div className="w-full flex flex-wrap items-center justify-center gap-3">
+            <GlassButton type="button" variant="primary" rounded="full" onClick={() => navigate("product-on-demand")}>
               Product on Demand
             </GlassButton>
-            <GlassButton type="button" variant="secondary" onClick={() => navigate("contact")}>
+            <GlassButton type="button" variant="secondary" rounded="full" onClick={() => navigate("contact")}>
               Contact Studio
             </GlassButton>
           </div>

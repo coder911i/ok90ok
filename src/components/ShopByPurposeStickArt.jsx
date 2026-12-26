@@ -1,5 +1,6 @@
 import React from "react";
 import { ArrowRight } from "lucide-react";
+import { CornerMandala, StarSparkle } from "./ShopByRashiBanner";
 const HawanStickArt = () => <svg viewBox="0 0 112 96" className="w-full h-full overflow-visible" fill="none" aria-hidden="true">
     {
   /* Rising sacred smoke wisps */
@@ -322,57 +323,57 @@ const ShaligramStickArt = () => <svg viewBox="0 0 112 96" className="w-full h-fu
 const PURPOSE_ITEMS = [
   {
     id: "puja",
-    title: "Daily Puja & Positive Home",
-    subtitle: "Hawan kund, lamps & ritual essentials",
+    title: "Daily Puja & Havan",
+    subtitle: "Loban hawan kunds, temple dhoop sticks & ritual care",
     category: "Pooja Essentials",
     art: <HawanStickArt />
   },
   {
     id: "peace",
-    title: "Inner Peace & Meditation",
-    subtitle: "108-bead Tulsi & natural wood malas",
+    title: "Japa & Meditation",
+    subtitle: "108-bead Tulsi, Chandan, Karungali & Haldi malas",
     category: "Tulsi & Wood Malas",
     art: <MalaStickArt />
   },
   {
     id: "aroma",
-    title: "Sacred Aroma & Calm Space",
-    subtitle: "Devotional mists & temple fragrances",
+    title: "Sacred Fragrances",
+    subtitle: "Lotus, Rose, Kesar, Chandan & Oud devotional sprays",
     category: "Sacred Devotional Mist",
     art: <MistStickArt />
   },
   {
     id: "focus",
-    title: "Strength & Spiritual Focus",
-    subtitle: "Authentic Nepal & mukhi Rudraksh",
+    title: "Focus & Devotion",
+    subtitle: "3 to 7 Mukhi Rudraksh beads & daily-wear bracelets",
     category: "Rudraksh",
     art: <RudrakshStickArt />
   },
   {
-    id: "harmony",
-    title: "Prosperity & Sound Harmony",
-    subtitle: "Natural Shankh & coastal sea shells",
-    category: "Shankh & Sea Shells",
-    art: <ShankhStickArt />
-  },
-  {
     id: "balance",
-    title: "Balance & Everyday Wear",
-    subtitle: "Natural stone & energy bracelets",
+    title: "Everyday Wristwear",
+    subtitle: "Pyrite, Tiger Eye, Lapis, Karungali & Tulsi bracelets",
     category: "Bracelets",
     art: <BraceletStickArt />
   },
   {
     id: "altar",
-    title: "Sacred Altar & Devotion",
-    subtitle: "Narmadeshwar & home Shivling",
+    title: "Shiva Altar Worship",
+    subtitle: "Narmadeshwar, Parad, Brass, Copper & Quartz Shivlings",
     category: "Shivling",
     art: <ShivlingStickArt />
   },
   {
+    id: "harmony",
+    title: "Traditional Offerings",
+    subtitle: "Moti & Padam Shankh, stands, Kowries & Gomti Chakra",
+    category: "Shankh & Sea Shells",
+    art: <ShankhStickArt />
+  },
+  {
     id: "heritage",
-    title: "Reverence & Heritage",
-    subtitle: "Sacred fossil Shaligram shilas",
+    title: "Vishnu Worship & Grace",
+    subtitle: "Laddu Gopal, Sudarshan & Laxmi-Narayan Shaligram ji",
     category: "Shaligram",
     art: <ShaligramStickArt />
   }
@@ -462,28 +463,16 @@ const ShopByPurposeStickArt = ({
     className="relative w-full bg-[radial-gradient(ellipse_at_top,#FFFDF8_0%,#FBF5EA_62%,#F6ECDC_100%)] border-b border-[#EAE2D6] py-12 sm:py-16 overflow-hidden"
   >
       {
-    /* Subtle botanical corner line-art accents */
+    /* Ornate gold corner mandalas & sparkles matching Shop by Rashi on mobile and desktop */
   }
-      <svg
-    viewBox="0 0 160 160"
-    className="pointer-events-none hidden lg:block absolute -top-6 -left-6 w-40 h-40 text-[#C3A362]/28"
-    fill="none"
-    aria-hidden="true"
-  >
-        <circle cx="40" cy="40" r="68" stroke="currentColor" strokeWidth="1" strokeDasharray="3 5" />
-        <circle cx="40" cy="40" r="46" stroke="currentColor" strokeWidth="1" />
-        <path d="M40 0 C54 22, 68 36, 90 40 C68 44, 54 58, 40 80 C26 58, 12 44, -10 40 C12 36, 26 22, 40 0 Z" stroke="currentColor" strokeWidth="1" />
-      </svg>
-      <svg
-    viewBox="0 0 160 160"
-    className="pointer-events-none hidden lg:block absolute -bottom-6 -right-6 w-40 h-40 text-[#C3A362]/28"
-    fill="none"
-    aria-hidden="true"
-  >
-        <circle cx="120" cy="120" r="68" stroke="currentColor" strokeWidth="1" strokeDasharray="3 5" />
-        <circle cx="120" cy="120" r="46" stroke="currentColor" strokeWidth="1" />
-        <path d="M120 80 C134 102, 148 116, 170 120 C148 124, 134 138, 120 160 C106 138, 92 124, 70 120 C92 116, 106 102, 120 80 Z" stroke="currentColor" strokeWidth="1" />
-      </svg>
+      <CornerMandala className="absolute -top-20 -left-20 sm:-top-24 sm:-left-24 w-[210px] h-[210px] sm:w-[300px] sm:h-[300px] lg:w-[360px] lg:h-[360px]" />
+      <CornerMandala className="absolute -top-20 -right-20 sm:-top-24 sm:-right-24 w-[210px] h-[210px] sm:w-[300px] sm:h-[300px] lg:w-[360px] lg:h-[360px] -scale-x-100" />
+      <CornerMandala className="hidden sm:block absolute -bottom-28 -left-24 lg:-bottom-32 lg:-left-28 w-[260px] h-[260px] lg:w-[340px] lg:h-[340px] -scale-y-100 opacity-75" />
+      <CornerMandala className="hidden sm:block absolute -bottom-28 -right-24 lg:-bottom-32 lg:-right-28 w-[260px] h-[260px] lg:w-[340px] lg:h-[340px] -scale-x-100 -scale-y-100 opacity-75" />
+      <StarSparkle size={18} className="absolute top-10 left-[8%] sm:left-[15%] opacity-75" />
+      <StarSparkle size={22} className="absolute top-16 right-[7%] sm:right-[14%] opacity-80" />
+      <StarSparkle size={16} className="hidden sm:block absolute bottom-10 left-[12%] opacity-65" />
+      <StarSparkle size={20} className="hidden sm:block absolute bottom-12 right-[12%] opacity-70" />
 
       <div className="relative z-10 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-9">
         <div className="text-center max-w-2xl mx-auto flex flex-col items-center gap-2">
@@ -505,7 +494,7 @@ const ShopByPurposeStickArt = ({
             <span className="w-16 h-px bg-gradient-to-l from-transparent to-[#C3A362]" />
           </div>
           <p className="font-body text-[13.5px] sm:text-[14.5px] text-[#5E554D] leading-relaxed">
-            Explore our catalog by daily ritual, inner calm, aroma, focus, or home harmony — each matched to live collections.
+            Explore our real collections by daily puja, japa, sacred fragrances, wristwear, or home altar worship.
           </p>
         </div>
 
@@ -516,23 +505,25 @@ const ShopByPurposeStickArt = ({
       key={item.id}
       type="button"
       onClick={() => onSelectCategory(item.category)}
-      className="group relative bg-white/95 hover:bg-white border border-[#E6DAC7] hover:border-[#8B4726] rounded-[16px] p-4 sm:p-5 flex flex-col items-center text-center gap-3 transition-all duration-200 hover:-translate-y-1 shadow-[0_2px_12px_-6px_rgba(34,28,24,0.06)] hover:shadow-[0_14px_28px_-14px_rgba(139,71,38,0.18)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#8B4726]"
+      className="group relative h-full bg-white/95 hover:bg-white border border-[#E6DAC7] hover:border-[#8B4726] rounded-[16px] p-4 sm:p-5 flex flex-col items-center justify-between text-center gap-3 transition-all duration-200 hover:-translate-y-1 shadow-[0_2px_12px_-6px_rgba(34,28,24,0.06)] hover:shadow-[0_14px_28px_-14px_rgba(139,71,38,0.18)] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#8B4726]"
     >
-                <div className="w-[88px] h-[76px] sm:w-[108px] sm:h-[92px] flex items-center justify-center rounded-[12px] bg-[#FDFBF5] border border-[#F0E7D8] p-1.5 transition-transform duration-300 group-hover:scale-[1.06]">
+                <div className="w-[88px] h-[76px] sm:w-[108px] sm:h-[92px] flex items-center justify-center rounded-[12px] bg-[#FDFBF5] border border-[#F0E7D8] p-1.5 transition-transform duration-300 group-hover:scale-[1.06] shrink-0">
                   {item.art}
                 </div>
-                <div className="flex flex-col items-center gap-1 min-w-0 w-full">
-                  <h3 className="font-headline text-[16px] sm:text-[18px] leading-snug font-medium text-[#221C18] group-hover:text-[#8B4726] transition-colors">
-                    {item.title}
-                  </h3>
-                  <p className="font-body text-[11.5px] sm:text-[12px] text-[#625B54] leading-snug line-clamp-2">
-                    {item.subtitle}
-                  </p>
-                  <div className="flex items-center gap-1.5 text-[11px] font-label text-[#8B4726] pt-1 tabular-nums">
-                    <span className="truncate max-w-[140px]">{item.category}</span>
+                <div className="flex flex-col items-center justify-between gap-2 min-w-0 w-full flex-1">
+                  <div className="flex flex-col items-center gap-1.5 min-w-0 w-full">
+                    <h3 className="font-headline text-[15.5px] sm:text-[17.5px] leading-snug font-medium text-[#221C18] group-hover:text-[#8B4726] transition-colors">
+                      {item.title}
+                    </h3>
+                    <p className="font-body text-[11.5px] sm:text-[12px] text-[#625B54] leading-snug">
+                      {item.subtitle}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-center gap-1.5 text-[11px] font-label text-[#8B4726] pt-1 w-full min-w-0 tabular-nums">
+                    <span className="truncate">{item.category}</span>
                     {count > 0 && <>
                         <span aria-hidden="true">·</span>
-                        <span className="whitespace-nowrap font-semibold">{count}</span>
+                        <span className="whitespace-nowrap font-semibold">{count} items</span>
                       </>}
                   </div>
                 </div>

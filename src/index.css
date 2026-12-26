@@ -397,6 +397,12 @@
   animation: stickFloat 4.2s ease-in-out infinite;
 }
 
+.stick-float-slow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stickFloat 6.4s ease-in-out infinite;
+}
+
 .stick-sway {
   transform-box: fill-box;
   transform-origin: top center;
@@ -461,6 +467,83 @@
 
 .stick-mist-delay-2 {
   animation-delay: 1.8s;
+}
+
+/* Pure CSS 3D animated stick-art & popup entrance (GPU-composited, zero WebGL lag) */
+.stick-3d-viewport {
+  perspective: 920px;
+}
+
+.stick-3d-stack {
+  transform-style: preserve-3d;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes stick3dAmbient {
+  0%, 100% {
+    transform: rotateX(4deg) rotateY(-8deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotateX(-5deg) rotateY(9deg) translate3d(0, -6px, 0);
+  }
+}
+
+.stick-3d-ambient {
+  animation: stick3dAmbient 7.5s ease-in-out infinite;
+}
+
+@keyframes stick3dSpin {
+  from {
+    transform: translateZ(-18px) rotate(0deg);
+  }
+  to {
+    transform: translateZ(-18px) rotate(360deg);
+  }
+}
+
+.stick-3d-spin {
+  animation: stick3dSpin 36s linear infinite;
+}
+
+@keyframes stick3dRingA {
+  0%, 100% {
+    transform: translateZ(14px) rotateX(68deg) rotateY(-12deg) rotateZ(0deg);
+  }
+  50% {
+    transform: translateZ(14px) rotateX(68deg) rotateY(-12deg) rotateZ(180deg);
+  }
+}
+
+@keyframes stick3dRingB {
+  0%, 100% {
+    transform: translateZ(20px) rotateX(64deg) rotateY(32deg) rotateZ(360deg);
+  }
+  50% {
+    transform: translateZ(20px) rotateX(64deg) rotateY(32deg) rotateZ(180deg);
+  }
+}
+
+.stick-3d-ring-a {
+  animation: stick3dRingA 18s linear infinite;
+}
+
+.stick-3d-ring-b {
+  animation: stick3dRingB 22s linear infinite;
+}
+
+@keyframes popup3dIn {
+  from {
+    opacity: 0;
+    transform: perspective(1000px) rotateX(7deg) translateY(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1000px) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+.animate-popup-3d-in {
+  animation: popup3dIn 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes horoscopeSpin {
