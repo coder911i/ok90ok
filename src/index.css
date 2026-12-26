@@ -302,6 +302,159 @@
   animation-play-state: paused;
 }
 
+/* Continuous seamless Bestsellers marquee slider */
+@keyframes bestsellerMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.bestseller-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: bestsellerMarquee 42s linear infinite;
+}
+
+.bestseller-marquee-viewport:hover .bestseller-marquee-track,
+.bestseller-marquee-viewport:focus-within .bestseller-marquee-track,
+.bestseller-marquee-track[data-paused="true"] {
+  animation-play-state: paused;
+}
+
+/* Continuous seamless Our Collections marquee slider */
+.collections-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: bestsellerMarquee 36s linear infinite;
+}
+
+.collections-marquee-viewport:hover .collections-marquee-track,
+.collections-marquee-viewport:focus-within .collections-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Delicate botanical & sacred stick-art SVG micro-animations (compositor-only) */
+@keyframes stickFloat {
+  0%, 100% { transform: translate3d(0, 0px, 0); }
+  50% { transform: translate3d(0, -4px, 0); }
+}
+
+@keyframes stickSway {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(2.5deg); }
+}
+
+@keyframes stickFlame {
+  0%, 100% { transform: scaleY(1) scaleX(1); opacity: 0.92; }
+  50% { transform: scaleY(1.1) scaleX(0.94); opacity: 1; }
+}
+
+@keyframes stickWisp {
+  0% { transform: translate3d(0, 4px, 0) scale(0.92); opacity: 0; }
+  30% { opacity: 0.72; }
+  75% { opacity: 0.45; }
+  100% { transform: translate3d(3px, -11px, 0) scale(1.06); opacity: 0; }
+}
+
+@keyframes stickRipple {
+  0% { transform: scale(0.76); opacity: 0.65; }
+  70% { opacity: 0.22; }
+  100% { transform: scale(1.22); opacity: 0; }
+}
+
+@keyframes stickTwinkle {
+  0%, 100% { transform: scale(0.82); opacity: 0.35; }
+  50% { transform: scale(1.18); opacity: 1; }
+}
+
+@keyframes stickOrbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes stickMist {
+  0% { transform: translate3d(-2px, 2px, 0) scale(0.85); opacity: 0; }
+  35% { opacity: 0.85; }
+  100% { transform: translate3d(9px, -7px, 0) scale(1.12); opacity: 0; }
+}
+
+.stick-float {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stickFloat 4.2s ease-in-out infinite;
+}
+
+.stick-sway {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: stickSway 4.8s ease-in-out infinite;
+}
+
+.stick-flame {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: stickFlame 2.2s ease-in-out infinite;
+}
+
+.stick-wisp {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stickWisp 3.6s ease-out infinite;
+}
+
+.stick-wisp-delay {
+  animation-delay: 1.5s;
+}
+
+.stick-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stickRipple 3.2s ease-out infinite;
+}
+
+.stick-ripple-delay {
+  animation-delay: 1.1s;
+}
+
+.stick-ripple-delay-2 {
+  animation-delay: 2.2s;
+}
+
+.stick-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stickTwinkle 3.1s ease-in-out infinite;
+}
+
+.stick-twinkle-delay {
+  animation-delay: 1.2s;
+}
+
+.stick-orbit {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stickOrbit 24s linear infinite;
+}
+
+.stick-mist {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stickMist 2.8s ease-out infinite;
+}
+
+.stick-mist-delay {
+  animation-delay: 0.9s;
+}
+
+.stick-mist-delay-2 {
+  animation-delay: 1.8s;
+}
+
 @keyframes horoscopeSpin {
   from {
     transform: rotate(0deg);
