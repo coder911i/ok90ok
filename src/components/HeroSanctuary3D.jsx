@@ -51,25 +51,26 @@ const HeroSanctuary3D = ({ className = "" }) => {
       return;
     }
     const reducedMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const width = Math.max(container.clientWidth, 1);
+    const height = Math.max(container.clientHeight, 1);
+    const lowPowerDevice = isSoftwareGl || width < 768 || (typeof navigator !== "undefined" && (navigator.hardwareConcurrency || 8) <= 4);
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !isSoftwareGl,
+        antialias: !lowPowerDevice,
         alpha: false,
-        powerPreference: isSoftwareGl ? "low-power" : "high-performance"
+        powerPreference: lowPowerDevice ? "low-power" : "default"
       });
     } catch {
       setWebglFailed(true);
       return;
     }
-    const width = Math.max(container.clientWidth, 1);
-    const height = Math.max(container.clientHeight, 1);
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(lowPowerDevice ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
-    renderer.shadowMap.enabled = !isSoftwareGl;
+    renderer.shadowMap.enabled = !lowPowerDevice;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
@@ -113,9 +114,9 @@ const HeroSanctuary3D = ({ className = "" }) => {
     scene.add(hemiLight);
     const keyLight = new THREE.DirectionalLight(16773592, 2.15);
     keyLight.position.set(-5.2, 6, 3.8);
-    if (!isSoftwareGl) {
+    if (!lowPowerDevice) {
       keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(2048, 2048);
+      keyLight.shadow.mapSize.set(1024, 1024);
       keyLight.shadow.camera.near = 1;
       keyLight.shadow.camera.far = 20;
       keyLight.shadow.camera.left = -4.5;
@@ -124,22 +125,22 @@ const HeroSanctuary3D = ({ className = "" }) => {
       keyLight.shadow.camera.bottom = -4;
       keyLight.shadow.bias = -5e-4;
       keyLight.shadow.normalBias = 0.025;
-      keyLight.shadow.radius = 2.5;
+      keyLight.shadow.radius = 2;
     }
     scene.add(keyLight);
-    const fillLight = new THREE.DirectionalLight(16314338, 0.62);
+    const fillLight = new THREE.DirectionalLight(16314338, 0.72);
     fillLight.position.set(5.4, 3.4, 2.8);
     scene.add(fillLight);
     let softboxLight = null;
-    if (!isSoftwareGl) {
+    if (!lowPowerDevice) {
       RectAreaLightUniformsLib.init();
       softboxLight = new THREE.RectAreaLight(16774888, 1.35, 4.2, 3);
       softboxLight.position.set(-4.2, 3.6, 1.2);
       softboxLight.lookAt(0.6, 0.4, 0.3);
       scene.add(softboxLight);
     }
-    const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
-    const rig = buildHeroSanctuary(maxAnisotropy, isSoftwareGl);
+    const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), lowPowerDevice ? 2 : 4);
+    const rig = buildHeroSanctuary(maxAnisotropy, lowPowerDevice);
     scene.add(rig.root);
     let needsStaticRender = true;
     const onControlStart = () => {
@@ -171,14 +172,56 @@ const HeroSanctuary3D = ({ className = "" }) => {
     let rafId = 0;
     let timeoutId = 0;
     let disposed = false;
+    let isVisibleInViewport = true;
+    let isPageVisible = typeof document !== "undefined" ? !document.hidden : true;
+    let lastFrameTime = 0;
+    const targetFrameMs = lowPowerDevice ? 33 : 16;
+
+    const resumeLoop = () => {
+      if (disposed || rafId || timeoutId || !isVisibleInViewport || !isPageVisible) return;
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const stopLoop = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      if (timeoutId) {
+        window.clearTimeout(timeoutId);
+        timeoutId = 0;
+      }
+    };
+
+    const intersectionObserver = typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver(
+          (entries) => {
+            const visible = entries.some((entry) => entry.isIntersecting);
+            isVisibleInViewport = visible;
+            if (visible && isPageVisible) resumeLoop();
+            else stopLoop();
+          },
+          { rootMargin: "120px" }
+        )
+      : null;
+    intersectionObserver?.observe(container);
+
+    const handleVisibilityChange = () => {
+      isPageVisible = !document.hidden;
+      if (isPageVisible && isVisibleInViewport) resumeLoop();
+      else stopLoop();
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     const scheduleNext = (cb) => {
-      if (disposed) return;
+      if (disposed || !isVisibleInViewport || !isPageVisible) return;
       if (supportsFence) {
         const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
         gl.flush();
         const start = performance.now();
         const poll = () => {
-          if (disposed) {
+          timeoutId = 0;
+          if (disposed || !isVisibleInViewport || !isPageVisible) {
             if (sync) gl.deleteSync(sync);
             return;
           }
@@ -187,16 +230,22 @@ const HeroSanctuary3D = ({ className = "" }) => {
             if (sync) gl.deleteSync(sync);
             rafId = requestAnimationFrame(cb);
           } else {
-            timeoutId = window.setTimeout(poll, 12);
+            timeoutId = window.setTimeout(poll, 16);
           }
         };
-        timeoutId = window.setTimeout(poll, 8);
+        timeoutId = window.setTimeout(poll, 16);
       } else {
         rafId = requestAnimationFrame(cb);
       }
     };
-    const tick = () => {
-      if (disposed) return;
+    const tick = (now = 0) => {
+      rafId = 0;
+      if (disposed || !isVisibleInViewport || !isPageVisible) return;
+      if (lowPowerDevice && now - lastFrameTime < targetFrameMs) {
+        scheduleNext(tick);
+        return;
+      }
+      lastFrameTime = now;
       const elapsed = clock.getElapsedTime();
       controls.update();
       if (!reducedMotion) {
@@ -211,8 +260,9 @@ const HeroSanctuary3D = ({ className = "" }) => {
     scheduleNext(tick);
     return () => {
       disposed = true;
-      cancelAnimationFrame(rafId);
-      window.clearTimeout(timeoutId);
+      stopLoop();
+      intersectionObserver?.disconnect();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       resizeObserver.disconnect();
       controls.removeEventListener("start", onControlStart);
       controls.dispose();

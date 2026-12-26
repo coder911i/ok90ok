@@ -59,6 +59,7 @@ const CircularCollectionsRow = ({ products = [], onSelectCategory }) => {
     imageKey={col.imageKey}
     src={col.realSrc}
     strictSrc={Boolean(col.realSrc)}
+    priority={!isClone}
     alt={isClone ? "" : col.label}
     className="w-full h-full rounded-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
   />
@@ -364,6 +365,7 @@ const ExploreCollectionsBento = ({ products = [], onNavigateShop }) => {
           <SmartImage
     imageKey="heroNavagraha"
     src={realImg("Sacred Devotional Mist")}
+    variant="full"
     alt="All Sacred Collections"
     className="absolute inset-0 w-full h-full object-cover object-right transition-transform duration-500 ease-out group-hover:scale-[1.04]"
   />
@@ -483,6 +485,7 @@ const HorizontalOriginJourneyCard = () => {
     alt="2D stick-art illustration of artisans gathering natural Rudraksha and sacred specimens"
     className="w-full h-full object-cover"
     loading="lazy"
+    decoding="async"
   />
                 </div>
               </article>
@@ -510,6 +513,7 @@ const HorizontalOriginJourneyCard = () => {
     alt="2D stick-art illustration of specialists inspecting Rudraksha, conch shells, and gemstones"
     className="w-full h-full object-cover"
     loading="lazy"
+    decoding="async"
   />
                 </div>
               </article>
@@ -532,6 +536,7 @@ const HorizontalOriginJourneyCard = () => {
     alt="2D stick-art step-by-step diagram showing cleansing, weighing, sun-drying, and safe packing"
     className="w-full h-full object-cover"
     loading="lazy"
+    decoding="async"
   />
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-center font-label text-[10px] font-semibold text-[#4A3728]">
@@ -565,6 +570,7 @@ const HorizontalOriginJourneyCard = () => {
     alt="2D stick-art illustration of founder hand-picking a natural shankh and mala"
     className="w-full h-full object-cover"
     loading="lazy"
+    decoding="async"
   />
                 </div>
               </article>
@@ -592,6 +598,7 @@ const HorizontalOriginJourneyCard = () => {
     alt="2D stick-art illustration of a warm studio counter handing a parcel to visitors"
     className="w-full h-full object-cover"
     loading="lazy"
+    decoding="async"
   />
                 </div>
               </article>

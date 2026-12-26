@@ -229,6 +229,8 @@ const HomePage = () => {
             <Suspense
     fallback={<SmartImage
       imageKey="heroSpiritual"
+      variant="full"
+      priority
       alt="AstroLogical Solutions™ curated collection of Rudraksha, natural gemstones, shankh, yantra, and brass puja essentials"
       className="absolute inset-0 w-full h-full object-cover object-center"
     />}

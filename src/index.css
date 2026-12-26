@@ -319,6 +319,10 @@
   animation: bestsellerMarquee 42s linear infinite;
 }
 
+.bestseller-marquee-viewport {
+  contain: layout style paint;
+}
+
 .bestseller-marquee-viewport:hover .bestseller-marquee-track,
 .bestseller-marquee-viewport:focus-within .bestseller-marquee-track,
 .bestseller-marquee-track[data-paused="true"] {
@@ -326,6 +330,10 @@
 }
 
 /* Continuous seamless Our Collections marquee slider */
+.collections-marquee-viewport {
+  contain: layout style paint;
+}
+
 .collections-marquee-track {
   display: flex;
   width: max-content;

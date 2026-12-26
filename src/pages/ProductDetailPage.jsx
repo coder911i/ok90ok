@@ -343,6 +343,8 @@ const ProductDetailPage = () => {
                     <SmartImage
     imageKey={currentSlide.imageKey}
     src={currentSlide.url}
+    variant="full"
+    priority
     alt={currentSlide.alt || `${product.name} - ${currentSlide.label}`}
     style={zoomActive ? { transform: "scale(1.85)", transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%` } : void 0}
     className="w-full h-full object-cover transition-transform duration-200 ease-out"

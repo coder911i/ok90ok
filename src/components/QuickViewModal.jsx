@@ -60,6 +60,8 @@ const QuickViewModal = ({
           <SmartImage
     imageKey={activeVariant?.imageKey || product.imageKey}
     src={imgSrc}
+    variant="full"
+    priority
     alt={product.name}
     className="w-full h-full object-cover"
   />
