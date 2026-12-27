@@ -229,57 +229,32 @@ const WelcomeSignInPopup = ({ blocked = false }) => {
                 <ArrowRight className="w-4 h-4 text-[#EED9A8]" />
               </button>
 
-              <div className="w-full grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("email");
-                    setOtpSent(false);
-                    setError("");
-                  }}
-                  className="h-[38px] rounded-full border border-[#DFD2BE] bg-white/95 hover:border-[#8B4726] hover:text-[#8B4726] text-[#221C18] font-label text-[11.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <Mail className="w-3.5 h-3.5" />
-                  Email OTP
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("whatsapp");
-                    setOtpSent(false);
-                    setError("");
-                  }}
-                  className="h-[38px] rounded-full border border-[#DFD2BE] bg-white/95 hover:border-[#8B4726] hover:text-[#8B4726] text-[#221C18] font-label text-[11.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <MessageCircle className="w-3.5 h-3.5" />
-                  WhatsApp OTP
-                </button>
-              </div>
+              <div className="w-full flex flex-col gap-2 pt-0.5">
+                {error && (
+                  <p role="alert" className="w-full font-label text-[11px] text-error bg-error/10 border border-error/25 rounded-[10px] px-3 py-1.5">
+                    {error}
+                  </p>
+                )}
 
-              {error && (
-                <p role="alert" className="w-full font-label text-[11px] text-error bg-error/10 border border-error/25 rounded-[10px] px-3 py-1.5">
-                  {error}
-                </p>
-              )}
-
-              <div className="flex items-center justify-center gap-4 pt-1 text-[11.5px] font-label">
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleClose();
-                    navigate("auth");
-                  }}
-                  className="text-[#8B4726] hover:underline font-semibold cursor-pointer"
-                >
-                  More Sign-In Options →
-                </button>
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  className="text-[#625B54] hover:text-[#221C18] cursor-pointer"
-                >
-                  Maybe Later
-                </button>
+                <div className="flex items-center justify-center gap-4 pt-1 text-[11.5px] font-label">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleClose();
+                      navigate("auth");
+                    }}
+                    className="text-[#8B4726] hover:underline font-semibold cursor-pointer"
+                  >
+                    More Sign-In Options →
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClose}
+                    className="text-[#625B54] hover:text-[#221C18] cursor-pointer"
+                  >
+                    Maybe Later
+                  </button>
+                </div>
               </div>
             </div>
           ) : (
