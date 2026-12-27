@@ -320,7 +320,7 @@ const ProductDetailPage = () => {
         setZoomActive((z) => !z);
       }
     }}
-    className={`w-full h-80 sm:h-[420px] md:h-[450px] overflow-hidden ${zoomActive ? "cursor-zoom-out" : "cursor-zoom-in"}`}
+    className={`w-full h-80 sm:h-[420px] md:h-[450px] p-3 sm:p-4 bg-[#FDFBF5] flex items-center justify-center overflow-hidden ${zoomActive ? "cursor-zoom-out" : "cursor-zoom-in"}`}
   >
                   <SmartImage
     imageKey={currentSlide.imageKey}
@@ -329,7 +329,7 @@ const ProductDetailPage = () => {
     priority
     alt={currentSlide.alt || `${product.name} - ${currentSlide.label}`}
     style={zoomActive ? { transform: "scale(1.85)", transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%` } : void 0}
-    className="w-full h-full object-cover transition-transform duration-200 ease-out"
+    className="w-full h-full object-contain transition-transform duration-200 ease-out"
   />
                 </div>
 
@@ -389,7 +389,7 @@ const ProductDetailPage = () => {
     }}
     className={`rounded-xl overflow-hidden border transition-all text-left cursor-pointer glass-subtle ${safeGalleryIdx === idx ? "border-[#C3A362] ring-2 ring-[#C3A362]/40 shadow-sm" : "border-white/75 opacity-80 hover:opacity-100"}`}
   >
-                  <SmartImage imageKey={slide.imageKey} src={slide.url} alt={slide.alt || slide.label} className="w-full h-16 object-cover" />
+                  <SmartImage imageKey={slide.imageKey} src={slide.url} alt={slide.alt || slide.label} className="w-full h-16 p-1 bg-[#FDFBF5] object-contain" />
                   <span className="block px-1.5 py-1 font-label text-[10px] truncate text-light-on-surface">{slide.label}</span>
                 </button>)}
             </div>

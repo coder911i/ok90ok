@@ -151,3 +151,43 @@ test("TursoSyncAdapter hydrates remote data, tracks transactions safely, and flu
     store.db.close();
   }
 });
+
+test("TursoSyncAdapter in backup mode keeps SQLite primary, skips hydrateLocal, and backs up all tables", async () => {
+  const fake = createFakeLibsqlClient({
+    version: 99,
+    products: [
+      {
+        id: "stale-remote-prod",
+        sku: "OLD-1",
+        category: "Rudraksh",
+        publish_status: "published",
+        price: 100,
+        stock: 1,
+        data_json: JSON.stringify({ id: "stale-remote-prod", name: "Stale Remote" }),
+        updated_at: "2020-01-01T00:00:00.000Z"
+      }
+    ]
+  });
+  const store = new StoreDatabase(":memory:");
+  const adapter = new TursoSyncAdapter(
+    { url: "https://astro-backup.turso.io", hostLabel: "astro-backup.turso.io", role: "backup" },
+    fake.client
+  );
+  try {
+    const enabled = await store.initTursoFromEnv(adapter);
+    assert.equal(enabled, true);
+    assert.equal(store.tursoRole, "backup");
+    assert.equal(store.persistenceMode, "sqlite-primary+turso-backup");
+    assert.equal(store.db.prepare("SELECT id FROM products WHERE id = ?").get("stale-remote-prod"), undefined);
+    const pulled = await store.pullFromTursoIfNeeded(0);
+    assert.equal(pulled, false);
+    assert.ok(fake.batched.length >= 1);
+    const flatSql = fake.batched.flat().map((s) => String(s.sql)).join("\n");
+    assert.match(flatSql, /DELETE FROM kundali_leads/);
+    assert.match(flatSql, /UPDATE _turso_sync_meta SET version = version \+ 1/);
+  } finally {
+    store.closeTurso();
+    store.db.close();
+  }
+});
+

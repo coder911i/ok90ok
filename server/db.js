@@ -302,7 +302,9 @@ class StoreDatabase {
     return this.turso ? "turso-libsql" : "node:sqlite";
   }
   get persistenceMode() {
-    if (this.turso) return "turso-cloud";
+    if (this.turso) {
+      return this.tursoRole === "backup" ? "sqlite-primary+turso-backup" : "turso-cloud";
+    }
     return this.isEphemeralStorage ? "ephemeral" : "persistent-disk";
   }
   get tursoHostLabel() {
@@ -351,6 +353,22 @@ class StoreDatabase {
       return false;
     }
     this.attachTurso(adapter);
+    this.tursoRole = adapter.role || "primary";
+    if (this.tursoRole === "backup") {
+      this.seedIfEmpty();
+      this.sanitizeLegacyCopy();
+      adapter.setSuppressCapture(false);
+      try {
+        await adapter.ensureRemoteSchema(SCHEMA_SQL);
+        await adapter.backupSnapshotToRemote(this.db);
+      } catch (err) {
+        console.warn(
+          "[StoreDatabase] Initial Turso backup snapshot failed (primary SQLite unaffected):",
+          err instanceof Error ? err.message : String(err)
+        );
+      }
+      return true;
+    }
     await adapter.ensureRemoteSchema(SCHEMA_SQL);
     await adapter.hydrateLocal(this.db);
     adapter.setSuppressCapture(false);

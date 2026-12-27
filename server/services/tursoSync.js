@@ -52,10 +52,13 @@ function getTursoConfig() {
   }
   const rawToken = process.env.TURSO_AUTH_TOKEN?.trim();
   const authToken = isRealEnvValue(rawToken) ? rawToken : void 0;
+  const rawRole = String(process.env.TURSO_ROLE || "backup").trim().toLowerCase();
+  const role = rawRole === "primary" ? "primary" : "backup";
   return {
     url: parsed.toString().replace(/\/$/, ""),
     authToken,
-    hostLabel: parsed.host
+    hostLabel: parsed.host,
+    role
   };
 }
 function toLibsqlValue(value) {
@@ -91,6 +94,8 @@ class TursoSyncAdapter {
     this.pullInFlight = null;
     this.suppressCapture = false;
     this.hostLabel = config.hostLabel;
+    this.role = config.role || "primary";
+    this.lastBackupAt = null;
     this.client = customClient || createClient({
       url: config.url,
       authToken: config.authToken
@@ -203,7 +208,38 @@ class TursoSyncAdapter {
       this.suppressCapture = prevSuppress;
     }
   }
+  async backupSnapshotToRemote(localDb) {
+    const statements = [];
+    for (const table of TURSO_SYNC_TABLES) {
+      const rows = localDb.prepare(`SELECT * FROM ${table}`).all();
+      statements.push({ sql: `DELETE FROM ${table}`, args: [] });
+      if (rows.length === 0) continue;
+      const cols = Object.keys(rows[0]);
+      const colList = cols.map((c) => `"${c.replace(/"/g, '""')}"`).join(", ");
+      const placeholders = cols.map(() => "?").join(", ");
+      const insertSql = `INSERT OR REPLACE INTO ${table} (${colList}) VALUES (${placeholders})`;
+      for (const row of rows) {
+        statements.push({
+          sql: insertSql,
+          args: cols.map((c) => toLibsqlValue(row[c]))
+        });
+      }
+    }
+    const nowIso = new Date().toISOString();
+    statements.push({
+      sql: "UPDATE _turso_sync_meta SET version = version + 1, updated_at = ? WHERE id = 1",
+      args: [nowIso]
+    });
+    const chunkSize = 150;
+    for (let i = 0; i < statements.length; i += chunkSize) {
+      await this.client.batch(statements.slice(i, i + chunkSize), "write");
+    }
+    this.lastBackupAt = nowIso;
+    this.lastCheckMs = Date.now();
+    return { tablesBackedUp: TURSO_SYNC_TABLES.length, statementsSent: statements.length, backedUpAt: nowIso };
+  }
   async pullIfRemoteNewer(localDb, minIntervalMs = 1500) {
+    if (this.role === "backup") return false;
     if (this.pendingQueue.length > 0 || this.inTransaction) return false;
     if (Date.now() - this.lastCheckMs < minIntervalMs) return false;
     if (this.pullInFlight) return this.pullInFlight;

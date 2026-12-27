@@ -87,12 +87,12 @@ const QuickViewModal = ({
           <span className="material-symbols-outlined text-[18px]">close</span>
         </button>
 
-        {/* Compact Studio Image */}
-        <div className="md:col-span-5 bg-[#F8F5EE] relative h-48 sm:h-56 md:h-auto md:min-h-[300px] overflow-hidden">
+        {/* Compact Studio Image (zoomed out so full packaging & edges stay visible) */}
+        <div className="md:col-span-5 bg-[#FDFBF5] relative h-56 sm:h-64 md:h-auto md:min-h-[300px] overflow-hidden flex items-center justify-center">
           <button
             type="button"
             onClick={openFullDetails}
-            className="block w-full h-full cursor-pointer"
+            className="flex items-center justify-center w-full h-full p-3 sm:p-4 cursor-pointer"
             aria-label={`Open full details for ${product.name}`}
           >
             <SmartImage
@@ -101,7 +101,7 @@ const QuickViewModal = ({
               variant="full"
               priority
               alt={product.name}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-contain"
             />
           </button>
           {discPct > 0 && !outOfStock && (

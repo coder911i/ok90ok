@@ -101,6 +101,22 @@ async function createApp(options) {
   if (store.isTursoActive) {
     app.use("/api/v1", async (req, res, next) => {
       const isMutation = ["POST", "PUT", "PATCH", "DELETE"].includes(req.method);
+      if (store.tursoRole === "backup") {
+        if (isMutation) {
+          res.on("finish", () => {
+            if (res.statusCode >= 200 && res.statusCode < 400) {
+              void store.flushToTurso().catch((err) => {
+                logEvent("error", "turso_backup_flush_failed", {
+                  path: req.path,
+                  message: err instanceof Error ? err.message : String(err)
+                });
+              });
+            }
+          });
+        }
+        next();
+        return;
+      }
       if (req.path !== "/health") {
         try {
           await store.pullFromTursoIfNeeded(isMutation ? 0 : 1500);
