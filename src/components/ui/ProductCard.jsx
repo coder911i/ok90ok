@@ -19,7 +19,7 @@ const ProductCard = ({
   const discPct = product.mrp > product.price ? Math.round((product.mrp - product.price) / product.mrp * 100) : 0;
 
   return (
-    <article className="relative bg-white border-[1.5px] border-[#DFCEB0] hover:border-[#C3A362] rounded-[16px] overflow-hidden flex flex-col transition-all duration-200 hover:shadow-[0_14px_32px_-16px_rgba(139,71,38,0.22)] group">
+    <article className="relative h-full w-full bg-white border-[1.5px] border-[#DFCEB0] hover:border-[#C3A362] rounded-[16px] overflow-hidden flex flex-col transition-all duration-200 hover:shadow-[0_14px_32px_-16px_rgba(139,71,38,0.22)] group">
       {/* Delicate gold inner border matching Shop by Rashi */}
       <div
         aria-hidden="true"
@@ -34,7 +34,7 @@ const ProductCard = ({
       </div>
 
       {/* Studio Photography (slightly zoomed out for clean uncropped framing) */}
-      <div className="relative bg-[#FDFBF5] overflow-hidden aspect-[4/4.15] flex items-center justify-center">
+      <div className="relative bg-[#FDFBF5] overflow-hidden aspect-[4/4.15] shrink-0 flex items-center justify-center">
         <button
           type="button"
           onClick={onOpen}
@@ -85,20 +85,22 @@ const ProductCard = ({
           <button
             type="button"
             onClick={onOpen}
-            className="text-left font-headline text-[15px] sm:text-[16px] font-semibold leading-[1.28] text-[#221C18] hover:text-[#8B4726] transition-colors line-clamp-2 cursor-pointer"
+            className="text-left font-headline text-[15px] sm:text-[16px] font-semibold leading-[1.28] text-[#221C18] hover:text-[#8B4726] transition-colors line-clamp-2 min-h-[40px] sm:min-h-[42px] cursor-pointer"
           >
             {product.name}
           </button>
 
-          {product.subtitle ? (
-            <p className="font-body text-[12px] text-[#6B6057] leading-snug line-clamp-2">
-              {product.subtitle}
-            </p>
-          ) : ratingCount > 0 ? (
-            <span className="font-mono text-[11px] text-[#8B4726] tabular-nums font-medium">
-              {ratingAvg.toFixed(1)} ★ ({ratingCount} reviews)
-            </span>
-          ) : null}
+          <div className="min-h-[34px] flex items-start">
+            {product.subtitle ? (
+              <p className="font-body text-[12px] text-[#6B6057] leading-snug line-clamp-2">
+                {product.subtitle}
+              </p>
+            ) : ratingCount > 0 ? (
+              <span className="font-mono text-[11px] text-[#8B4726] tabular-nums font-medium">
+                {ratingAvg.toFixed(1)} ★ ({ratingCount} reviews)
+              </span>
+            ) : null}
+          </div>
         </div>
 
         <div className="flex flex-col gap-2">
@@ -113,18 +115,16 @@ const ProductCard = ({
                 </span>
               )}
             </div>
-            {couponHint && !outOfStock && (
-              <span className="font-body text-[10.5px] text-[#5A8759] font-medium truncate">
-                {couponHint}
-              </span>
-            )}
+            <span className="font-body text-[10.5px] text-[#5A8759] font-medium truncate min-h-[16px] block">
+              {couponHint && !outOfStock ? couponHint : ""}
+            </span>
           </div>
 
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={onQuickView || onOpen}
-              className="flex-1 min-w-0 -translate-x-1.5 h-[36px] px-2.5 sm:px-3 text-[10px] sm:text-[11px] font-label font-semibold tracking-[0.05em] sm:tracking-[0.06em] uppercase border border-[#C3A362] text-[#6E240E] bg-white hover:bg-[#8B4726] hover:border-[#8B4726] hover:text-white transition-colors rounded-full whitespace-nowrap cursor-pointer"
+              className="flex-1 min-w-0 h-[36px] px-2.5 sm:px-3 text-[10px] sm:text-[11px] font-label font-semibold tracking-[0.05em] sm:tracking-[0.06em] uppercase border border-[#C3A362] text-[#6E240E] bg-white hover:bg-[#8B4726] hover:border-[#8B4726] hover:text-white transition-colors rounded-full whitespace-nowrap cursor-pointer"
             >
               {onQuickView ? "QUICK VIEW" : outOfStock ? "VIEW DETAILS" : "SELECT OPTIONS"}
             </button>
@@ -134,7 +134,7 @@ const ProductCard = ({
                 onClick={onAddToCart}
                 aria-label={`Add ${product.name} to cart`}
                 title="Add to Cart"
-                className="-translate-x-1.5 w-[36px] h-[36px] rounded-full border border-[#DFCEB0] bg-[#FDFBF5] hover:bg-[#8B4726] hover:border-[#8B4726] hover:text-white text-[#6E240E] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                className="w-[36px] h-[36px] rounded-full border border-[#DFCEB0] bg-[#FDFBF5] hover:bg-[#8B4726] hover:border-[#8B4726] hover:text-white text-[#6E240E] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                   add_shopping_cart

@@ -1,26 +1,26 @@
 const IMAGE_MAP = {
   rudraksha: {
-    src: "",
+    src: "https://images.unsplash.com/photo-1609137144813-79e5e044ffc6?auto=format&fit=crop&w=800&q=80",
     alt: "Nepal Rudraksha Bead",
     accent: "#D8B45B"
   },
   yellowSapphire: {
-    src: "",
+    src: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=800&q=80",
     alt: "Ceylon Yellow Sapphire (Pukhraj)",
     accent: "#FFD66B"
   },
   blueSapphire: {
-    src: "",
+    src: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80",
     alt: "Natural Blue Sapphire (Neelam)",
     accent: "#3D8BFF"
   },
   shriYantra: {
-    src: "",
+    src: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80",
     alt: "Panchdhatu Meru Shri Yantra",
     accent: "#B25E00"
   },
   shankh: {
-    src: "",
+    src: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=800&q=80",
     alt: "Natural Dakshinavarti Shankh",
     accent: "#008F9E"
   },
@@ -50,12 +50,12 @@ const IMAGE_MAP = {
     accent: "#006874"
   },
   tulsiMala: {
-    src: "",
+    src: "https://images.unsplash.com/photo-1515377905703-c4788e51af15?auto=format&fit=crop&w=800&q=80",
     alt: "Sacred Bead Mala & Bracelet",
     accent: "#0D7A5F"
   },
   crystalTree: {
-    src: "",
+    src: "https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?auto=format&fit=crop&w=800&q=80",
     alt: "Handcrafted Natural Quartz Crystal",
     accent: "#00C9D8"
   }

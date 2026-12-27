@@ -11,6 +11,7 @@ import {
   ReviewsCarouselSection,
   TrustMarqueeStrip
 } from "../components/NaturalShankhSections";
+import { HomepageCalculatorsSection } from "../components/HomepageCalculatorsSection";
 import { QuickViewModal } from "../components/QuickViewModal";
 import { CategoryStickArtIcon, ShopByPurposeStickArt } from "../components/ShopByPurposeStickArt";
 import { ShopByRashiBanner } from "../components/ShopByRashiBanner";
@@ -374,7 +375,7 @@ const HomePage = () => {
     /* 6. Exact Screenshot 230228 Featured Products Carousel (Pill QUICK VIEW Cards) */
   }
       <FeaturedProductsCarousel
-    title="Rare & Sacred Treasures"
+    title="Our Most Selling"
     ctaLabel="VIEW ALL PRODUCTS"
     products={catalogProducts.length > 0 ? catalogProducts : publishedProducts.slice(0, 8)}
     wishlist={wishlist}
@@ -403,6 +404,17 @@ const HomePage = () => {
       featuredGroup: opts?.featuredGroup || ""
     })}
   />
+
+      {/* Interactive Rudraksha & Numerology Calculators with 2D Stick-Art Comic Dialogues */}
+      <HomepageCalculatorsSection
+        products={publishedProducts}
+        wishlist={wishlist}
+        onOpenProduct={(productId) => navigate("product", { productId })}
+        onQuickView={(prod) => setQuickViewProduct(prod)}
+        onToggleWishlist={(id) => toggleWishlist(id)}
+        onAddToCart={(id) => addToCart(id)}
+        navigate={navigate}
+      />
 
       {
     /* 4. Shop by Categories — Polished Stick-Art Icon + Real Product Photography Grid */

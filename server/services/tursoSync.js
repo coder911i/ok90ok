@@ -141,8 +141,13 @@ class TursoSyncAdapter {
     if (this.suppressCapture) return;
     if (!MUTATION_SQL_RE.test(sql)) return;
     if (sql.includes("_turso_sync_meta")) return;
+    let safeSql = sql;
+    const upper = sql.trim().toUpperCase();
+    if (upper.startsWith("INSERT")) {
+      safeSql = sql.replace(/^\s*INSERT\s+INTO/i, "INSERT OR REPLACE INTO");
+    }
     const stmt = {
-      sql,
+      sql: safeSql,
       args: rawArgs.map(toLibsqlValue)
     };
     if (this.inTransaction) {

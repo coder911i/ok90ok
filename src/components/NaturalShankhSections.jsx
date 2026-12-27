@@ -232,13 +232,40 @@ const FeaturedProductsCarousel = ({
   onToggleWishlist,
   onAddToCart
 }) => {
-  const scrollerRef = useRef(null);
-  if (products.length === 0) return null;
-  const scrollBy = (dir) => {
-    scrollerRef.current?.scrollBy({ left: dir * 320, behavior: "smooth" });
+  const sliderItems = useMemo(() => {
+    if (products.length === 0) return [];
+    if (products.length >= 6) return products;
+    const expanded = [];
+    while (expanded.length < 6) {
+      expanded.push(...products);
+    }
+    return expanded.slice(0, Math.max(products.length * 2, 6));
+  }, [products]);
+  if (sliderItems.length === 0) return null;
+  const renderCard = (prod, idx, isClone) => {
+    const r = getRating(prod.id);
+    return (
+      <div
+        key={`${isClone ? "clone" : "orig"}-${prod.id}-${idx}`}
+        aria-hidden={isClone || void 0}
+        className="shrink-0 w-[240px] sm:w-[258px] flex"
+      >
+        <ProductCard
+          product={prod}
+          isWished={wishlist.includes(prod.id)}
+          ratingAvg={r.avg}
+          ratingCount={r.count}
+          couponHint={getCouponHint(prod)}
+          onOpen={() => onOpenProduct(prod.id)}
+          onQuickView={() => onQuickView(prod)}
+          onToggleWishlist={() => onToggleWishlist(prod.id)}
+          onAddToCart={() => onAddToCart(prod.id)}
+        />
+      </div>
+    );
   };
-  return <section className="max-w-[1320px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="flex flex-col items-center justify-center text-center gap-4 mb-7">
+  return <section className="w-full py-12 overflow-hidden">
+      <div className="max-w-[1320px] w-full mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center justify-center text-center gap-4 mb-7">
         <h2 className="font-headline text-[30px] sm:text-[40px] leading-tight font-normal text-[#221C18] text-center">
           {title}
         </h2>
@@ -251,50 +278,28 @@ const FeaturedProductsCarousel = ({
         </button>
       </div>
 
-      <div className="relative">
-        <button
-    type="button"
-    onClick={() => scrollBy(-1)}
-    aria-label="Scroll products left"
-    className="hidden md:flex absolute left-2 top-[34%] -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white shadow-md border border-[#E8E0D4] text-[#221C18] hover:border-[#8B4726] hover:text-[#8B4726] items-center justify-center cursor-pointer"
-  >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            chevron_left
-          </span>
-        </button>
-        <button
-    type="button"
-    onClick={() => scrollBy(1)}
-    aria-label="Scroll products right"
-    className="hidden md:flex absolute right-2 top-[34%] -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white shadow-md border border-[#E8E0D4] text-[#221C18] hover:border-[#8B4726] hover:text-[#8B4726] items-center justify-center cursor-pointer"
-  >
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            chevron_right
-          </span>
-        </button>
-
+      <div className="relative w-full overflow-hidden featured-marquee-viewport">
         <div
-    ref={scrollerRef}
-    className="flex gap-4 overflow-x-auto pb-3 snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-  >
-          {products.map((prod) => {
-    const r = getRating(prod.id);
-    return <div key={prod.id} className="snap-start shrink-0 w-[238px] sm:w-[258px] flex flex-col">
-                <ProductCard
-      product={prod}
-      isWished={wishlist.includes(prod.id)}
-      ratingAvg={r.avg}
-      ratingCount={r.count}
-      couponHint={getCouponHint(prod)}
-      onOpen={() => onOpenProduct(prod.id)}
-      onQuickView={() => onQuickView(prod)}
-      onToggleWishlist={() => onToggleWishlist(prod.id)}
-      onAddToCart={() => onAddToCart(prod.id)}
-    />
-              </div>;
-  })}
+    aria-hidden="true"
+    className="pointer-events-none hidden sm:block absolute inset-y-0 left-0 w-16 lg:w-28 z-10 bg-gradient-to-r from-white to-transparent"
+  />
+        <div
+    aria-hidden="true"
+    className="pointer-events-none hidden sm:block absolute inset-y-0 right-0 w-16 lg:w-28 z-10 bg-gradient-to-l from-white to-transparent"
+  />
+        <div className="featured-marquee-track py-2">
+          <div className="flex items-stretch gap-4 sm:gap-5 pr-4 sm:pr-5">
+            {sliderItems.map((prod, idx) => renderCard(prod, idx, false))}
+          </div>
+          <div className="flex items-stretch gap-4 sm:gap-5 pr-4 sm:pr-5" aria-hidden="true">
+            {sliderItems.map((prod, idx) => renderCard(prod, idx, true))}
+          </div>
         </div>
       </div>
+
+      <p className="font-body text-[12px] text-[#625B54] text-center mt-4 px-4">
+        Hover to pause and inspect any item
+      </p>
     </section>;
 };
 const ExploreCollectionsBento = ({ products = [], onNavigateShop }) => {
@@ -448,19 +453,15 @@ const HorizontalOriginJourneyCard = () => {
     /* 2D Stick-Art 5-Step Illustrated Process with Terracotta Dashed Connector Path */
   }
           <div className="relative">
-            {
-    /* Desktop Horizontal Dashed Path behind the 5 cards */
-  }
+            {/* Desktop Horizontal Dashed Path centered across the 5 photos */}
             <div
     aria-hidden="true"
-    className="hidden lg:block absolute top-1/2 left-8 right-8 -translate-y-1/2 border-t-[3px] border-dashed border-[#B55B2A]/65 pointer-events-none z-0"
+    className="hidden lg:block absolute top-[68%] left-8 right-8 -translate-y-1/2 border-t-[3px] border-dashed border-[#B55B2A]/65 pointer-events-none z-0"
   />
-            {
-    /* Mobile Vertical Dashed Path connecting stacked cards */
-  }
+            {/* Mobile & Tablet Vertical Dashed Path centered through the cards instead of left edge */}
             <div
     aria-hidden="true"
-    className="lg:hidden absolute left-8 top-10 bottom-10 border-l-[3px] border-dashed border-[#B55B2A]/60 pointer-events-none z-0"
+    className="lg:hidden absolute left-1/2 -translate-x-1/2 top-10 bottom-10 border-l-[3px] border-dashed border-[#B55B2A]/60 pointer-events-none z-0"
   />
 
             <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 lg:gap-3.5 items-stretch">

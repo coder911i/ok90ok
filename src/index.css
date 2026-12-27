@@ -329,8 +329,9 @@
   animation-play-state: paused;
 }
 
-/* Continuous seamless Our Collections marquee slider */
-.collections-marquee-viewport {
+/* Continuous seamless Our Collections & Featured Products marquee sliders */
+.collections-marquee-viewport,
+.featured-marquee-viewport {
   contain: layout style paint;
 }
 
@@ -341,8 +342,17 @@
   animation: bestsellerMarquee 36s linear infinite;
 }
 
+.featured-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: bestsellerMarquee 44s linear infinite;
+}
+
 .collections-marquee-viewport:hover .collections-marquee-track,
-.collections-marquee-viewport:focus-within .collections-marquee-track {
+.collections-marquee-viewport:focus-within .collections-marquee-track,
+.featured-marquee-viewport:hover .featured-marquee-track,
+.featured-marquee-viewport:focus-within .featured-marquee-track {
   animation-play-state: paused;
 }
 
