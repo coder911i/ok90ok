@@ -1,5 +1,7 @@
 import { formatINR } from "../../data/seedData";
+import { CornerMandala } from "../ShopByRashiBanner";
 import { SmartImage } from "../SmartImage";
+
 const ProductCard = ({
   product,
   isWished,
@@ -15,114 +17,135 @@ const ProductCard = ({
   const hasVariants = product.variants.length > 1;
   const hasRequiredOptions = Boolean(product.customOptions?.some((o) => o.required));
   const discPct = product.mrp > product.price ? Math.round((product.mrp - product.price) / product.mrp * 100) : 0;
-  return <article className="bg-white border border-[#ECE5D9] hover:border-[#CBBFAB] rounded-[14px] overflow-hidden flex flex-col transition-all duration-200 hover:shadow-[0_12px_30px_-18px_rgba(34,28,24,0.18)] group">
-      {
-    /* Studio Photography with White Top-Left Category Pill (Screenshot 230228) */
-  }
-      <div className="relative bg-[#FDFBF5] overflow-hidden aspect-[4/4.4]">
+
+  return (
+    <article className="relative bg-white border-[1.5px] border-[#DFCEB0] hover:border-[#C3A362] rounded-[16px] overflow-hidden flex flex-col transition-all duration-200 hover:shadow-[0_14px_32px_-16px_rgba(139,71,38,0.22)] group">
+      {/* Delicate gold inner border matching Shop by Rashi */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-[3px] rounded-[12px] border border-[#C3A362]/28 z-10"
+      />
+      {/* Subtle ornate gold corner mandala flourishes on all 4 corners matching Shop by Rashi */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-10 rounded-[16px]">
+        <CornerMandala className="absolute -top-14 -left-14 w-[104px] h-[104px] opacity-45" />
+        <CornerMandala className="absolute -top-14 -right-14 w-[104px] h-[104px] -scale-x-100 opacity-45" />
+        <CornerMandala className="absolute -bottom-14 -left-14 w-[104px] h-[104px] -scale-y-100 opacity-38" />
+        <CornerMandala className="absolute -bottom-14 -right-14 w-[104px] h-[104px] -scale-x-100 -scale-y-100 opacity-38" />
+      </div>
+
+      {/* Studio Photography (slightly zoomed out for clean uncropped framing) */}
+      <div className="relative bg-[#FDFBF5] overflow-hidden aspect-[4/4.15] flex items-center justify-center">
         <button
-    type="button"
-    onClick={onOpen}
-    className="block w-full h-full focus-visible:outline-none cursor-pointer"
-    aria-label={`View details for ${product.name}`}
-  >
+          type="button"
+          onClick={onOpen}
+          className="flex items-center justify-center w-full h-full p-2.5 sm:p-3 focus-visible:outline-none cursor-pointer"
+          aria-label={`View details for ${product.name}`}
+        >
           <SmartImage
-    imageKey={product.imageKey}
-    src={product.imageUrl}
-    strictSrc
-    alt={product.name}
-    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-  />
+            imageKey={product.imageKey}
+            src={product.imageUrl}
+            strictSrc
+            alt={product.name}
+            className="w-full h-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          />
         </button>
 
-        {
-    /* Soft White Category Pill Top-Left matching Screenshot 230220 / 230228 */
-  }
-        <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-white/95 text-[#221C18] text-[10.5px] sm:text-[11px] font-label font-medium shadow-[0_1px_4px_rgba(34,28,24,0.1)] max-w-[72%] truncate">
-          {outOfStock ? "Sold Out" : product.category}
+        {/* Top-left Category Pill */}
+        <span className="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full bg-white/95 text-[#8B4726] border border-[#E6D7BE] text-[9.5px] sm:text-[10px] font-label font-semibold uppercase tracking-[0.09em] shadow-[0_1px_4px_rgba(34,28,24,0.08)] max-w-[72%] truncate">
+          {outOfStock ? "Out of Stock" : product.category}
         </span>
 
-        {
-    /* Wishlist Toggle */
-  }
+        {/* Wishlist Toggle */}
         <button
-    type="button"
-    onClick={onToggleWishlist}
-    aria-label={isWished ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
-    className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer ${isWished ? "bg-[#B23F2D] text-white shadow-xs" : "bg-white/92 text-[#221C18] hover:text-[#B23F2D] hover:bg-white shadow-xs"}`}
-  >
+          type="button"
+          onClick={onToggleWishlist}
+          aria-label={isWished ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+          className={`absolute top-2.5 right-2.5 w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer z-20 ${
+            isWished
+              ? "bg-[#B23F2D] text-white shadow-xs"
+              : "bg-white/92 text-[#221C18] hover:text-[#B23F2D] hover:bg-white shadow-xs border border-[#E6D7BE]"
+          }`}
+        >
           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
             {isWished ? "favorite" : "favorite_border"}
           </span>
         </button>
 
-        {
-    /* Discount badge pinned bottom-left cleanly when discounted */
-  }
-        {!outOfStock && discPct > 0 && <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#5A8759] text-white text-[10px] font-label font-semibold tabular-nums">
+        {/* Discount badge */}
+        {!outOfStock && discPct > 0 && (
+          <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#5A8759] text-white text-[10px] font-label font-semibold tabular-nums">
             -{discPct}%
-          </span>}
+          </span>
+        )}
       </div>
 
-      {
-    /* Exact Screenshot 230228 Card Body: Serif Title -> Muted Subtitle -> Maroon Price -> Outlined Pill Button */
-  }
-      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+      {/* Card Body */}
+      <div className="relative z-10 p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-2.5 bg-[linear-gradient(180deg,#FFFFFF_0%,#FDF9F1_100%)]">
         <div className="flex flex-col gap-1 min-w-0">
           <button
-    type="button"
-    onClick={onOpen}
-    className="text-left font-headline text-[15.5px] sm:text-[16.5px] font-semibold leading-[1.3] text-[#221C18] hover:text-[#8B4726] transition-colors line-clamp-2 cursor-pointer"
-  >
+            type="button"
+            onClick={onOpen}
+            className="text-left font-headline text-[15px] sm:text-[16px] font-semibold leading-[1.28] text-[#221C18] hover:text-[#8B4726] transition-colors line-clamp-2 cursor-pointer"
+          >
             {product.name}
           </button>
 
-          {product.subtitle ? <p className="font-body text-[12.5px] text-[#6B6057] leading-snug line-clamp-2">
+          {product.subtitle ? (
+            <p className="font-body text-[12px] text-[#6B6057] leading-snug line-clamp-2">
               {product.subtitle}
-            </p> : ratingCount > 0 ? <span className="font-mono text-[11px] text-[#8B4726] tabular-nums font-medium">
+            </p>
+          ) : ratingCount > 0 ? (
+            <span className="font-mono text-[11px] text-[#8B4726] tabular-nums font-medium">
               {ratingAvg.toFixed(1)} ★ ({ratingCount} reviews)
-            </span> : null}
+            </span>
+          ) : null}
         </div>
 
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2">
           <div className="flex flex-col gap-0.5">
             <div className="flex flex-wrap items-baseline gap-2 tabular-nums">
               <span className="font-body text-[15px] text-[#6E240E] font-bold">
                 {formatINR(product.price)}
               </span>
-              {product.mrp > product.price && <span className="font-mono text-[11.5px] text-[#8A7F74] line-through">
+              {product.mrp > product.price && (
+                <span className="font-mono text-[11.5px] text-[#8A7F74] line-through">
                   {formatINR(product.mrp)}
-                </span>}
+                </span>
+              )}
             </div>
-            {couponHint && !outOfStock && <span className="font-body text-[10.5px] text-[#5A8759] font-medium truncate">
+            {couponHint && !outOfStock && (
+              <span className="font-body text-[10.5px] text-[#5A8759] font-medium truncate">
                 {couponHint}
-              </span>}
+              </span>
+            )}
           </div>
 
           <div className="flex items-center gap-1.5">
             <button
-    type="button"
-    onClick={onQuickView || onOpen}
-    className="flex-1 h-[38px] px-3 text-[11px] sm:text-[11.5px] font-label font-semibold tracking-[0.06em] uppercase border border-[#8B4726] text-[#6E240E] bg-white hover:bg-[#8B4726] hover:text-white transition-colors rounded-full whitespace-nowrap cursor-pointer"
-  >
+              type="button"
+              onClick={onQuickView || onOpen}
+              className="flex-1 min-w-0 -translate-x-1.5 h-[36px] px-2.5 sm:px-3 text-[10px] sm:text-[11px] font-label font-semibold tracking-[0.05em] sm:tracking-[0.06em] uppercase border border-[#C3A362] text-[#6E240E] bg-white hover:bg-[#8B4726] hover:border-[#8B4726] hover:text-white transition-colors rounded-full whitespace-nowrap cursor-pointer"
+            >
               {onQuickView ? "QUICK VIEW" : outOfStock ? "VIEW DETAILS" : "SELECT OPTIONS"}
             </button>
-            {!outOfStock && !hasVariants && !hasRequiredOptions && <button
-    type="button"
-    onClick={onAddToCart}
-    aria-label={`Add ${product.name} to cart`}
-    title="Add to Cart"
-    className="w-[38px] h-[38px] rounded-full border border-[#E2D8C9] bg-[#FDFBF5] hover:bg-[#8B4726] hover:border-[#8B4726] hover:text-white text-[#6E240E] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-  >
-                <span className="material-symbols-outlined text-[17px]" aria-hidden="true">
+            {!outOfStock && !hasVariants && !hasRequiredOptions && (
+              <button
+                type="button"
+                onClick={onAddToCart}
+                aria-label={`Add ${product.name} to cart`}
+                title="Add to Cart"
+                className="-translate-x-1.5 w-[36px] h-[36px] rounded-full border border-[#DFCEB0] bg-[#FDFBF5] hover:bg-[#8B4726] hover:border-[#8B4726] hover:text-white text-[#6E240E] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                   add_shopping_cart
                 </span>
-              </button>}
+              </button>
+            )}
           </div>
         </div>
       </div>
-    </article>;
+    </article>
+  );
 };
-export {
-  ProductCard
-};
+
+export { ProductCard };

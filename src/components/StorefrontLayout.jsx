@@ -18,6 +18,7 @@ import { useLanguage } from "../context/LanguageContext";
 import { useStore } from "../context/StoreContext";
 import { formatINR } from "../data/seedData";
 import { CartDrawer } from "./CartDrawer";
+import { FooterCollectionFacts } from "./FooterCollectionFacts";
 import { GeminiChatWidget } from "./GeminiChatWidget";
 import { LanguageSwitcher } from "./LanguageSwitcher";
 import { SmartImage } from "./SmartImage";
@@ -970,6 +971,7 @@ const StorefrontLayout = ({ children, hideFooter = false }) => {
     /* Multi-Column Natural Shankh-Inspired Storefront Footer */
   }
       {!hideFooter && <footer className="bg-[#221C18] text-[#EDE7DC] mt-auto">
+          <FooterCollectionFacts />
           <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 border-b border-white/12">
             {
     /* Brand Column */
@@ -1143,13 +1145,13 @@ const StorefrontLayout = ({ children, hideFooter = false }) => {
     /* Admin-Controlled Promotional Coupon Pop-up */
   }
       {showPromoModal && <div
-    className="fixed inset-0 z-50 bg-[#221C18]/60 flex items-center justify-center p-4"
+    className="fixed inset-0 z-50 bg-[#221C18]/60 flex justify-center overflow-y-auto overscroll-contain p-3 sm:p-4"
     role="dialog"
     aria-modal="true"
     aria-label={promoPopup.title}
   >
-          <div className="w-full max-w-md bg-white border border-[#E8E0D4] shadow-2xl overflow-hidden flex flex-col">
-            <div className="relative h-44 bg-[#F8F6F2] overflow-hidden">
+          <div className="my-auto shrink-0 w-full max-w-md max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] bg-white border border-[#E8E0D4] shadow-2xl overflow-y-auto overscroll-contain flex flex-col">
+            <div className="relative h-44 shrink-0 bg-[#F8F6F2] overflow-hidden">
               <SmartImage
     src={promoPopup.bannerImageUrl}
     imageKey={promoPopup.bannerImageKey}

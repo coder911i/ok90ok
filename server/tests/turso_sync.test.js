@@ -127,6 +127,7 @@ test("TursoSyncAdapter hydrates remote data, tracks transactions safely, and flu
     assert.ok(fake.ddlCalls.length >= 2);
     assert.ok(TURSO_SYNC_TABLES.includes("orders"));
     assert.ok(TURSO_SYNC_TABLES.includes("products"));
+    assert.ok(TURSO_SYNC_TABLES.includes("kundali_leads"));
     const loaded = store.db.prepare("SELECT id, stock FROM products WHERE id = ?").get("prod-turso-1");
     assert.equal(loaded?.id, "prod-turso-1");
     assert.equal(loaded?.stock, 10);

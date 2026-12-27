@@ -24,6 +24,7 @@ const TURSO_SYNC_TABLES = [
   "outsourced_sales",
   "partner_payouts",
   "analytics_events",
+  "kundali_leads",
   "schema_migrations"
 ];
 const SYNC_META_DDL = `

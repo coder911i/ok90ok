@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ConfiguredCouriersRow } from "../components/CourierLogos";
-import { LazyThreeViewer } from "../components/LazyThreeViewer";
 import { QuickViewModal } from "../components/QuickViewModal";
+import { CornerMandala } from "../components/ShopByRashiBanner";
 import { SmartImage } from "../components/SmartImage";
 import { StorefrontLayout } from "../components/StorefrontLayout";
 import { CouponBadgeStrip, formatCouponBenefit, getActiveCoupons } from "../components/ui/CouponBadgeStrip";
@@ -49,7 +49,6 @@ const ProductDetailPage = () => {
   const [zoomActive, setZoomActive] = useState(false);
   const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
   const [touchStartX, setTouchStartX] = useState(null);
-  const [view3D, setView3D] = useState(false);
   const [pinInput, setPinInput] = useState("");
   const [pinResult, setPinResult] = useState(null);
   const [pinChecking, setPinChecking] = useState(false);
@@ -69,7 +68,6 @@ const ProductDetailPage = () => {
     setActiveGalleryIdx(0);
     setZoomActive(false);
     setZoomOrigin({ x: 50, y: 50 });
-    setView3D(false);
     const unitVal = initialVariant?.price ?? product.price;
     const trimmedPin = pinInput.trim();
     let cancelled = false;
@@ -283,27 +281,11 @@ const ProductDetailPage = () => {
   }
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
           {
-    /* Feature 18: Gallery + Zoom + Thumbnails + 3D View Toggle */
+    /* Feature 18: Gallery + Zoom + Thumbnails */
   }
           <div className="lg:col-span-6 lg:sticky lg:top-24 flex flex-col gap-3.5 min-w-0">
-            <div className="relative overflow-hidden border border-[#E8E0D4] bg-[#221C18]">
-              {view3D ? (
-    /* Solid dark WebGL surface without backdrop-filter over canvas */
-    <LazyThreeViewer
-      kind={product.threeModelKind ?? "rudraksha"}
-      modelUrl={product.model3d?.status === "approved" ? product.model3d.modelUrl : void 0}
-      modelLabel={product.model3d?.status === "approved" && product.model3d.modelUrl ? `Approved 3D Model (${product.name})` : "Interactive studio 3D preview (upload approved .glb in Admin for exact scan)"}
-      accentColor="#D8B45B"
-      heightClass="h-80 sm:h-[420px] md:h-[450px]"
-      fallback={<SmartImage
-        imageKey={currentSlide.imageKey}
-        src={currentSlide.url}
-        strictSrc
-        alt={currentSlide.alt || product.name}
-        className="w-full h-80 sm:h-[420px] md:h-[450px] object-cover"
-      />}
-    />
-  ) : <div
+            <div className="relative overflow-hidden rounded-[16px] border-[1.5px] border-[#DFCEB0] bg-[#FDFBF5]">
+              <div
     className="relative overflow-hidden bg-light-surface-container-low select-none"
     onMouseMove={(e) => {
       if (!zoomActive) return;
@@ -327,7 +309,7 @@ const ProductDetailPage = () => {
       setTouchStartX(null);
     }}
   >
-                  <div
+                <div
     role="button"
     tabIndex={0}
     aria-label={zoomActive ? "Reset image zoom" : "Zoom in to inspect texture"}
@@ -340,7 +322,7 @@ const ProductDetailPage = () => {
     }}
     className={`w-full h-80 sm:h-[420px] md:h-[450px] overflow-hidden ${zoomActive ? "cursor-zoom-out" : "cursor-zoom-in"}`}
   >
-                    <SmartImage
+                  <SmartImage
     imageKey={currentSlide.imageKey}
     src={currentSlide.url}
     variant="full"
@@ -349,28 +331,28 @@ const ProductDetailPage = () => {
     style={zoomActive ? { transform: "scale(1.85)", transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%` } : void 0}
     className="w-full h-full object-cover transition-transform duration-200 ease-out"
   />
-                  </div>
+                </div>
 
-                  {gallerySlides.length > 1 && <>
-                      <button
+                {gallerySlides.length > 1 && <>
+                    <button
     type="button"
     onClick={prevSlide}
     aria-label="Previous product image"
     className="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-space-black/75 text-white flex items-center justify-center hover:bg-space-black cursor-pointer"
   >
-                        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span>
-                      </button>
-                      <button
+                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span>
+                    </button>
+                    <button
     type="button"
     onClick={nextSlide}
     aria-label="Next product image"
     className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-space-black/75 text-white flex items-center justify-center hover:bg-space-black cursor-pointer"
   >
-                        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span>
-                      </button>
-                    </>}
+                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span>
+                    </button>
+                  </>}
 
-                  <GlassButton
+                <GlassButton
     variant="dark-glass"
     size="xs"
     onClick={() => {
@@ -379,24 +361,12 @@ const ProductDetailPage = () => {
     }}
     className="absolute bottom-3 left-3 !bg-space-black/80"
   >
-                    <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                      {zoomActive ? "zoom_out" : "zoom_in"}
-                    </span>
-                    {zoomActive ? "Reset Zoom" : "Inspect Texture"}
-                  </GlassButton>
-                </div>}
-
-              <GlassButton
-    variant={view3D ? "gold" : "secondary"}
-    size="sm"
-    onClick={() => setView3D((v) => !v)}
-    className="absolute top-3 right-3 shadow-md"
-  >
-                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-                  {view3D ? "photo_library" : "view_in_ar"}
-                </span>
-                {view3D ? "View Photos" : "3D Interactive View"}
-              </GlassButton>
+                  <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                    {zoomActive ? "zoom_out" : "zoom_in"}
+                  </span>
+                  {zoomActive ? "Reset Zoom" : "Inspect Texture"}
+                </GlassButton>
+              </div>
             </div>
 
             <div className="flex items-center justify-between gap-2 px-1">
@@ -416,9 +386,8 @@ const ProductDetailPage = () => {
     onClick={() => {
       setActiveGalleryIdx(idx);
       setZoomActive(false);
-      setView3D(false);
     }}
-    className={`rounded-xl overflow-hidden border transition-all text-left cursor-pointer glass-subtle ${safeGalleryIdx === idx && !view3D ? "border-light-primary ring-2 ring-light-primary/35 shadow-sm" : "border-white/75 opacity-80 hover:opacity-100"}`}
+    className={`rounded-xl overflow-hidden border transition-all text-left cursor-pointer glass-subtle ${safeGalleryIdx === idx ? "border-[#C3A362] ring-2 ring-[#C3A362]/40 shadow-sm" : "border-white/75 opacity-80 hover:opacity-100"}`}
   >
                   <SmartImage imageKey={slide.imageKey} src={slide.url} alt={slide.alt || slide.label} className="w-full h-16 object-cover" />
                   <span className="block px-1.5 py-1 font-label text-[10px] truncate text-light-on-surface">{slide.label}</span>
@@ -467,12 +436,17 @@ const ProductDetailPage = () => {
           {
     /* Right Column: Title, MRP & Discount, Stock, Variants (Mukhi/Bead Size/Bracelet Size), Qty, Cart & Buy Now, Coupons, PIN Check */
   }
-          <div className="lg:col-span-6 bg-white border border-[#E8E0D4] p-5 sm:p-7 flex flex-col gap-5 min-w-0">
-            <div className="flex flex-col gap-2">
+          <div className="relative overflow-hidden lg:col-span-6 rounded-[18px] bg-[radial-gradient(ellipse_at_top,#FFFDF8_0%,#FFFFFF_70%,#FAF4E8_100%)] border-[1.5px] border-[#DFCEB0] p-5 sm:p-7 flex flex-col gap-5 min-w-0">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[17px]">
+              <div className="absolute inset-[5px] rounded-[13px] border border-[#C3A362]/30" />
+              <CornerMandala className="absolute -top-20 -right-20 w-[160px] h-[160px] -scale-x-100 opacity-50" />
+              <CornerMandala className="absolute -bottom-20 -left-20 w-[150px] h-[150px] -scale-y-100 opacity-35" />
+            </div>
+            <div className="relative z-10 flex flex-col gap-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="font-label text-label-sm text-light-primary uppercase tracking-wider">
-                    {product.category} · {product.graha}
+                  <span className="font-label text-[10.5px] sm:text-[11px] text-[#8B4726] uppercase tracking-[0.14em] font-semibold">
+                    {product.category}{product.graha ? ` · ${product.graha}` : ""}
                   </span>
                   {product.isNewArrival && <span className="rounded-full bg-light-primary text-light-on-primary px-2.5 py-0.5 font-label text-[10px]">
                       New Arrival
@@ -516,15 +490,12 @@ const ProductDetailPage = () => {
   }
               <div className="flex flex-wrap items-center gap-2 pt-0.5">
                 <span
-    className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 font-mono text-xs font-semibold tabular-nums border ${variantUnavailable ? "bg-error/10 border-error/25 text-error" : displayStock <= 4 ? "bg-antique-gold/15 border-antique-gold/40 text-light-on-surface" : "bg-success/10 border-success/25 text-success"}`}
+    className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1 font-label text-[11.5px] font-semibold border ${variantUnavailable ? "bg-error/10 border-error/25 text-error" : "bg-success/10 border-success/25 text-success"}`}
   >
-                  <span>{displaySku}</span>
-                  <span aria-hidden="true">|</span>
                   <span>
-                    {variantUnavailable ? product.stockStatus === "pre_order" ? "Pre-Order" : "Out of Stock" : `${displayStock} ${displayStock === 1 ? "Item" : "Items"} Left`}
+                    {isPreOrder ? "Pre-Order" : variantUnavailable ? "Out of Stock" : "In Stock"}
                   </span>
                 </span>
-                {!variantUnavailable && displayStock <= 4 && <span className="font-label text-xs text-[#8A6118] font-medium">Limited Stock</span>}
               </div>
 
               {
@@ -615,7 +586,7 @@ const ProductDetailPage = () => {
     >
                         <span className="block font-semibold">{v.label}</span>
                         <span className="font-mono text-[11px] tabular-nums opacity-90">
-                          {formatINR(v.price)} · {oos ? "Out of Stock" : `${v.stock} left`}
+                          {formatINR(v.price)} · {oos ? "Out of Stock" : "In Stock"}
                         </span>
                       </button>;
   })}

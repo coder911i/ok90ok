@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { HoroscopeWheel3D } from "../components/HoroscopeWheel3D";
+import { KundaliStickArtBg } from "../components/KundaliStickArtBg";
 import { StorefrontLayout } from "../components/StorefrontLayout";
 import { AstroDatePicker } from "../components/ui/AstroDatePicker";
 import { GlassButton } from "../components/ui/GlassButton";
@@ -474,17 +475,21 @@ const KundaliPage = () => {
         {
     /* Centered Header */
   }
-        <section className="glass-card-elevated rounded-2xl p-6 sm:p-8 text-center flex flex-col items-center gap-3">
-          <span className="font-label text-xs text-light-primary uppercase tracking-[0.14em] font-semibold">
-            Lahiri Ayanamsa (Chitrapaksha)
-          </span>
-          <h1 className="font-display text-display-md-mobile md:text-display-md text-light-on-surface">
-            Free Janma Kundali Maker
-          </h1>
-          <p className="font-body text-body-md text-light-on-surface-variant max-w-2xl">
-            Generate your Vedic Lagna chart (North Indian style), interactive 3D Horoscope Wheel, Moon sign, Nakshatra,
-            Mulank, Bhagyank, and downloadable PDF summary instantly.
-          </p>
+        <section className="relative overflow-hidden rounded-2xl border-[1.5px] border-[#DFCEB0] bg-[#FDF9F0] shadow-[0_14px_36px_-18px_rgba(139,71,38,0.22)] px-6 sm:px-10 py-10 sm:py-12 text-center flex flex-col items-center gap-3">
+          <KundaliStickArtBg />
+          <div aria-hidden="true" className="pointer-events-none absolute inset-[4px] rounded-[13px] border border-[#C3A362]/28" />
+          <div className="relative z-10 flex flex-col items-center gap-3 max-w-2xl">
+            <span className="font-label text-[10.5px] sm:text-[11px] text-[#8B4726] uppercase tracking-[0.14em] font-semibold">
+              Lahiri Ayanamsa (Chitrapaksha)
+            </span>
+            <h1 className="font-display text-display-md-mobile md:text-display-md text-light-on-surface">
+              Free Janma Kundali Maker
+            </h1>
+            <p className="font-body text-body-md text-light-on-surface-variant max-w-xl">
+              Generate your Vedic Lagna chart (North Indian style), interactive 3D Horoscope Wheel, Moon sign, Nakshatra,
+              Mulank, Bhagyank, and downloadable PDF summary instantly.
+            </p>
+          </div>
         </section>
 
         {

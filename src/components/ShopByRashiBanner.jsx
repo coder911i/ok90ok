@@ -708,11 +708,11 @@ const ShopByRashiBanner = ({
     role="dialog"
     aria-modal="true"
     aria-label={`${selectedRashi.en} (${selectedRashi.sanskrit}) recommendations`}
-    className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D1B2A]/55 backdrop-blur-[3px] p-3 sm:p-6"
+    className="fixed inset-0 z-50 flex justify-center overflow-y-auto overscroll-contain bg-[#0D1B2A]/55 backdrop-blur-[3px] p-3 sm:p-6"
     onClick={() => setSelectedRashi(null)}
   >
           <div
-    className="relative w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-[18px] border border-[#DFCEB0] bg-[#FDF9F0] shadow-2xl p-5 sm:p-7"
+    className="relative my-auto shrink-0 w-full max-w-2xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[88vh] overflow-y-auto overscroll-contain rounded-[18px] border border-[#DFCEB0] bg-[#FDF9F0] shadow-2xl p-5 sm:p-7"
     onClick={(e) => e.stopPropagation()}
   >
             <button
@@ -825,11 +825,11 @@ const ShopByRashiBanner = ({
     role="dialog"
     aria-modal="true"
     aria-label="All 12 Rashis Directory"
-    className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D1B2A]/55 backdrop-blur-[3px] p-3 sm:p-6"
+    className="fixed inset-0 z-50 flex justify-center overflow-y-auto overscroll-contain bg-[#0D1B2A]/55 backdrop-blur-[3px] p-3 sm:p-6"
     onClick={() => setShowAllModal(false)}
   >
           <div
-    className="relative w-full max-w-4xl max-h-[88vh] overflow-y-auto rounded-[18px] border border-[#DFCEB0] bg-[#FDF9F0] shadow-2xl p-5 sm:p-7"
+    className="relative my-auto shrink-0 w-full max-w-4xl max-h-[calc(100dvh-1.5rem)] sm:max-h-[88vh] overflow-y-auto overscroll-contain rounded-[18px] border border-[#DFCEB0] bg-[#FDF9F0] shadow-2xl p-5 sm:p-7"
     onClick={(e) => e.stopPropagation()}
   >
             <button

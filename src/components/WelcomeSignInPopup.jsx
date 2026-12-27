@@ -163,29 +163,26 @@ const WelcomeSignInPopup = ({ blocked = false }) => {
       role="dialog"
       aria-modal="true"
       aria-labelledby="welcome-popup-title"
-      className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-[#120D0A]/58 backdrop-blur-[4px]"
+      className="fixed inset-0 z-[70] flex justify-center overflow-y-auto overscroll-contain p-3 sm:p-4 bg-[#120D0A]/58 backdrop-blur-[4px]"
       onClick={handleClose}
     >
-      {/* Compact Royal Ivory Card — zero scroll, ornate gold mandala corners */}
+      {/* Royal Ivory Card — centered when it fits, inner content scrolls cleanly on short screens */}
       <div
-        className="animate-popup-3d-in relative w-full max-w-[430px] overflow-hidden rounded-[22px] border-[1.5px] border-[#C3A362] bg-[radial-gradient(ellipse_at_top,#FFFDF8_0%,#FBF5EA_64%,#F3E6D1_100%)] shadow-[0_30px_80px_-20px_rgba(12,8,5,0.58)] px-5 sm:px-7 pt-6 pb-5 text-center"
+        className="animate-popup-3d-in relative my-auto shrink-0 w-full max-w-[430px] max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden rounded-[22px] border-[1.5px] border-[#C3A362] bg-[radial-gradient(ellipse_at_top,#FFFDF8_0%,#FBF5EA_64%,#F3E6D1_100%)] shadow-[0_30px_80px_-20px_rgba(12,8,5,0.58)] text-center"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Inner delicate gold hairline frame */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-[7px] rounded-[16px] border border-[#C3A362]/45"
-        />
+        {/* Stationary decorative border & ornate gold corner mandalas */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[21px]">
+          <div className="absolute inset-[7px] rounded-[16px] border border-[#C3A362]/45" />
+          <CornerMandala className="absolute -top-20 -left-20 w-[180px] h-[180px] opacity-85" />
+          <CornerMandala className="absolute -top-20 -right-20 w-[180px] h-[180px] -scale-x-100 opacity-85" />
+          <CornerMandala className="absolute -bottom-24 -left-20 w-[165px] h-[165px] -scale-y-100 opacity-55" />
+          <CornerMandala className="absolute -bottom-24 -right-20 w-[165px] h-[165px] -scale-x-100 -scale-y-100 opacity-55" />
+          <StarSparkle size={14} className="absolute top-12 left-7 opacity-80" />
+          <StarSparkle size={14} className="absolute top-14 right-7 opacity-80" />
+        </div>
 
-        {/* Matching Ornate Gold Corner Mandalas (same as Shop by Rashi & Shop by Purpose) */}
-        <CornerMandala className="absolute -top-20 -left-20 w-[180px] h-[180px] opacity-85" />
-        <CornerMandala className="absolute -top-20 -right-20 w-[180px] h-[180px] -scale-x-100 opacity-85" />
-        <CornerMandala className="absolute -bottom-24 -left-20 w-[165px] h-[165px] -scale-y-100 opacity-55" />
-        <CornerMandala className="absolute -bottom-24 -right-20 w-[165px] h-[165px] -scale-x-100 -scale-y-100 opacity-55" />
-        <StarSparkle size={14} className="absolute top-12 left-7 opacity-80" />
-        <StarSparkle size={14} className="absolute top-14 right-7 opacity-80" />
-
-        {/* Close Button */}
+        {/* Fixed Close Button */}
         <button
           type="button"
           onClick={handleClose}
@@ -195,8 +192,8 @@ const WelcomeSignInPopup = ({ blocked = false }) => {
           <X className="w-4 h-4" />
         </button>
 
-        {/* Content Stack — compact, balanced, zero scrolling */}
-        <div className="relative z-10 flex flex-col items-center gap-3">
+        {/* Scrollable Content Stack */}
+        <div className="relative z-10 flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-7 pt-6 pb-5 flex flex-col items-center gap-3">
           {/* Interactive 3D Animated Story Stick-Art Diorama */}
           <StickArt3DScene variant="story-light" compact />
 
