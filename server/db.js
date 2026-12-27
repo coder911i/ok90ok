@@ -515,8 +515,6 @@ class StoreDatabase {
       this.setKv("consultation_slots", INITIAL_CONSULTATION_SLOTS);
       this.setKv("blocked_dates", []);
     }
-    const allowDemoSeed = process.env.NODE_ENV !== "production" || process.env.ALLOW_DEMO_SEED === "true";
-    if (!allowDemoSeed) return;
     const countRow = this.db.prepare("SELECT COUNT(*) as cnt FROM products").get();
     if (countRow.cnt > 0) return;
     const insertProd = this.db.prepare(

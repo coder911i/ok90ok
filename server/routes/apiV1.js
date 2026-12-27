@@ -360,39 +360,6 @@ function createApiV1Router(store) {
     if (isEmailTarget && isSmtpConfigured()) {
       const sent = await sendOtpEmail(target, otp, "Account Login");
       if (sent.ok) delivery = "smtp";
-    } else if (!isEmailTarget && process.env.MESSAGING_DRIVER === "whatsapp_cloud" && isRealEnvValue(process.env.WHATSAPP_PHONE_NUMBER_ID) && isRealEnvValue(process.env.WHATSAPP_ACCESS_TOKEN) && isRealEnvValue(process.env.WHATSAPP_OTP_TEMPLATE_NAME) && phone) {
-      try {
-        const cleanPhone = phone.replace(/\D/g, "");
-        const waResp = await fetch(
-          `https://graph.facebook.com/v20.0/${process.env.WHATSAPP_PHONE_NUMBER_ID.trim()}/messages`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN.trim()}`
-            },
-            body: JSON.stringify({
-              messaging_product: "whatsapp",
-              to: cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone,
-              type: "template",
-              template: {
-                name: process.env.WHATSAPP_OTP_TEMPLATE_NAME.trim(),
-                language: { code: "en" },
-                components: [
-                  {
-                    type: "body",
-                    parameters: [{ type: "text", text: otp }]
-                  }
-                ]
-              }
-            }),
-            signal: AbortSignal.timeout(5e3)
-          }
-        );
-        if (waResp.ok) delivery = "whatsapp";
-      } catch {
-        delivery = "preview";
-      }
     } else if (process.env.SMS_DRIVER === "msg91" && isRealEnvValue(process.env.MSG91_AUTH_KEY) && phone) {
       try {
         const cleanPhone = phone.replace(/\D/g, "");
