@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
-import { formatINR } from "../data/seedData";
+import { formatINR, MULANK_DATA } from "../data/seedData";
 import { CornerMandala } from "./ShopByRashiBanner";
 import { SmartImage } from "./SmartImage";
 
@@ -11,6 +11,18 @@ const MUKHI_GOALS = [
   { id: "health", label: "Healing & Vitality", mukhi: 3, desc: "Tinmukhi for Agni balance" },
   { id: "focus", label: "Wisdom & Focus", mukhi: 6, desc: "Chahmukhi for Kartikeya grace" }
 ];
+
+const MULANK_TO_MUKHI = {
+  1: 1,
+  2: 2,
+  3: 5,
+  4: 8,
+  5: 4,
+  6: 6,
+  7: 9,
+  8: 7,
+  9: 3
+};
 
 const MULANK_PLANET_KEYWORDS = {
   1: /surya|sun|ruby|1 mukhi|ekamukhi|rudraksh/i,
@@ -24,6 +36,19 @@ const MULANK_PLANET_KEYWORDS = {
   9: /mangal|mars|coral|moonga|3 mukhi|shivling/i
 };
 
+function reduceToSingleDigit(input) {
+  let sum = String(input)
+    .replace(/\D/g, "")
+    .split("")
+    .reduce((s, c) => s + parseInt(c || "0", 10), 0);
+  while (sum > 9) {
+    sum = String(sum)
+      .split("")
+      .reduce((s, c) => s + parseInt(c || "0", 10), 0);
+  }
+  return sum === 0 ? 1 : sum;
+}
+
 export const HomepageCalculatorsSection = ({
   products,
   onOpenProduct,
@@ -32,59 +57,62 @@ export const HomepageCalculatorsSection = ({
   navigate
 }) => {
   const [activeTab, setActiveTab] = useState("rudraksha");
+  const rudrakshaRef = useRef(null);
+  const numerologyRef = useRef(null);
 
   /* Rudraksha Calculator State */
   const [selectedGoal, setSelectedGoal] = useState("peace");
+  const [rudrakshaDob, setRudrakshaDob] = useState("");
   const [calculatedMukhi, setCalculatedMukhi] = useState(5);
 
-  const goalToMukhiMap = {
-    peace: 5,
-    wealth: 7,
-    career: 1,
-    health: 3,
-    focus: 6
+  const handleGoalSelect = (goal) => {
+    setActiveTab("rudraksha");
+    setSelectedGoal(goal);
+    const hit = MUKHI_GOALS.find((g) => g.id === goal);
+    setCalculatedMukhi(hit ? hit.mukhi : 5);
   };
 
-  const handleGoalSelect = (goal) => {
-    setSelectedGoal(goal);
-    setCalculatedMukhi(goalToMukhiMap[goal] || 5);
+  const handleRudrakshaDob = (val) => {
+    setActiveTab("rudraksha");
+    setRudrakshaDob(val);
+    if (!val) return;
+    const dayPart = val.split("-")[2];
+    if (!dayPart) return;
+    const mulank = reduceToSingleDigit(dayPart);
+    setCalculatedMukhi(MULANK_TO_MUKHI[mulank] || 5);
   };
 
   /* Numerology Calculator State */
   const [birthDay, setBirthDay] = useState(15);
   const [birthMonth, setBirthMonth] = useState(8);
   const [birthYear, setBirthYear] = useState(1994);
+  const [mobileInput, setMobileInput] = useState("");
   const [calculatedMulank, setCalculatedMulank] = useState(6);
   const [calculatedBhagyank, setCalculatedBhagyank] = useState(9);
-  const [numerologyCalculated, setNumerologyCalculated] = useState(false);
 
   const calculateNumerology = (e) => {
     e?.preventDefault();
-    let dSum = String(birthDay)
-      .split("")
-      .reduce((s, c) => s + parseInt(c || 0, 10), 0);
-    while (dSum > 9) {
-      dSum = String(dSum)
-        .split("")
-        .reduce((s, c) => s + parseInt(c || 0, 10), 0);
-    }
-    const mul = dSum === 0 ? 1 : dSum;
-
-    const fullStr = `${birthDay}${birthMonth}${birthYear}`;
-    let fSum = fullStr.split("").reduce((s, c) => s + parseInt(c || 0, 10), 0);
-    while (fSum > 9) {
-      fSum = String(fSum)
-        .split("")
-        .reduce((s, c) => s + parseInt(c || 0, 10), 0);
-    }
-    const bhg = fSum === 0 ? 1 : fSum;
-
-    setCalculatedMulank(mul);
-    setCalculatedBhagyank(bhg);
-    setNumerologyCalculated(true);
+    setActiveTab("numerology");
+    setCalculatedMulank(reduceToSingleDigit(birthDay));
+    setCalculatedBhagyank(reduceToSingleDigit(`${birthDay}${birthMonth}${birthYear}`));
   };
 
-  /* Recommended Products matching calculation */
+  const mobileCompound = useMemo(() => {
+    const digits = mobileInput.replace(/\D/g, "");
+    if (!digits) return null;
+    const compound = digits.split("").reduce((s, d) => s + Number(d), 0);
+    return { compound, root: reduceToSingleDigit(compound) };
+  }, [mobileInput]);
+
+  const mulankInfo = MULANK_DATA[String(calculatedMulank)] || MULANK_DATA["1"];
+
+  const switchCalculator = (tab) => {
+    setActiveTab(tab);
+    const targetRef = tab === "rudraksha" ? rudrakshaRef : numerologyRef;
+    targetRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+
+  /* Recommended Products matching active calculation */
   const recommendedProducts = useMemo(() => {
     if (!products || products.length === 0) return [];
     const published = products.filter((p) => p.publishStatus === "published");
@@ -107,7 +135,7 @@ export const HomepageCalculatorsSection = ({
         (p) => !exactMatches.includes(p) && /rudraksh|mala|bracelet/i.test(`${p.category} ${p.name}`)
       );
       const combined = [...exactMatches, ...rudrakshMatches];
-      return combined.length > 0 ? combined.slice(0, 3) : published.slice(0, 3);
+      return combined.length > 0 ? combined.slice(0, 4) : published.slice(0, 4);
     }
 
     const planetRx = MULANK_PLANET_KEYWORDS[calculatedMulank] || /gemstone|sapphire|bracelet|yantra/i;
@@ -116,12 +144,12 @@ export const HomepageCalculatorsSection = ({
       (p) => !directMatches.includes(p) && /gemstone|bracelet|yantra|crystal|rudraksh/i.test(`${p.category} ${p.name}`)
     );
     const combined = [...directMatches, ...fallbackMatches];
-    return combined.length > 0 ? combined.slice(0, 3) : published.slice(0, 3);
+    return combined.length > 0 ? combined.slice(0, 4) : published.slice(0, 4);
   }, [products, activeTab, calculatedMukhi, calculatedMulank]);
 
   return (
     <section className="max-w-[1360px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="relative overflow-hidden rounded-[22px] bg-[#FDF9F1] border border-[#DFCEB0] p-6 sm:p-10 shadow-[0_14px_38px_-18px_rgba(34,28,24,0.16)]">
+      <div className="relative overflow-hidden rounded-[22px] bg-[#FDF9F1] border border-[#DFCEB0] p-5 sm:p-10 shadow-[0_14px_38px_-18px_rgba(34,28,24,0.16)]">
         {/* Corner Mandala accents matching Shop by Rashi */}
         <CornerMandala className="hidden sm:block absolute -top-12 -left-12 w-32 h-32 opacity-35 pointer-events-none" />
         <CornerMandala className="hidden sm:block absolute -top-12 -right-12 w-32 h-32 -scale-x-100 opacity-35 pointer-events-none" />
@@ -135,157 +163,214 @@ export const HomepageCalculatorsSection = ({
             Discover Your <em className="italic text-[#8B4726]">Sacred Alignment</em>
           </h2>
           <p className="font-body text-[13.5px] sm:text-[14.5px] text-[#5E554D] max-w-2xl leading-relaxed">
-            Select your primary life intention or enter your date of birth to explore matching Rudraksh Mukhis, Mulank insights, and authentic store recommendations.
+            Use both calculators below to calculate your ideal Rudraksh Mukhi and Numerology Mulank, Bhagyank, and mobile number root with tailored catalog matches.
           </p>
 
-          {/* Equal-size centered Tab Switcher Buttons */}
-          <div className="mx-auto w-full max-w-[520px] grid grid-cols-2 gap-1.5 p-1.5 bg-[#EADCC8] rounded-full mt-4">
+          {/* Stacked Equal-Width Buttons — One Above, One Below, Full Text Inside */}
+          <div className="mx-auto w-full max-w-[340px] flex flex-col gap-2 p-2 bg-[#EADCC8] rounded-[20px] mt-4">
             <button
               type="button"
-              onClick={() => setActiveTab("rudraksha")}
-              className={`w-full py-2.5 px-3 rounded-full font-label text-[11.5px] sm:text-[12px] font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer flex items-center justify-center text-center whitespace-nowrap ${
+              onClick={() => switchCalculator("rudraksha")}
+              className={`w-full min-h-[44px] py-2.5 px-4 rounded-[14px] font-label text-[12px] font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer flex items-center justify-center text-center leading-snug ${
                 activeTab === "rudraksha"
                   ? "bg-[#8B4726] text-white shadow-xs"
-                  : "bg-white/80 text-[#221C18] hover:bg-white"
+                  : "bg-white/85 text-[#221C18] hover:bg-white"
               }`}
             >
-              Rudraksha Mukhi
+              Rudraksha Mukhi Calculator
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab("numerology")}
-              className={`w-full py-2.5 px-3 rounded-full font-label text-[11.5px] sm:text-[12px] font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer flex items-center justify-center text-center whitespace-nowrap ${
+              onClick={() => switchCalculator("numerology")}
+              className={`w-full min-h-[44px] py-2.5 px-4 rounded-[14px] font-label text-[12px] font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer flex items-center justify-center text-center leading-snug ${
                 activeTab === "numerology"
                   ? "bg-[#8B4726] text-white shadow-xs"
-                  : "bg-white/80 text-[#221C18] hover:bg-white"
+                  : "bg-white/85 text-[#221C18] hover:bg-white"
               }`}
             >
-              Numerology &amp; Mulank
+              Numerology &amp; Mulank Calculator
             </button>
           </div>
         </div>
 
-        {/* Calculator Body Grid */}
+        {/* Calculator Body Grid — Both Calculators Visible on Left, Matching Recommendations on Right */}
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Side: Interactive Input */}
+          {/* Left Column: Both Interactive Calculators */}
           <div className="lg:col-span-6 flex flex-col gap-6">
-            {activeTab === "rudraksha" ? (
-              <div className="flex flex-col gap-5 bg-white rounded-[18px] p-5 sm:p-7 border border-[#DFCEB0] shadow-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-headline text-[21px] sm:text-[23px] font-normal text-[#221C18]">
-                    Select Your Intention
-                  </h3>
-                  <span className="font-label text-[11.5px] px-3 py-1 rounded-full bg-[#F5EFE4] border border-[#DFCEB0] text-[#8B4726] font-semibold whitespace-nowrap">
-                    Recommended: {calculatedMukhi} Mukhi
-                  </span>
-                </div>
+            {/* Calculator 1: Rudraksha Mukhi Calculator */}
+            <div
+              ref={rudrakshaRef}
+              onClick={() => setActiveTab("rudraksha")}
+              className={`flex flex-col gap-5 bg-white rounded-[18px] p-5 sm:p-7 border transition-all ${
+                activeTab === "rudraksha"
+                  ? "border-[#8B4726] ring-1 ring-[#C3A362]/40 shadow-[0_10px_28px_-14px_rgba(139,71,38,0.22)]"
+                  : "border-[#DFCEB0] shadow-xs"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-headline text-[21px] sm:text-[23px] font-normal text-[#221C18]">
+                  1. Rudraksha Mukhi Calculator
+                </h3>
+                <span className="font-label text-[11.5px] px-3 py-1 rounded-full bg-[#F5EFE4] border border-[#DFCEB0] text-[#8B4726] font-semibold whitespace-nowrap">
+                  Result: {calculatedMukhi} Mukhi
+                </span>
+              </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {MUKHI_GOALS.map((item, idx) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleGoalSelect(item.id)}
-                      className={`text-left p-4 rounded-[14px] border transition-colors cursor-pointer flex flex-col gap-1 ${
-                        idx === MUKHI_GOALS.length - 1 ? "sm:col-span-2 sm:w-[calc(50%-0.375rem)] sm:mx-auto" : ""
-                      } ${
-                        selectedGoal === item.id
-                          ? "bg-[#8B4726] text-white border-[#8B4726] shadow-sm"
-                          : "bg-[#FDFBF5] hover:bg-[#F5EFE4] text-[#221C18] border-[#E8DEC9]"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-label text-[13px] font-semibold">{item.label}</span>
-                        <span
-                          className={`text-[11px] font-label font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
-                            selectedGoal === item.id
-                              ? "bg-white text-[#8B4726]"
-                              : "bg-[#F5EFE4] text-[#8B4726] border border-[#DFCEB0]"
-                          }`}
-                        >
-                          {item.mukhi} Mukhi
-                        </span>
-                      </div>
+              <div className="flex flex-col gap-1.5">
+                <label className="font-label text-[11px] uppercase tracking-wider text-[#5E554D] font-semibold">
+                  Calculate by Birth Date (Optional)
+                </label>
+                <input
+                  type="date"
+                  value={rudrakshaDob}
+                  onChange={(e) => handleRudrakshaDob(e.target.value)}
+                  className="w-full bg-[#FDFBF5] border border-[#DFCEB0] rounded-[12px] px-3.5 py-2 font-mono text-sm font-medium text-[#221C18] focus:outline-none focus:border-[#8B4726]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {MUKHI_GOALS.map((item, idx) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleGoalSelect(item.id);
+                    }}
+                    className={`text-left p-4 rounded-[14px] border transition-colors cursor-pointer flex flex-col gap-1 ${
+                      idx === MUKHI_GOALS.length - 1 ? "sm:col-span-2 sm:w-[calc(50%-0.375rem)] sm:mx-auto" : ""
+                    } ${
+                      selectedGoal === item.id && activeTab === "rudraksha"
+                        ? "bg-[#8B4726] text-white border-[#8B4726] shadow-sm"
+                        : "bg-[#FDFBF5] hover:bg-[#F5EFE4] text-[#221C18] border-[#E8DEC9]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-label text-[13px] font-semibold">{item.label}</span>
                       <span
-                        className={`font-body text-[12px] ${
-                          selectedGoal === item.id ? "text-white/90" : "text-[#5E554D]"
+                        className={`text-[11px] font-label font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
+                          selectedGoal === item.id && activeTab === "rudraksha"
+                            ? "bg-white text-[#8B4726]"
+                            : "bg-[#F5EFE4] text-[#8B4726] border border-[#DFCEB0]"
                         }`}
                       >
-                        {item.desc}
+                        {item.mukhi} Mukhi
                       </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-5 bg-white rounded-[18px] p-5 sm:p-7 border border-[#DFCEB0] shadow-xs">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-headline text-[21px] sm:text-[23px] font-normal text-[#221C18]">
-                    Enter Your Date of Birth
-                  </h3>
-                  {numerologyCalculated && (
-                    <span className="font-label text-[11.5px] px-3 py-1 rounded-full bg-[#F5EFE4] border border-[#DFCEB0] text-[#8B4726] font-semibold whitespace-nowrap">
-                      Mulank {calculatedMulank} · Bhagyank {calculatedBhagyank}
+                    </div>
+                    <span
+                      className={`font-body text-[12px] ${
+                        selectedGoal === item.id && activeTab === "rudraksha" ? "text-white/90" : "text-[#5E554D]"
+                      }`}
+                    >
+                      {item.desc}
                     </span>
-                  )}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Calculator 2: Numerology, Mulank & Mobile Calculator */}
+            <div
+              ref={numerologyRef}
+              onClick={() => setActiveTab("numerology")}
+              className={`flex flex-col gap-5 bg-white rounded-[18px] p-5 sm:p-7 border transition-all ${
+                activeTab === "numerology"
+                  ? "border-[#8B4726] ring-1 ring-[#C3A362]/40 shadow-[0_10px_28px_-14px_rgba(139,71,38,0.22)]"
+                  : "border-[#DFCEB0] shadow-xs"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-headline text-[21px] sm:text-[23px] font-normal text-[#221C18]">
+                  2. Numerology &amp; Mulank Calculator
+                </h3>
+                <span className="font-label text-[11.5px] px-3 py-1 rounded-full bg-[#F5EFE4] border border-[#DFCEB0] text-[#8B4726] font-semibold whitespace-nowrap">
+                  Mulank {calculatedMulank} · Bhagyank {calculatedBhagyank}
+                </span>
+              </div>
+
+              <form onSubmit={calculateNumerology} className="flex flex-col gap-4">
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-label text-[11px] uppercase tracking-wider text-[#5E554D] font-semibold">
+                      Day (1–31)
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="31"
+                      value={birthDay}
+                      onChange={(e) => setBirthDay(parseInt(e.target.value || "1", 10))}
+                      className="w-full bg-[#FDFBF5] border border-[#DFCEB0] rounded-[12px] px-3 py-2.5 font-mono text-base font-semibold text-[#221C18] focus:outline-none focus:border-[#8B4726]"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-label text-[11px] uppercase tracking-wider text-[#5E554D] font-semibold">
+                      Month (1–12)
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="12"
+                      value={birthMonth}
+                      onChange={(e) => setBirthMonth(parseInt(e.target.value || "1", 10))}
+                      className="w-full bg-[#FDFBF5] border border-[#DFCEB0] rounded-[12px] px-3 py-2.5 font-mono text-base font-semibold text-[#221C18] focus:outline-none focus:border-[#8B4726]"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="font-label text-[11px] uppercase tracking-wider text-[#5E554D] font-semibold">
+                      Year
+                    </label>
+                    <input
+                      type="number"
+                      min="1940"
+                      max="2026"
+                      value={birthYear}
+                      onChange={(e) => setBirthYear(parseInt(e.target.value || "1990", 10))}
+                      className="w-full bg-[#FDFBF5] border border-[#DFCEB0] rounded-[12px] px-3 py-2.5 font-mono text-base font-semibold text-[#221C18] focus:outline-none focus:border-[#8B4726]"
+                    />
+                  </div>
                 </div>
 
-                <form onSubmit={calculateNumerology} className="flex flex-col gap-5">
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="flex flex-col gap-1.5">
-                      <label className="font-label text-[11px] uppercase tracking-wider text-[#5E554D] font-semibold">
-                        Day (1–31)
-                      </label>
-                      <input
-                        type="number"
-                        min="1"
-                        max="31"
-                        value={birthDay}
-                        onChange={(e) => setBirthDay(parseInt(e.target.value || 1, 10))}
-                        className="w-full bg-[#FDFBF5] border border-[#DFCEB0] rounded-[12px] px-3.5 py-2.5 font-mono text-base font-semibold text-[#221C18] focus:outline-none focus:border-[#8B4726]"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      <label className="font-label text-[11px] uppercase tracking-wider text-[#5E554D] font-semibold">
-                        Month (1–12)
-                      </label>
-                      <input
-                        type="number"
-                        min="1"
-                        max="12"
-                        value={birthMonth}
-                        onChange={(e) => setBirthMonth(parseInt(e.target.value || 1, 10))}
-                        className="w-full bg-[#FDFBF5] border border-[#DFCEB0] rounded-[12px] px-3.5 py-2.5 font-mono text-base font-semibold text-[#221C18] focus:outline-none focus:border-[#8B4726]"
-                      />
-                    </div>
-                    <div className="flex flex-col gap-1.5">
-                      <label className="font-label text-[11px] uppercase tracking-wider text-[#5E554D] font-semibold">
-                        Year
-                      </label>
-                      <input
-                        type="number"
-                        min="1940"
-                        max="2025"
-                        value={birthYear}
-                        onChange={(e) => setBirthYear(parseInt(e.target.value || 1990, 10))}
-                        className="w-full bg-[#FDFBF5] border border-[#DFCEB0] rounded-[12px] px-3.5 py-2.5 font-mono text-base font-semibold text-[#221C18] focus:outline-none focus:border-[#8B4726]"
-                      />
-                    </div>
-                  </div>
+                <div className="flex flex-col gap-1.5">
+                  <label className="font-label text-[11px] uppercase tracking-wider text-[#5E554D] font-semibold">
+                    Mobile Number Root (Optional)
+                  </label>
+                  <input
+                    type="tel"
+                    maxLength={10}
+                    value={mobileInput}
+                    onChange={(e) => setMobileInput(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                    placeholder="Enter 10-digit mobile number"
+                    className="w-full bg-[#FDFBF5] border border-[#DFCEB0] rounded-[12px] px-3.5 py-2.5 font-mono text-sm font-medium text-[#221C18] focus:outline-none focus:border-[#8B4726]"
+                  />
+                </div>
 
-                  <button
-                    type="submit"
-                    className="w-full rounded-full bg-[#8B4726] hover:bg-[#70381C] text-white py-3 font-label text-[12px] font-semibold uppercase tracking-[0.07em] transition-colors cursor-pointer"
-                  >
-                    Calculate Numbers &amp; Matches →
-                  </button>
-                </form>
+                <button
+                  type="submit"
+                  className="w-full rounded-full bg-[#8B4726] hover:bg-[#70381C] text-white py-3 font-label text-[12px] font-semibold uppercase tracking-[0.07em] transition-colors cursor-pointer"
+                >
+                  Calculate Mulank &amp; Matches →
+                </button>
+              </form>
+
+              <div className="rounded-[12px] bg-[#FDFBF5] border border-[#E8DEC9] p-3.5 flex flex-col gap-1">
+                <span className="font-label text-[10.5px] uppercase tracking-wider text-[#8B4726] font-semibold">
+                  {mulankInfo?.planet || "Vedic Planet"}
+                </span>
+                <p className="font-body text-[12.5px] text-[#4A423C] leading-relaxed">
+                  {mulankInfo?.title}: {mulankInfo?.desc}
+                </p>
+                {mobileCompound && (
+                  <p className="font-mono text-[11.5px] text-[#221C18] pt-1">
+                    Mobile Compound: {mobileCompound.compound} · Root: {mobileCompound.root}
+                  </p>
+                )}
               </div>
-            )}
+            </div>
           </div>
 
-          {/* Right Side: Personalized Catalog Recommendations */}
-          <div className="lg:col-span-6 flex flex-col gap-4">
+          {/* Right Column: Personalized Catalog Recommendations */}
+          <div className="lg:col-span-6 flex flex-col gap-4 lg:sticky lg:top-24">
             <div className="flex items-center justify-between gap-3 border-b border-[#DFCEB0] pb-3">
               <div>
                 <span className="font-label text-[10.5px] uppercase tracking-[0.14em] text-[#8B4726] font-semibold block">

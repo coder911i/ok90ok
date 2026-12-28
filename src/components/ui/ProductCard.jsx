@@ -44,7 +44,7 @@ const ProductCard = ({
           <SmartImage
             imageKey={product.imageKey}
             src={product.imageUrl}
-            strictSrc
+            strictSrc={Boolean(product.imageUrl)}
             alt={product.name}
             className="w-full h-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.03]"
           />

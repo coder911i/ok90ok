@@ -553,6 +553,13 @@ function createApiV1Router(store) {
       res.status(409).json({ success: false, message: "Admin access is already configured. Please sign in." });
       return;
     }
+    if (process.env.NODE_ENV === "production" && process.env.ALLOW_OPEN_BOOTSTRAP !== "true") {
+      res.status(403).json({
+        success: false,
+        message: "Open admin bootstrap is disabled in production. Set ADMIN_PASSCODE in environment variables."
+      });
+      return;
+    }
     const defaultAdminEmail = isRealEnvValue(process.env.ADMIN_EMAIL) ? process.env.ADMIN_EMAIL.trim() : "support@astrologicalsolutions.in";
     const cleanEmail = String(email || defaultAdminEmail).trim().toLowerCase();
     const cleanPass = String(passcode || "");

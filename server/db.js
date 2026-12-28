@@ -443,6 +443,30 @@ class StoreDatabase {
       }
       this.setKv(key, cleaned);
     }
+    const seedImgById = new Map(INITIAL_PRODUCTS.map((p) => [p.id, p]));
+    const rows = this.db.prepare("SELECT id, data_json FROM products").all();
+    const updStmt = this.db.prepare("UPDATE products SET data_json = ? WHERE id = ?");
+    for (const row of rows) {
+      const seedProd = seedImgById.get(row.id);
+      if (!seedProd?.imageUrl) continue;
+      let parsed;
+      try {
+        parsed = JSON.parse(row.data_json);
+      } catch {
+        continue;
+      }
+      const curUrl = String(parsed.imageUrl || "").trim();
+      const isStaleDemo = !curUrl || /images\.unsplash\.com|prod_.*_17983744/i.test(curUrl);
+      if (!isStaleDemo && curUrl === seedProd.imageUrl) continue;
+      if (isStaleDemo) {
+        parsed.imageUrl = seedProd.imageUrl;
+        parsed.imageKey = seedProd.imageKey;
+        if (Array.isArray(parsed.gallery) && parsed.gallery.length > 0 && !parsed.gallery[0].url) {
+          parsed.gallery[0] = { ...parsed.gallery[0], url: seedProd.imageUrl, imageKey: seedProd.imageKey };
+        }
+        updStmt.run(JSON.stringify(parsed), row.id);
+      }
+    }
   }
   isLegacyDemoArticle(a) {
     if (/^art-[1-4]$/.test(a.id) && !a.imageUrl) return true;
@@ -524,8 +548,8 @@ class StoreDatabase {
       "INSERT INTO inventory_ledger (id, product_id, variant_id, sku, product_name, delta, previous_stock, new_stock, reason, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     );
     for (const p of INITIAL_PRODUCTS) {
-      const flagged = { ...p, isDemo: true };
-      insertProd.run(p.id, p.sku, p.category, p.publishStatus, p.price, p.stock, JSON.stringify(flagged), now);
+      const catalogItem = { ...p, isDemo: false };
+      insertProd.run(p.id, p.sku, p.category, p.publishStatus, p.price, p.stock, JSON.stringify(catalogItem), now);
       insertLedger.run(
         `led-seed-${p.id}`,
         p.id,

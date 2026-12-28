@@ -139,7 +139,7 @@ const BestsellersShowcaseCarousel = ({
         <SmartImage
       imageKey={prod.imageKey}
       src={prod.imageUrl}
-      strictSrc
+      strictSrc={Boolean(prod.imageUrl)}
       alt={isClone ? "" : prod.name}
       className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
     />

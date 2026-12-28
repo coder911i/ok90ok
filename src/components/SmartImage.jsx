@@ -42,11 +42,12 @@ const SmartImage = ({
     setLoaded(Boolean(imgRef.current?.complete && imgRef.current?.naturalWidth > 0));
   }, [src, imageKey, variant]);
 
-  // Build ordered fallback chain: [thumb -> full -> meta.src (unless strictSrc)]
+  // Build ordered fallback chain: [thumb -> full -> meta.src]
+  // Note: strictSrc only prevents falling back to meta.src when an explicit src WAS provided.
   const chain = [];
   if (preferredSrc) chain.push(preferredSrc);
   if (hasExplicitSrc && src !== preferredSrc) chain.push(src);
-  if (!strictSrc && meta?.src) chain.push(meta.src);
+  if ((!strictSrc || !hasExplicitSrc) && meta?.src) chain.push(meta.src);
 
   const resolvedSrc = chain[attempt] || "";
 
@@ -86,7 +87,7 @@ const SmartImage = ({
         }
       }}
       style={style}
-      className={`${className} ${priority || loaded ? "opacity-100" : "opacity-0"} transition-opacity duration-200`}
+      className={`${className} opacity-100 transition-opacity duration-200`}
     />
   );
 };

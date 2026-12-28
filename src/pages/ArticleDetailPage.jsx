@@ -110,7 +110,7 @@ const ArticleDetailPage = () => {
               <SmartImage
     imageKey={relatedProduct.imageKey}
     src={relatedProduct.imageUrl}
-    strictSrc
+    strictSrc={Boolean(relatedProduct.imageUrl)}
     alt={relatedProduct.name}
     className="w-full h-48 rounded-xl object-cover"
   />
