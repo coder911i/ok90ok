@@ -1,5 +1,6 @@
-import { Suspense, lazy, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ConfiguredCouriersRow } from "../components/CourierLogos";
+import { HeroBrandShowcase } from "../components/HeroBrandShowcase";
 import {
   AuthenticVsTreatedSection,
   BestsellersShowcaseCarousel,
@@ -23,10 +24,9 @@ import { GlassInput } from "../components/ui/GlassInput";
 import { ProductCard } from "../components/ui/ProductCard";
 import { useLanguage } from "../context/LanguageContext";
 import { useStore } from "../context/StoreContext";
-const HeroSanctuary3D = lazy(() => import("../components/HeroSanctuary3D"));
 function resolveCategoryImageKey(label, fallbackKey) {
   if (/gemstone|ratna|sapphire|ruby|emerald/i.test(label)) return "gemstonesCollection";
-  if (/pooja|puja|vastu|yantra|shankh|temple/i.test(label)) return "pujaVastu";
+  if (/pooja|puja|vastu|yantra|shankh|temple|shivling|shaligram/i.test(label)) return "pujaVastu";
   if (/rudraksh/i.test(label)) return "rudraksha";
   if (/mala|tulsi|wood|bracelet|jewel/i.test(label)) return "tulsiMala";
   if (/crystal/i.test(label)) return "crystalTree";
@@ -91,7 +91,7 @@ const HomePage = () => {
       };
     });
     const populated = withCounts.filter((c) => c.count > 0).sort((a, b) => b.count - a.count);
-    return populated.length > 0 ? populated.slice(0, 8) : withCounts.slice(0, 6);
+    return populated.length > 0 ? populated : withCounts;
   }, [visibleCategories, publishedProducts]);
   const populatedTabs = useMemo(
     () => categoryCards.slice(0, 5).map((c) => c.cat.id),
@@ -227,34 +227,31 @@ const HomePage = () => {
   }
       {heroConfig.visible && <div className="px-2 sm:px-4 pt-2 pb-3 bg-white">
           <section className="relative w-full min-h-[450px] sm:min-h-[500px] lg:min-h-[540px] rounded-[18px] bg-[#F8F5EE] overflow-hidden flex items-center justify-center border border-[#EAE2D6]">
-            <Suspense
-    fallback={<SmartImage
-      imageKey="heroSpiritual"
-      variant="full"
-      priority
-      alt="AstroLogical Solutions™ curated collection of Rudraksha, natural gemstones, shankh, yantra, and brass puja essentials"
-      className="absolute inset-0 w-full h-full object-cover object-center"
-    />}
-  >
-              <HeroSanctuary3D />
-            </Suspense>
+            <HeroBrandShowcase />
 
             {
     /* Soft centered radial cream wash so centered serif + italic terracotta headline reads effortlessly */
   }
             <div
     aria-hidden="true"
-    className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(253,251,245,0.9)_0%,rgba(253,251,245,0.58)_48%,rgba(253,251,245,0.14)_100%)]"
+    className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(253,251,245,0.92)_0%,rgba(253,251,245,0.62)_48%,rgba(253,251,245,0.16)_100%)]"
   />
 
             <div className="pointer-events-none relative z-10 max-w-[1360px] w-full mx-auto px-5 sm:px-10 lg:px-12 py-12 sm:py-16 flex flex-col items-center justify-center text-center">
               <div className="max-w-2xl mx-auto flex flex-col items-center text-center gap-3.5">
-                <div className="flex flex-wrap items-center justify-center gap-2.5">
-                  <span className="px-3 py-1 rounded-full bg-[#C8A756] text-[#1E160E] font-label text-[10px] font-bold uppercase tracking-[0.09em]">
-                    AstroLogical Solutions™
-                  </span>
-                  <span className="font-label text-[10.5px] uppercase tracking-[0.14em] text-[#5E5247] font-semibold">
-                    Vedic &amp; Sacred Studio
+                <div className="flex flex-col items-center justify-center gap-1.5">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C8A756] text-[#1E160E] shadow-xs">
+                    <img
+                      src="/favicon.png"
+                      alt="AstroLogical Solutions™"
+                      className="w-5 h-5 rounded-full object-contain bg-white p-0.5 shrink-0"
+                    />
+                    <span className="font-label text-[10px] font-bold uppercase tracking-[0.09em]">
+                      AstroLogical Solutions™
+                    </span>
+                  </div>
+                  <span className="font-label text-[10.5px] sm:text-[11px] uppercase tracking-[0.14em] text-[#5E5247] font-semibold">
+                    An Integrated Astrology &amp; Spiritual Solution
                   </span>
                 </div>
                 <h1 className="font-headline text-[36px] sm:text-[48px] lg:text-[56px] leading-[1.03] font-medium text-[#221C18] tracking-[-0.015em] text-center">
@@ -439,17 +436,13 @@ const HomePage = () => {
     onClick={() => navigate("shop", { categoryFilter: cat.id, subcategoryFilter: "" })}
     className="group flex flex-col rounded-[16px] bg-white border border-[#E6DAC7] hover:border-[#8B4726] overflow-hidden text-left transition-all duration-200 hover:-translate-y-1 shadow-[0_2px_10px_-6px_rgba(34,28,24,0.06)] hover:shadow-[0_16px_30px_-16px_rgba(139,71,38,0.18)] cursor-pointer"
   >
-              <div className="relative w-full aspect-[4/3.6] bg-[#F7F3EC] overflow-hidden">
+              <div className="relative w-full aspect-[4/3.6] bg-[#FDFBF5] p-3 flex items-center justify-center overflow-hidden border-b border-[#EFE6D6]">
                 <SmartImage
     imageKey={imageKey}
     src={repImage}
     strictSrc={Boolean(repImage)}
     alt={cat.label}
-    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
-  />
-                <div
-    aria-hidden="true"
-    className="absolute inset-0 bg-gradient-to-t from-[#1E1812]/30 via-transparent to-transparent"
+    className="w-full h-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.06]"
   />
               </div>
               <div className="p-3.5 sm:p-4 flex items-center justify-between gap-2.5 bg-white">

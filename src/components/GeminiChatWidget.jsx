@@ -80,15 +80,15 @@ const GeminiChatWidget = () => {
       setLoading(false);
     }
   };
-  return <div className="fixed bottom-20 right-4 sm:right-6 lg:bottom-6 z-40">
+  return <div className="fixed bottom-[64px] right-2.5 sm:right-3 lg:bottom-3 lg:right-3 z-40">
       {!isOpen ? <button
     type="button"
     onClick={() => setIsOpen(true)}
     aria-label="Open AstroBot AI Assistant"
-    className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#221C18] hover:bg-[#8B4726] text-white shadow-[0_8px_24px_rgba(26,23,21,0.3)] flex items-center justify-center transition-all hover:scale-105 cursor-pointer"
+    className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#221C18]/95 hover:bg-[#8B4726] text-white border border-[#C3A362]/50 shadow-[0_8px_22px_rgba(26,23,21,0.32)] flex items-center justify-center transition-all hover:scale-105 cursor-pointer"
   >
-          <GeminiSparkIcon className="w-6 h-6 sm:w-7 sm:h-7" />
-        </button> : <div className="w-[92vw] sm:w-[380px] h-[500px] max-h-[80vh] bg-white rounded-[8px] border border-[#E8E0D4] shadow-[0_20px_50px_rgba(26,23,21,0.22)] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+          <GeminiSparkIcon className="w-5 h-5 sm:w-6 sm:h-6" />
+        </button> : <div className="w-[92vw] sm:w-[372px] h-[490px] max-h-[78vh] bg-white rounded-[8px] border border-[#E8E0D4] shadow-[0_20px_50px_rgba(26,23,21,0.22)] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
           {
     /* Header */
   }

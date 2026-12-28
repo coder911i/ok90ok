@@ -166,15 +166,15 @@ export const HomepageCalculatorsSection = ({
             Use both calculators below to calculate your ideal Rudraksh Mukhi and Numerology Mulank, Bhagyank, and mobile number root with tailored catalog matches.
           </p>
 
-          {/* Stacked Equal-Width Buttons — One Above, One Below, Full Text Inside */}
-          <div className="mx-auto w-full max-w-[340px] flex flex-col gap-2 p-2 bg-[#EADCC8] rounded-[20px] mt-4">
+          {/* Frosted Glass Calculator Switcher Buttons */}
+          <div className="mx-auto w-full max-w-[340px] flex flex-col gap-2 p-2 backdrop-blur-md bg-[#EADCC8]/75 border border-[#DFCEB0] rounded-[20px] mt-4 shadow-[0_8px_24px_-14px_rgba(34,28,24,0.22)]">
             <button
               type="button"
               onClick={() => switchCalculator("rudraksha")}
-              className={`w-full min-h-[44px] py-2.5 px-4 rounded-[14px] font-label text-[12px] font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer flex items-center justify-center text-center leading-snug ${
+              className={`w-full min-h-[44px] py-2.5 px-4 rounded-[14px] font-label text-[12px] font-semibold uppercase tracking-[0.06em] backdrop-blur-md transition-all cursor-pointer flex items-center justify-center text-center leading-snug ${
                 activeTab === "rudraksha"
-                  ? "bg-[#8B4726] text-white shadow-xs"
-                  : "bg-white/85 text-[#221C18] hover:bg-white"
+                  ? "bg-[#8B4726]/90 text-white border border-[#E6C57A]/65 shadow-[0_10px_24px_-10px_rgba(139,71,38,0.45)]"
+                  : "bg-white/75 text-[#221C18] border border-[#C3A362]/55 hover:bg-white/95"
               }`}
             >
               Rudraksha Mukhi Calculator
@@ -182,10 +182,10 @@ export const HomepageCalculatorsSection = ({
             <button
               type="button"
               onClick={() => switchCalculator("numerology")}
-              className={`w-full min-h-[44px] py-2.5 px-4 rounded-[14px] font-label text-[12px] font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer flex items-center justify-center text-center leading-snug ${
+              className={`w-full min-h-[44px] py-2.5 px-4 rounded-[14px] font-label text-[12px] font-semibold uppercase tracking-[0.06em] backdrop-blur-md transition-all cursor-pointer flex items-center justify-center text-center leading-snug ${
                 activeTab === "numerology"
-                  ? "bg-[#8B4726] text-white shadow-xs"
-                  : "bg-white/85 text-[#221C18] hover:bg-white"
+                  ? "bg-[#8B4726]/90 text-white border border-[#E6C57A]/65 shadow-[0_10px_24px_-10px_rgba(139,71,38,0.45)]"
+                  : "bg-white/75 text-[#221C18] border border-[#C3A362]/55 hover:bg-white/95"
               }`}
             >
               Numerology &amp; Mulank Calculator
@@ -211,7 +211,7 @@ export const HomepageCalculatorsSection = ({
                 <h3 className="font-headline text-[21px] sm:text-[23px] font-normal text-[#221C18]">
                   1. Rudraksha Mukhi Calculator
                 </h3>
-                <span className="font-label text-[11.5px] px-3 py-1 rounded-full bg-[#F5EFE4] border border-[#DFCEB0] text-[#8B4726] font-semibold whitespace-nowrap">
+                <span className="font-label text-[11.5px] px-3.5 py-1 rounded-full backdrop-blur-md bg-[#FBF5EA]/85 border-[1.5px] border-[#C3A362] text-[#6E240E] font-bold shadow-[0_6px_16px_-8px_rgba(139,71,38,0.35)] whitespace-nowrap">
                   Result: {calculatedMukhi} Mukhi
                 </span>
               </div>
@@ -283,15 +283,15 @@ export const HomepageCalculatorsSection = ({
                 <h3 className="font-headline text-[21px] sm:text-[23px] font-normal text-[#221C18]">
                   2. Numerology &amp; Mulank Calculator
                 </h3>
-                <span className="font-label text-[11.5px] px-3 py-1 rounded-full bg-[#F5EFE4] border border-[#DFCEB0] text-[#8B4726] font-semibold whitespace-nowrap">
+                <span className="font-label text-[11.5px] px-3.5 py-1 rounded-full backdrop-blur-md bg-[#FBF5EA]/85 border-[1.5px] border-[#C3A362] text-[#6E240E] font-bold shadow-[0_6px_16px_-8px_rgba(139,71,38,0.35)] whitespace-nowrap">
                   Mulank {calculatedMulank} · Bhagyank {calculatedBhagyank}
                 </span>
               </div>
 
               <form onSubmit={calculateNumerology} className="flex flex-col gap-4">
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="flex flex-col gap-1.5">
-                    <label className="font-label text-[11px] uppercase tracking-wider text-[#5E554D] font-semibold">
+                <div className="grid grid-cols-3 gap-2 sm:gap-3 items-end">
+                  <div className="flex flex-col gap-1.5 min-w-0">
+                    <label className="font-label text-[9.5px] sm:text-[11px] uppercase tracking-[0.04em] sm:tracking-wider text-[#5E554D] font-semibold whitespace-nowrap">
                       Day (1–31)
                     </label>
                     <input
@@ -300,11 +300,11 @@ export const HomepageCalculatorsSection = ({
                       max="31"
                       value={birthDay}
                       onChange={(e) => setBirthDay(parseInt(e.target.value || "1", 10))}
-                      className="w-full bg-[#FDFBF5] border border-[#DFCEB0] rounded-[12px] px-3 py-2.5 font-mono text-base font-semibold text-[#221C18] focus:outline-none focus:border-[#8B4726]"
+                      className="min-w-0 w-full bg-[#FDFBF5] border border-[#DFCEB0] rounded-[12px] px-1.5 sm:px-3 py-2.5 font-mono text-[14px] sm:text-base font-semibold text-center text-[#221C18] focus:outline-none focus:border-[#8B4726]"
                     />
                   </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="font-label text-[11px] uppercase tracking-wider text-[#5E554D] font-semibold">
+                  <div className="flex flex-col gap-1.5 min-w-0">
+                    <label className="font-label text-[9.5px] sm:text-[11px] uppercase tracking-[0.04em] sm:tracking-wider text-[#5E554D] font-semibold whitespace-nowrap">
                       Month (1–12)
                     </label>
                     <input
@@ -313,11 +313,11 @@ export const HomepageCalculatorsSection = ({
                       max="12"
                       value={birthMonth}
                       onChange={(e) => setBirthMonth(parseInt(e.target.value || "1", 10))}
-                      className="w-full bg-[#FDFBF5] border border-[#DFCEB0] rounded-[12px] px-3 py-2.5 font-mono text-base font-semibold text-[#221C18] focus:outline-none focus:border-[#8B4726]"
+                      className="min-w-0 w-full bg-[#FDFBF5] border border-[#DFCEB0] rounded-[12px] px-1.5 sm:px-3 py-2.5 font-mono text-[14px] sm:text-base font-semibold text-center text-[#221C18] focus:outline-none focus:border-[#8B4726]"
                     />
                   </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="font-label text-[11px] uppercase tracking-wider text-[#5E554D] font-semibold">
+                  <div className="flex flex-col gap-1.5 min-w-0">
+                    <label className="font-label text-[9.5px] sm:text-[11px] uppercase tracking-[0.04em] sm:tracking-wider text-[#5E554D] font-semibold whitespace-nowrap">
                       Year
                     </label>
                     <input
@@ -326,7 +326,7 @@ export const HomepageCalculatorsSection = ({
                       max="2026"
                       value={birthYear}
                       onChange={(e) => setBirthYear(parseInt(e.target.value || "1990", 10))}
-                      className="w-full bg-[#FDFBF5] border border-[#DFCEB0] rounded-[12px] px-3 py-2.5 font-mono text-base font-semibold text-[#221C18] focus:outline-none focus:border-[#8B4726]"
+                      className="min-w-0 w-full bg-[#FDFBF5] border border-[#DFCEB0] rounded-[12px] px-1.5 sm:px-3 py-2.5 font-mono text-[14px] sm:text-base font-semibold text-center text-[#221C18] focus:outline-none focus:border-[#8B4726]"
                     />
                   </div>
                 </div>
@@ -347,7 +347,7 @@ export const HomepageCalculatorsSection = ({
 
                 <button
                   type="submit"
-                  className="w-full rounded-full bg-[#8B4726] hover:bg-[#70381C] text-white py-3 font-label text-[12px] font-semibold uppercase tracking-[0.07em] transition-colors cursor-pointer"
+                  className="w-full rounded-full backdrop-blur-md bg-[#8B4726]/92 hover:bg-[#70381C] border border-[#E6C57A]/60 shadow-[0_10px_24px_-12px_rgba(139,71,38,0.5)] text-white py-3 font-label text-[12px] font-semibold uppercase tracking-[0.07em] transition-all cursor-pointer"
                 >
                   Calculate Mulank &amp; Matches →
                 </button>
@@ -400,7 +400,7 @@ export const HomepageCalculatorsSection = ({
                     key={prod.id}
                     className="relative group bg-white rounded-[16px] border-[1.5px] border-[#DFCEB0] hover:border-[#C3A362] p-3.5 sm:p-4 flex flex-col sm:flex-row items-center gap-4 transition-all hover:shadow-[0_12px_28px_-14px_rgba(139,71,38,0.2)]"
                   >
-                    <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-[12px] bg-[#FDFBF5] overflow-hidden shrink-0 relative border border-[#E6D7BE] p-1.5 flex items-center justify-center">
+                    <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-[12px] bg-[#FDFBF5] overflow-hidden shrink-0 relative border border-[#E6D7BE] p-1.5 flex items-center justify-center">
                       <SmartImage
                         imageKey={prod.imageKey}
                         src={prod.imageUrl}

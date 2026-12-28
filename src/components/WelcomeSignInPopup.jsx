@@ -35,10 +35,7 @@ const WelcomeSignInPopup = ({ blocked = false }) => {
     } catch {
       return;
     }
-    const timer = window.setTimeout(() => {
-      setOpen(true);
-    }, 650);
-    return () => window.clearTimeout(timer);
+    setOpen(true);
   }, [blocked, profile.isSignedIn]);
 
   useEffect(() => {
@@ -198,13 +195,23 @@ const WelcomeSignInPopup = ({ blocked = false }) => {
           <StickArt3DScene variant="story-light" compact />
 
           {/* Clean Refined Typography */}
-          <div className="flex flex-col items-center gap-1 max-w-[320px]">
-            <span className="font-label text-[10.5px] uppercase tracking-[0.2em] text-[#8B4726] font-semibold">
-              AstroLogical Solutions™
+          <div className="flex flex-col items-center gap-1 max-w-[330px]">
+            <div className="inline-flex items-center gap-2">
+              <img
+                src="/favicon.png"
+                alt="AstroLogical Solutions™ Logo"
+                className="w-5 h-5 rounded-[4px] object-contain bg-white border border-[#DFCEB0] p-0.5 shrink-0"
+              />
+              <span className="font-label text-[11px] uppercase tracking-[0.16em] text-[#8B4726] font-semibold">
+                AstroLogical Solutions™
+              </span>
+            </div>
+            <span className="font-label text-[9.5px] tracking-[0.06em] text-[#6B543D]">
+              An Integrated Astrology &amp; Spiritual Solution
             </span>
             <h2
               id="welcome-popup-title"
-              className="font-headline text-[26px] sm:text-[28px] leading-[1.14] font-medium text-[#221C18]"
+              className="font-headline text-[25px] sm:text-[27px] leading-[1.14] font-medium text-[#221C18] mt-0.5"
             >
               Sign In &amp; Save <em className="italic text-[#8B4726]">5% Off</em>
             </h2>

@@ -54,14 +54,14 @@ const CircularCollectionsRow = ({ products = [], onSelectCategory }) => {
     onClick={() => onSelectCategory(col.category)}
     className="group flex flex-col items-center gap-3 shrink-0 w-[124px] sm:w-[146px] lg:w-[158px] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#8B4726] rounded-[12px] py-1"
   >
-      <span className="w-[108px] h-[108px] sm:w-[128px] sm:h-[128px] lg:w-[136px] lg:h-[136px] rounded-full p-1.5 border-[1.5px] border-[#C3A362] bg-white shadow-[0_8px_20px_-14px_rgba(34,28,24,0.28)] transition-all duration-300 group-hover:scale-[1.05] group-hover:border-[#8B4726] group-hover:shadow-[0_12px_26px_-14px_rgba(139,71,38,0.38)]">
+      <span className="w-[116px] h-[116px] sm:w-[136px] sm:h-[136px] lg:w-[144px] lg:h-[144px] rounded-full p-1.5 border-[1.5px] border-[#C3A362] bg-white shadow-[0_8px_20px_-14px_rgba(34,28,24,0.28)] transition-all duration-300 group-hover:scale-[1.05] group-hover:border-[#8B4726] group-hover:shadow-[0_12px_26px_-14px_rgba(139,71,38,0.38)]">
         <SmartImage
     imageKey={col.imageKey}
     src={col.realSrc}
     strictSrc={Boolean(col.realSrc)}
     priority={!isClone}
     alt={isClone ? "" : col.label}
-    className="w-full h-full rounded-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+    className="w-full h-full rounded-full object-contain bg-[#FDFBF5] p-1 transition-transform duration-500 ease-out group-hover:scale-[1.05]"
   />
       </span>
       <span className="flex flex-col items-center gap-0.5 text-center leading-snug">
@@ -75,7 +75,7 @@ const CircularCollectionsRow = ({ products = [], onSelectCategory }) => {
     </button>;
   return <section aria-label="Our Collections" className="w-full pt-12 pb-10 overflow-hidden">
       <div className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 text-center mb-8">
-        <span className="font-label text-[11px] uppercase tracking-[0.14em] text-[#8B4726] font-semibold">
+        <span className="font-label text-[13px] sm:text-[14.5px] uppercase tracking-[0.14em] text-[#8B4726] font-semibold">
           Browse by Category
         </span>
         <h2 className="font-headline italic text-[32px] sm:text-[42px] leading-tight font-normal text-[#B89A58] text-center mt-1.5">
@@ -105,10 +105,6 @@ const CircularCollectionsRow = ({ products = [], onSelectCategory }) => {
           </div>
         </div>
       </div>
-
-      <p className="font-body text-[12px] text-[#625B54] text-center mt-4 px-4">
-        Hover to pause and explore any collection
-      </p>
     </section>;
 };
 const BestsellersShowcaseCarousel = ({
@@ -213,10 +209,6 @@ const BestsellersShowcaseCarousel = ({
           </div>
         </div>
       </div>
-
-      <p className="font-body text-[12px] text-[#625B54] text-center mt-5 px-4">
-        Hover to pause and inspect any item · Showing curated picks across our catalog
-      </p>
     </section>;
 };
 const FeaturedProductsCarousel = ({
@@ -296,10 +288,6 @@ const FeaturedProductsCarousel = ({
           </div>
         </div>
       </div>
-
-      <p className="font-body text-[12px] text-[#625B54] text-center mt-4 px-4">
-        Hover to pause and inspect any item
-      </p>
     </section>;
 };
 const ExploreCollectionsBento = ({ products = [], onNavigateShop }) => {
@@ -342,11 +330,11 @@ const ExploreCollectionsBento = ({ products = [], onNavigateShop }) => {
     imageKey={card.imageKey}
     src={card.src}
     alt={card.lines.join(" ")}
-    className="absolute inset-0 w-full h-full object-cover object-right transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+    className="absolute inset-0 w-full h-full object-contain object-right p-2 sm:p-3 scale-[1.06] transition-transform duration-500 ease-out group-hover:scale-[1.1]"
   />
             <div
     aria-hidden="true"
-    className="absolute inset-0 bg-gradient-to-r from-[#F2E7D3]/95 via-[#F2E7D3]/68 to-transparent"
+    className="absolute inset-0 bg-gradient-to-r from-[#F2E7D3]/88 via-[#F2E7D3]/42 to-transparent"
   />
             <div className="relative z-10 h-full px-6 sm:px-7 flex flex-col justify-center">
               <span className="font-headline text-[22px] sm:text-[26px] font-semibold leading-[1.08] text-[#5C1F0E]">
@@ -369,14 +357,13 @@ const ExploreCollectionsBento = ({ products = [], onNavigateShop }) => {
   >
           <SmartImage
     imageKey="heroNavagraha"
-    src={realImg("Sacred Devotional Mist")}
     variant="full"
     alt="All Sacred Collections"
     className="absolute inset-0 w-full h-full object-cover object-right transition-transform duration-500 ease-out group-hover:scale-[1.04]"
   />
           <div
     aria-hidden="true"
-    className="absolute inset-0 bg-gradient-to-r from-[#F2E7D3]/95 via-[#F2E7D3]/70 to-transparent"
+    className="absolute inset-0 bg-gradient-to-r from-[#F2E7D3]/90 via-[#F2E7D3]/50 to-transparent"
   />
           <div className="relative z-10 h-full px-7 sm:px-14 flex flex-col justify-center max-w-lg">
             <span className="font-headline text-[16px] sm:text-[21px] font-medium tracking-[0.04em] text-[#5C1F0E] leading-tight">
@@ -399,13 +386,13 @@ const ExploreCollectionsBento = ({ products = [], onNavigateShop }) => {
   >
           <SmartImage
     imageKey="tulsiMala"
-    src={realImg("Tulsi & Wood Malas") || realImg("Bracelets")}
+    src="/src/assets/images/products/pure-tulsi-maala.webp"
     alt="Tulsi & Wood Malas"
-    className="absolute inset-0 w-full h-full object-cover object-right transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+    className="absolute inset-0 w-full h-full object-contain object-right p-1.5 sm:p-2 scale-[1.12] transition-transform duration-500 ease-out group-hover:scale-[1.16]"
   />
           <div
     aria-hidden="true"
-    className="absolute inset-0 bg-gradient-to-r from-[#F2E7D3]/95 via-[#F2E7D3]/65 to-transparent"
+    className="absolute inset-0 bg-gradient-to-r from-[#F2E7D3]/86 via-[#F2E7D3]/40 to-transparent"
   />
           <div className="relative z-10 h-full px-6 sm:px-7 flex flex-col justify-center">
             <span className="font-headline text-[24px] sm:text-[28px] font-semibold leading-[1.08] text-[#5C1F0E]">
@@ -420,7 +407,7 @@ const ExploreCollectionsBento = ({ products = [], onNavigateShop }) => {
 const HorizontalOriginJourneyCard = () => {
   const pillars = [
     { Icon: ShieldCheck, line1: "Authentic Origin", line2: "Honest Disclosure" },
-    { Icon: Award, line1: "Hand-Selected", line2: "Studio Quality" },
+    { Icon: Award, line1: "Hand-Selected", line2: "Curated Quality" },
     { Icon: ReceiptText, line1: "Transparent MRP", line2: "GST Invoicing" },
     { Icon: HeartHandshake, line1: "Curated With Care", line2: "Pan-India Dispatch" }
   ];
@@ -428,23 +415,31 @@ const HorizontalOriginJourneyCard = () => {
       <div className="max-w-[1340px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="rounded-[18px] border-[1.5px] border-[#2C241E]/80 bg-[#FDF9F1] p-5 sm:p-8 lg:p-10 shadow-[0_12px_36px_-22px_rgba(34,28,24,0.25)]">
           {
-    /* Framed Top Header */
+    /* Framed Top Header — Left Aligned with Brand Emblem */
   }
-          <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
-            <span className="font-headline text-[19px] sm:text-[22px] font-semibold text-[#221C18] block leading-none">
-              The Journey of
-            </span>
-            <h2 className="font-headline text-[30px] sm:text-[42px] font-semibold text-[#8B4726] tracking-[-0.01em] leading-tight mt-1">
-              AstroLogical Solutions™
-            </h2>
-            <div className="flex items-center justify-center gap-3 mt-1.5">
-              <span className="h-[1px] w-12 sm:w-20 bg-[#C3A362]" aria-hidden="true" />
-              <span className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-[#7D401E]">
-                STUDIO &amp; SACRED SOURCING
-              </span>
-              <span className="h-[1px] w-12 sm:w-20 bg-[#C3A362]" aria-hidden="true" />
+          <div className="text-left max-w-3xl mb-8 sm:mb-10">
+            <div className="flex items-center gap-3.5 sm:gap-4">
+              <img
+                src="/favicon.png"
+                alt="AstroLogical Solutions™"
+                className="w-12 h-12 sm:w-14 sm:h-14 rounded-[10px] object-contain border border-[#DFCEB0] bg-white p-1 shrink-0"
+              />
+              <div className="min-w-0">
+                <span className="font-headline text-[17px] sm:text-[20px] font-semibold text-[#221C18] block leading-none">
+                  The Journey of
+                </span>
+                <h2 className="font-headline text-[26px] sm:text-[38px] font-semibold text-[#8B4726] tracking-[-0.01em] leading-tight mt-0.5">
+                  AstroLogical Solutions™
+                </h2>
+              </div>
             </div>
-            <p className="font-headline text-[14px] sm:text-[16px] text-[#3A312A] mt-3 leading-snug">
+            <div className="flex items-center gap-3 mt-2.5">
+              <span className="font-label text-[10px] sm:text-[11px] uppercase tracking-[0.14em] text-[#7D401E] font-semibold">
+                An Integrated Astrology &amp; Spiritual Solution
+              </span>
+              <span className="h-[1px] flex-1 max-w-[140px] bg-[#C3A362]" aria-hidden="true" />
+            </div>
+            <p className="font-headline text-[14px] sm:text-[16px] text-[#3A312A] mt-2.5 leading-snug">
               From trusted traditional sources to your sacred space, curated with clarity and care.
             </p>
           </div>
@@ -630,8 +625,8 @@ const HorizontalOriginJourneyCard = () => {
                 <span className="font-headline text-[19px] sm:text-[22px] font-semibold text-[#8B4726] leading-none block">
                   AstroLogical Solutions™
                 </span>
-                <span className="font-label text-[9px] uppercase tracking-[0.2em] text-[#7D401E] block mt-1">
-                  TRADITION &amp; CLARITY
+                <span className="font-label text-[8.5px] uppercase tracking-[0.12em] text-[#7D401E] block mt-1">
+                  An Integrated Astrology &amp; Spiritual Solution
                 </span>
               </div>
               <img

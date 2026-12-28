@@ -445,6 +445,7 @@ class StoreDatabase {
     }
     const seedImgById = new Map(INITIAL_PRODUCTS.map((p) => [p.id, p]));
     const rows = this.db.prepare("SELECT id, data_json FROM products").all();
+    const existingIds = new Set(rows.map((r) => r.id));
     const updStmt = this.db.prepare("UPDATE products SET data_json = ? WHERE id = ?");
     for (const row of rows) {
       const seedProd = seedImgById.get(row.id);
@@ -456,15 +457,52 @@ class StoreDatabase {
         continue;
       }
       const curUrl = String(parsed.imageUrl || "").trim();
-      const isStaleDemo = !curUrl || /images\.unsplash\.com|prod_.*_17983744/i.test(curUrl);
+      const isStaleDemo = !curUrl || /images\.unsplash\.com|pinimg\.com|prod_.*_17983744|1-mukhi-rudraksh\.jpg|yellow-sapphire\.jpg|blue-sapphire\.jpg|shri-yantra\.jpg|\.(png|jpe?g)$/i.test(curUrl);
       if (!isStaleDemo && curUrl === seedProd.imageUrl) continue;
       if (isStaleDemo) {
         parsed.imageUrl = seedProd.imageUrl;
         parsed.imageKey = seedProd.imageKey;
-        if (Array.isArray(parsed.gallery) && parsed.gallery.length > 0 && !parsed.gallery[0].url) {
+        if (Array.isArray(parsed.gallery) && parsed.gallery.length > 0) {
           parsed.gallery[0] = { ...parsed.gallery[0], url: seedProd.imageUrl, imageKey: seedProd.imageKey };
         }
         updStmt.run(JSON.stringify(parsed), row.id);
+      }
+    }
+    const promo = this.getKv("promo_popup", null);
+    if (promo && typeof promo === "object" && /Sacred Studio/i.test(String(promo.title || "") + String(promo.description || ""))) {
+      this.setKv("promo_popup", {
+        ...promo,
+        title: INITIAL_PROMOTIONAL_POPUP.title,
+        description: INITIAL_PROMOTIONAL_POPUP.description
+      });
+    }
+    const cats = this.getKv("categories", null);
+    if (Array.isArray(cats) && cats.length > 0) {
+      let changed = false;
+      const mergedCats = [...cats];
+      for (const seedCat of INITIAL_CATEGORIES) {
+        const idx = mergedCats.findIndex((c) => c.id === seedCat.id);
+        if (idx === -1) {
+          mergedCats.push(seedCat);
+          changed = true;
+        } else if (!mergedCats[idx].imageUrl || /17980450|cat_/.test(String(mergedCats[idx].imageUrl))) {
+          mergedCats[idx] = { ...mergedCats[idx], imageUrl: seedCat.imageUrl, imageKey: seedCat.imageKey, isHomeTile: seedCat.isHomeTile };
+          changed = true;
+        }
+      }
+      if (changed) {
+        this.setKv("categories", mergedCats);
+      }
+    }
+    if (existingIds.size > 0 && existingIds.size < INITIAL_PRODUCTS.length) {
+      const now = (/* @__PURE__ */ new Date()).toISOString();
+      const insertMissing = this.db.prepare(
+        "INSERT OR IGNORE INTO products (id, sku, category, publish_status, price, stock, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+      );
+      for (const p of INITIAL_PRODUCTS) {
+        if (!existingIds.has(p.id)) {
+          insertMissing.run(p.id, p.sku, p.category, p.publishStatus, p.price, p.stock, JSON.stringify({ ...p, isDemo: false }), now);
+        }
       }
     }
   }

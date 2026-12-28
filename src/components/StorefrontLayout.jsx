@@ -343,13 +343,20 @@ const StorefrontLayout = ({ children, hideFooter = false }) => {
           <button
     type="button"
     onClick={() => navigate("home")}
-    className="flex flex-col items-center justify-center text-center py-2.5 sm:py-0 justify-self-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B4726] rounded-[4px] cursor-pointer min-w-0"
+    className="flex items-center justify-center gap-2 sm:gap-2.5 py-2 sm:py-0 justify-self-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B4726] rounded-[4px] cursor-pointer min-w-0"
   >
-            <span className="font-headline text-[16px] sm:text-[21px] lg:text-[24px] font-semibold tracking-[-0.01em] text-[#8B4726] leading-none whitespace-nowrap">
-              AstroLogical Solutions™
-            </span>
-            <span className="font-label text-[7.5px] sm:text-[8.5px] uppercase tracking-[0.22em] text-[#7D401E] mt-1 leading-none whitespace-nowrap">
-              VEDIC &amp; SPIRITUAL STUDIO
+            <img
+    src="/favicon.png"
+    alt="AstroLogical Solutions™"
+    className="w-7 h-7 sm:w-8 sm:h-8 rounded-[6px] object-contain border border-[#E8E0D4] bg-[#FDFBF5] p-0.5 shrink-0"
+  />
+            <span className="flex flex-col items-start text-left min-w-0">
+              <span className="font-headline text-[15px] sm:text-[21px] lg:text-[24px] font-semibold tracking-[-0.01em] text-[#8B4726] leading-none whitespace-nowrap">
+                AstroLogical Solutions™
+              </span>
+              <span className="font-label text-[7px] sm:text-[9px] uppercase tracking-[0.03em] sm:tracking-[0.08em] text-[#7D401E] mt-1 leading-none whitespace-nowrap">
+                An Integrated Astrology &amp; Spiritual Solution
+              </span>
             </span>
           </button>
 

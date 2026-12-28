@@ -665,17 +665,17 @@ const ShopByRashiBanner = ({
         </div>
 
         {
-    /* 12 Zodiac Stick-Art Medallions — Responsive Grid on Mobile/Tablet, Seamless 12-Col Row on Desktop */
+    /* 12 Zodiac Stick-Art Medallions — 6x2 Two-Row Layout on Desktop */
   }
-        <div className="w-full grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-12 gap-y-6 gap-x-2 sm:gap-x-3 xl:gap-x-0 mb-10 sm:mb-12">
+        <div className="w-full max-w-[1160px] mx-auto grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-y-6 gap-x-2 sm:gap-x-3 lg:gap-x-0 mb-10 sm:mb-12">
           {RASHI_LIST.map((rashi, idx) => <button
     key={rashi.id}
     type="button"
     onClick={() => setSelectedRashi(rashi)}
-    className={`group relative flex flex-col items-center gap-2.5 sm:gap-3 px-1 sm:px-1.5 py-2 transition-transform duration-200 hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59A45] rounded-xl cursor-pointer ${idx > 0 ? "xl:border-l xl:border-[#E5D7BE]" : ""}`}
+    className={`group relative flex flex-col items-center gap-2 sm:gap-2.5 px-1 sm:px-2 py-2 transition-transform duration-200 hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C59A45] rounded-xl cursor-pointer ${idx % 6 !== 0 ? "lg:border-l lg:border-[#E5D7BE]" : ""} ${idx >= 6 ? "lg:border-t lg:border-[#E5D7BE]/70 lg:pt-5" : ""}`}
     aria-label={`Explore ${rashi.en} (${rashi.sanskrit}) matches`}
   >
-              <span className="w-[72px] h-[72px] sm:w-[82px] sm:h-[82px] xl:w-[84px] xl:h-[84px] rounded-full bg-gradient-to-b from-white to-[#F7F1E5] p-1.5 shadow-[0_10px_24px_-12px_rgba(14,31,47,0.22)] ring-1 ring-[#EAE0CB] group-hover:ring-[#C59A45] group-hover:shadow-[0_14px_28px_-10px_rgba(197,154,69,0.38)] transition-all duration-200 flex items-center justify-center">
+              <span className="w-[64px] h-[64px] sm:w-[70px] sm:h-[70px] lg:w-[74px] lg:h-[74px] rounded-full bg-gradient-to-b from-white to-[#F7F1E5] p-1.5 shadow-[0_10px_24px_-12px_rgba(14,31,47,0.22)] ring-1 ring-[#EAE0CB] group-hover:ring-[#C59A45] group-hover:shadow-[0_14px_28px_-10px_rgba(197,154,69,0.38)] transition-all duration-200 flex items-center justify-center">
                 <RashiEmblemSvg id={rashi.id} className="w-full h-full transition-transform duration-300 group-hover:scale-105" />
               </span>
               <span className="font-body text-[12.5px] sm:text-[13.5px] font-medium text-[#182736] group-hover:text-[#0E1F2F] leading-tight">

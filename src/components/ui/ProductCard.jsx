@@ -26,11 +26,11 @@ const ProductCard = ({
         className="pointer-events-none absolute inset-[3px] rounded-[12px] border border-[#C3A362]/28 z-10"
       />
       {/* Subtle ornate gold corner mandala flourishes on all 4 corners matching Shop by Rashi */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-10 rounded-[16px]">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-20 rounded-[16px]">
         <CornerMandala className="absolute -top-14 -left-14 w-[104px] h-[104px] opacity-45" />
         <CornerMandala className="absolute -top-14 -right-14 w-[104px] h-[104px] -scale-x-100 opacity-45" />
-        <CornerMandala className="absolute -bottom-14 -left-14 w-[104px] h-[104px] -scale-y-100 opacity-38" />
-        <CornerMandala className="absolute -bottom-14 -right-14 w-[104px] h-[104px] -scale-x-100 -scale-y-100 opacity-38" />
+        <CornerMandala className="absolute -bottom-14 -left-14 w-[104px] h-[104px] -scale-y-100 opacity-45" />
+        <CornerMandala className="absolute -bottom-14 -right-14 w-[104px] h-[104px] -scale-x-100 -scale-y-100 opacity-45" />
       </div>
 
       {/* Studio Photography (slightly zoomed out for clean uncropped framing) */}
