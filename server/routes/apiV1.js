@@ -28,6 +28,7 @@ import { evaluateCoupon, rehydrateAuthoritativeCartItems } from "../utils/pricin
 import { logEvent } from "../utils/logger.js";
 import { createRateLimiter } from "../utils/rateLimit.js";
 import { createLiveShiprocketOrder, hasShiprocketCredentials, lookupPinServiceabilityServer } from "../utils/shipping.js";
+import { createBackup, validateBackup, listBackups, resolveBackupDir } from "../utils/sqliteBackup.js";
 const adminLoginFailures = /* @__PURE__ */ new Map();
 const GA4_MEASUREMENT_RE = /^G-[A-Z0-9]{6,16}$/;
 const ALLOWED_GA4_EVENTS = /* @__PURE__ */ new Set([
@@ -360,6 +361,39 @@ function createApiV1Router(store) {
     if (isEmailTarget && isSmtpConfigured()) {
       const sent = await sendOtpEmail(target, otp, "Account Login");
       if (sent.ok) delivery = "smtp";
+    } else if (!isEmailTarget && process.env.MESSAGING_DRIVER === "whatsapp_cloud" && isRealEnvValue(process.env.WHATSAPP_PHONE_NUMBER_ID) && isRealEnvValue(process.env.WHATSAPP_ACCESS_TOKEN) && isRealEnvValue(process.env.WHATSAPP_OTP_TEMPLATE_NAME) && phone) {
+      try {
+        const cleanPhone = phone.replace(/\D/g, "");
+        const waResp = await fetch(
+          `https://graph.facebook.com/v20.0/${process.env.WHATSAPP_PHONE_NUMBER_ID.trim()}/messages`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN.trim()}`
+            },
+            body: JSON.stringify({
+              messaging_product: "whatsapp",
+              to: cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone,
+              type: "template",
+              template: {
+                name: process.env.WHATSAPP_OTP_TEMPLATE_NAME.trim(),
+                language: { code: "en" },
+                components: [
+                  {
+                    type: "body",
+                    parameters: [{ type: "text", text: otp }]
+                  }
+                ]
+              }
+            }),
+            signal: AbortSignal.timeout(5e3)
+          }
+        );
+        if (waResp.ok) delivery = "whatsapp";
+      } catch {
+        delivery = "preview";
+      }
     } else if (process.env.SMS_DRIVER === "msg91" && isRealEnvValue(process.env.MSG91_AUTH_KEY) && phone) {
       try {
         const cleanPhone = phone.replace(/\D/g, "");
@@ -553,10 +587,15 @@ function createApiV1Router(store) {
       res.status(409).json({ success: false, message: "Admin access is already configured. Please sign in." });
       return;
     }
-    if (process.env.NODE_ENV === "production" && process.env.ALLOW_OPEN_BOOTSTRAP !== "true") {
+    if (
+      process.env.NODE_ENV === "production" &&
+      !isRealEnvValue(process.env.ADMIN_PASSCODE) &&
+      process.env.ALLOW_OPEN_BOOTSTRAP !== "true"
+    ) {
       res.status(403).json({
         success: false,
-        message: "Open admin bootstrap is disabled in production. Set ADMIN_PASSCODE in environment variables."
+        message:
+          "Admin bootstrap is disabled in production because ADMIN_PASSCODE is not set. Set ADMIN_PASSCODE, or explicitly set ALLOW_OPEN_BOOTSTRAP=true for a controlled first-run bootstrap."
       });
       return;
     }
@@ -1934,6 +1973,114 @@ function createApiV1Router(store) {
     if (snap.promoPopup) store.setKv("promo_popup", snap.promoPopup);
     store.addAuditLog("Restored studio configuration from JSON backup", "Owner");
     res.json({ success: true });
+  });
+  router.get("/admin/backup/download", ownerGuard, (_req, res) => {
+    const artifact = createBackup(store.db);
+    res.download(artifact.backupPath, artifact.fileName, (err) => {
+      if (err) {
+        store.addAuditLog(`Failed to download SQLite backup: ${err.message}`, "Owner");
+        if (!res.headersSent) res.status(500).json({ success: false, message: "Unable to prepare backup download." });
+      }
+    });
+  });
+  router.get("/admin/backup/list", ownerGuard, (_req, res) => {
+    const backups = listBackups().map((b) => ({
+      fileName: b.fileName,
+      sizeBytes: b.sizeBytes,
+      createdAt: b.createdAt,
+      validation: validateBackup(b.backupPath)
+    }));
+    res.json({ success: true, data: backups });
+  });
+  router.post("/admin/backup/upload", ownerGuard, (req, res) => {
+    const { dataUrl, fileName } = req.body || {};
+    if (!dataUrl || typeof dataUrl !== "string") {
+      res.status(400).json({ success: false, message: "Missing file dataUrl." });
+      return;
+    }
+    const match = /^data:application\/octet-stream;base64,(.+)$/s.exec(dataUrl);
+    if (!match) {
+      res.status(400).json({ success: false, message: "Upload a .db SQLite backup as base64 octet-stream." });
+      return;
+    }
+    const buffer = Buffer.from(match[1], "base64");
+    if (buffer.byteLength > 50 * 1024 * 1024) {
+      res.status(413).json({ success: false, message: "Backup exceeds 50MB limit." });
+      return;
+    }
+    const safeName = String(fileName || `als-restore-${Date.now()}.db`).replace(/[^A-Za-z0-9._-]/g, "_");
+    const stagedDir = path.join(resolveBackupDir(), "staged");
+    fs.mkdirSync(stagedDir, { recursive: true });
+    const stagedPath = path.join(stagedDir, safeName);
+    fs.writeFileSync(stagedPath, buffer);
+    const validation = validateBackup(stagedPath);
+    if (!validation.valid) {
+      try {
+        fs.unlinkSync(stagedPath);
+      } catch {}
+      res.status(400).json({ success: false, message: validation.error || "Uploaded backup failed integrity validation.", validation });
+      return;
+    }
+    store.addAuditLog(`Staged SQLite backup for restore (${safeName}, ${buffer.byteLength} bytes)`, "Owner");
+    res.json({ success: true, data: { fileName: safeName, validation } });
+  });
+  router.post("/admin/backup/restore", ownerGuard, async (req, res) => {
+    const { fileName } = req.body || {};
+    if (!fileName) {
+      res.status(400).json({ success: false, message: "fileName is required." });
+      return;
+    }
+    const safeName = String(fileName).replace(/[^A-Za-z0-9._-]/g, "_");
+    const stagedPath = path.join(resolveBackupDir(), "staged", safeName);
+    if (!fs.existsSync(stagedPath)) {
+      res.status(404).json({ success: false, message: "Staged backup not found." });
+      return;
+    }
+    if (!validateBackup(stagedPath).valid) {
+      try {
+        fs.unlinkSync(stagedPath);
+      } catch {}
+      res.status(400).json({ success: false, message: "Staged backup failed integrity validation." });
+      return;
+    }
+    try {
+      const result = await store.reopenFromBackup(stagedPath);
+      try {
+        fs.unlinkSync(stagedPath);
+      } catch {}
+      store.addAuditLog(`Restored SQLite database from backup ${safeName} and reopened connection`, "Owner");
+      res.json({ success: true, data: result });
+    } catch (err) {
+      res.status(500).json({ success: false, message: err instanceof Error ? err.message : "Restore failed" });
+    }
+  });
+  router.get("/admin/turso/status", ownerGuard, (_req, res) => {
+    res.json({
+      success: true,
+      data: store.getTursoStatus(),
+      note: "Turso is a one-way backup replica in backup role. Production SQLite is never overwritten by Turso data."
+    });
+  });
+  router.post("/admin/turso/export", ownerGuard, async (_req, res) => {
+    if (!store.isTursoActive) {
+      res.status(503).json({ success: false, message: "Turso is not configured." });
+      return;
+    }
+    if (store.tursoRole === "primary") {
+      res.status(409).json({ success: false, message: "Turso is the primary/source of truth. SQLite-to-Turso export is only allowed in backup role." });
+      return;
+    }
+    try {
+      const result = await store.exportFullTursoSnapshot();
+      if (result.ok) {
+        store.addAuditLog(`Manual full SQLite -> Turso backup exported (${result.tablesBackedUp} tables)`, "Turso Backup");
+        res.json({ success: true, data: result });
+      } else {
+        res.status(502).json({ success: false, message: result.error });
+      }
+    } catch (err) {
+      res.status(502).json({ success: false, message: err instanceof Error ? err.message : "Turso export failed" });
+    }
   });
   const verifyPayuCallback = (body, key, salt) => {
     const { status = "", txnid = "", amount = "", productinfo = "", firstname = "", email = "", hash = "", additionalCharges = "" } = body;

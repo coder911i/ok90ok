@@ -29,6 +29,7 @@ import {
 } from "../src/data/seedData.js";
 import { computeOrderPricing, rehydrateAuthoritativeCartItems } from "./utils/pricing.js";
 import { getTursoConfig, TursoSyncAdapter } from "./services/tursoSync.js";
+import { validateBackup } from "./utils/sqliteBackup.js";
 const SCHEMA_SQL = `
   CREATE TABLE IF NOT EXISTS kv_collections (
     collection_name TEXT PRIMARY KEY,
@@ -280,6 +281,7 @@ class StoreDatabase {
   constructor(dbPath, options) {
     this.turso = null;
     this.tursoWrapped = false;
+    this.tursoRole = null;
     const defaultDbPath = process.env.VERCEL ? path.join("/tmp", "als-store.db") : path.join(process.cwd(), "data", "store.db");
     const resolved = dbPath || process.env.SQLITE_DB_PATH || defaultDbPath;
     this.dbPath = resolved;
@@ -390,6 +392,71 @@ class StoreDatabase {
   closeTurso() {
     if (!this.turso) return;
     this.turso.close();
+  }
+  getTursoStatus() {
+    return {
+      active: this.isTursoActive,
+      role: this.tursoRole,
+      persistenceMode: this.persistenceMode,
+      driver: this.databaseDriver,
+      hostLabel: this.tursoHostLabel,
+    };
+  }
+  async exportFullTursoSnapshot() {
+    if (!this.turso) return { ok: false, error: "Turso is not configured. Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN." };
+    if (this.tursoRole === "primary") {
+      return { ok: false, error: "Turso is the primary/source of truth. SQLite-to-Turso export is only allowed in backup role." };
+    }
+    const result = await this.turso.backupSnapshotToRemote(this.db);
+    return { ok: true, ...result };
+  }
+  async reopenFromBackup(backupPath) {
+    const validation = validateBackup(backupPath);
+    if (!validation.valid) {
+      throw new Error(validation.error || "Backup failed integrity validation");
+    }
+    const prevRole = this.tursoRole;
+    if (this.turso) {
+      try {
+        this.closeTurso();
+      } catch {}
+    }
+    try {
+      this.db.close();
+    } catch {}
+    fs.copyFileSync(backupPath, this.dbPath);
+    for (const sidecar of [`${this.dbPath}-wal`, `${this.dbPath}-shm`]) {
+      try {
+        fs.unlinkSync(sidecar);
+      } catch {}
+    }
+    this.db = new DatabaseSync(this.dbPath);
+    this.db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;");
+    this.initSchema();
+    this.seedIfEmpty();
+    this.sanitizeLegacyCopy();
+    this.turso = null;
+    this.tursoWrapped = false;
+    let tursoReSynced = false;
+    let tursoWarning = null;
+    if (prevRole === "backup") {
+      const cfg = getTursoConfig();
+      if (cfg) {
+        const adapter = new TursoSyncAdapter(cfg);
+        this.attachTurso(adapter);
+        this.tursoRole = "backup";
+        try {
+          await adapter.ensureRemoteSchema(SCHEMA_SQL);
+          await adapter.backupSnapshotToRemote(this.db);
+          tursoReSynced = true;
+        } catch (err) {
+          tursoWarning = err instanceof Error ? err.message : String(err);
+        }
+      }
+    } else if (prevRole === "primary") {
+      tursoWarning = "Primary-role Turso detached after physical restore; do not auto-pull. Re-sync manually if needed.";
+    }
+    return { restored: true, targetDbPath: this.dbPath, validation, tursoReSynced, tursoWarning };
   }
   sanitizeLegacyCopy() {
     const cleanText = (input) => input.replace(/\s*\(ASTROVIDYA(?:\s+Enterprises)?\)/gi, "").replace(/\bASTROVIDYA\b\s*[—·|-]?\s*/gi, "").replace(/ISO\s*9001\s*Lab\s*Certified\s*[·|•-]?\s*/gi, "").replace(/ISO\s*9001\s*Certified\s*/gi, "").replace(/ISO\s*9001\s*lab\s*card/gi, "verification card").replace(/ISO\s*9001\s*lab\s*certificates?/gi, "product verification details").replace(/ISO\s*9001\s*/gi, "").replace(/Complimentary\s+Prana\s+Pratishtha\s+consecration/gi, "Free traditional blessing & consecration (optional)").replace(/complimentary\s+traditional\s+Prana\s+Pratishtha\s+consecration/gi, "free optional traditional blessing").replace(/Complimentary\s+/gi, "Free ").replace(/\s{2,}/g, " ").replace(/^[·|—\s-]+/, "").trim();
@@ -578,30 +645,42 @@ class StoreDatabase {
       this.setKv("blocked_dates", []);
     }
     const countRow = this.db.prepare("SELECT COUNT(*) as cnt FROM products").get();
-    if (countRow.cnt > 0) return;
-    const insertProd = this.db.prepare(
-      "INSERT INTO products (id, sku, category, publish_status, price, stock, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-    );
-    const insertLedger = this.db.prepare(
-      "INSERT INTO inventory_ledger (id, product_id, variant_id, sku, product_name, delta, previous_stock, new_stock, reason, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-    );
-    for (const p of INITIAL_PRODUCTS) {
-      const catalogItem = { ...p, isDemo: false };
-      insertProd.run(p.id, p.sku, p.category, p.publishStatus, p.price, p.stock, JSON.stringify(catalogItem), now);
-      insertLedger.run(
-        `led-seed-${p.id}`,
-        p.id,
-        null,
-        p.sku,
-        p.name,
-        p.stock,
-        0,
-        p.stock,
-        "Initial Studio Catalogue Seed",
-        "System",
-        now
+    const productCount = countRow?.cnt ?? 0;
+
+    // The initial studio catalogue is public catalog data, not demo business data.
+    // Materialise it on a fresh DB even during production cold boot
+    // (ALLOW_DEMO_SEED=false) so /api/v1/products is populated immediately.
+    // Mark it isDemo:false so getPublicProducts() does not filter it out in
+    // production; explicitly isDemo:true rows from tests remain hidden.
+    if (productCount === 0) {
+      const insertProd = this.db.prepare(
+        "INSERT INTO products (id, sku, category, publish_status, price, stock, data_json, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
       );
+      const insertLedger = this.db.prepare(
+        "INSERT INTO inventory_ledger (id, product_id, variant_id, sku, product_name, delta, previous_stock, new_stock, reason, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      );
+      for (const p of INITIAL_PRODUCTS) {
+        const flagged = { ...p, isDemo: false };
+        insertProd.run(p.id, p.sku, p.category, p.publishStatus, p.price, p.stock, JSON.stringify(flagged), now);
+        insertLedger.run(
+          `led-seed-${p.id}`,
+          p.id,
+          null,
+          p.sku,
+          p.name,
+          p.stock,
+          0,
+          p.stock,
+          "Initial Studio Catalogue Seed",
+          "System",
+          now
+        );
+      }
     }
+
+    const allowDemoSeed = process.env.NODE_ENV !== "production" || process.env.ALLOW_DEMO_SEED === "true";
+    if (!allowDemoSeed) return;
+    if (productCount > 0) return;
     const insertCoupon = this.db.prepare("INSERT INTO coupons (code, active, data_json) VALUES (?, ?, ?)");
     for (const c of INITIAL_COUPONS) {
       insertCoupon.run(c.code.toUpperCase(), c.active ? 1 : 0, JSON.stringify(c));

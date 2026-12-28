@@ -6,7 +6,7 @@ import { StoreDatabase } from "./server/db.js";
 import { createApiV1Router } from "./server/routes/apiV1.js";
 import { getHostingerBaseUrl, isHostingerBridgeConfigured, syncFromHostinger } from "./server/services/hostingerBridge.js";
 import { getTursoConfig } from "./server/services/tursoSync.js";
-import { resolveUploadsDir } from "./server/utils/env.js";
+import { isRealEnvValue, resolveUploadsDir } from "./server/utils/env.js";
 import { logEvent } from "./server/utils/logger.js";
 import { createRateLimiter } from "./server/utils/rateLimit.js";
 import { handleGeminiChat } from "./server/routes/geminiChat.js";
@@ -57,6 +57,12 @@ async function createApp(options) {
     await store.initTursoFromEnv();
     logEvent("info", "turso_sync_initialized", { host: store.tursoHostLabel });
   }
+  if (process.env.NODE_ENV === "production" && !isRealEnvValue(process.env.ADMIN_PASSCODE)) {
+    logEvent("warn", "admin_passcode_missing_in_production", {
+      message:
+        "ADMIN_PASSCODE is not set. /auth/admin/bootstrap is disabled in production until ADMIN_PASSCODE is set or ALLOW_OPEN_BOOTSTRAP=true is explicitly provided."
+    });
+  }
   const uploadsDir = resolveUploadsDir();
   app.use("/uploads/studio", express.static(uploadsDir));
   app.use("/uploads", async (req, res, next) => {
@@ -96,6 +102,11 @@ async function createApp(options) {
           });
         }
       }
+    });
+  } else if (options?.syncHostinger) {
+    logEvent("info", "hostinger_sync_skipped", {
+      reason: "HOSTINGER_BACKEND_URL is unset or matches a frontend origin; local SQLite catalog left untouched.",
+      localProducts: store.getProducts().length
     });
   }
   if (store.isTursoActive) {

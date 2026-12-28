@@ -6,7 +6,7 @@ Base prefix: `/api/v1` (mounted in `server.js`, implemented in `server/routes/ap
 - `POST /auth/login`, `POST /auth/signup`, `POST /auth/logout` — Customer session auth (`authRateLimit`).
 - `POST /auth/otp/send`, `POST /auth/otp/verify` — Email/WhatsApp OTP challenges (`otpSendLimit` / `authRateLimit`).
 - `POST /auth/google` — Google OAuth token verification.
-- `GET /auth/admin/status`, `POST /auth/admin/bootstrap`, `POST /auth/admin/login`, `POST /auth/admin/verify-2fa` — Admin authentication & 2FA.
+- `GET /auth/admin/status`, `POST /auth/admin/bootstrap`, `POST /auth/admin/login`, `POST /auth/admin/verify-2fa` — Admin authentication & 2FA. In production, `/auth/admin/bootstrap` returns **403** without `ADMIN_PASSCODE` and **409** when a passcode exists or any admin row exists (`ALLOW_OPEN_BOOTSTRAP=true` is the only explicit opt-out).
 - `PUT /users/:id/role` (`ownerGuard`) — Role management.
 
 ## Catalog, Categories & Media
@@ -44,6 +44,8 @@ Base prefix: `/api/v1` (mounted in `server.js`, implemented in `server/routes/ap
 - `POST /kundali/leads`, `GET /kundali/leads` (`staffGuard`), `GET /kundali/leads/:id/pdf` (`staffGuard`), `POST /kundali/pdf`.
 - `GET/POST/PUT/DELETE /admin/sales/in-house*`, `/partners*`, `/outsourced*`, `/payouts*` (`staffGuard`).
 - `POST /analytics/event`, `GET /admin/analytics` (`staffGuard`).
-- `GET /admin/backup` (`ownerGuard`), `POST /admin/restore` (`ownerGuard` — **partial restore only**; restores products/coupons/settings/shipping/promoPopup).
+- `GET /admin/backup` (`ownerGuard`, legacy JSON snapshot) and `POST /admin/restore` (`ownerGuard`, **partial restore only**; restores products/coupons/settings/shipping/promoPopup).
+- `GET /admin/backup/download` (`ownerGuard`, fresh `VACUUM INTO` `.db` download), `GET /admin/backup/list` (`ownerGuard`, integrity-validated list), `POST /admin/backup/upload` (`ownerGuard`, base64 `.db` upload + integrity validation), `POST /admin/backup/restore` (`ownerGuard`, validate → swap DB → clear WAL/SHM → reopen → re-attach Turso).
+- `GET /admin/turso/status` (`ownerGuard`, active/role/persistence/driver/host label) and `POST /admin/turso/export` (`ownerGuard`, full SQLite→Turso snapshot; **backup role only**, 409 in primary, 503 if Turso unconfigured).
 - `POST /api/v1/gemini-chat` (`chatRateLimit`) — Server-side Gemini proxy.
 - `GET /sitemap.xml` — Dynamic XML sitemap.
